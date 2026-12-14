@@ -21,7 +21,7 @@ import { findWay, hoppable, thingAhead } from './pathing.js';
 import { platformUnder, pushOut } from './physics.js';
 import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, spawnPrizes, stepPrizes } from './prizes.js';
-import { seasonAt } from './seasons.js';
+import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { BEAT, notesBetween, roundBeats } from './song.js';
 import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
 import { groundAt, groundHit } from './terrain.js';
@@ -650,6 +650,9 @@ function hearing(dir, reach) {
   return { volume: Math.max(0, 1 - arcBetween(dir, player.dir) / reach), pan: tmp.dot(right) };
 }
 
+const weights = [0, 0, 0, 0];
+const WINTER = SEASONS.indexOf('winter');
+
 // Critters calling out to the bell, from wherever they are.
 const CALL_REACH = 25;
 function critterSays(voice, what, dir) {
@@ -683,7 +686,7 @@ function sing(dt) {
   const from = song.beat;
   song.beat += dt / BEAT;
   const home = friends.filter((f) => f.state === 'home');
-  audio.setMusicBox(!home.length || song.part === 'done');
+  audio.setMusic(!home.length || song.part === 'done');
   if (song.part === 'done') return;
   const round = song.part === 'round';
   const loud = game.home ? 0.15 : THREE.MathUtils.clamp(1.2 - arcBetween(player.dir, NORTH) / 60, 0.2, 1);
@@ -880,7 +883,9 @@ function frame(now) {
     sliding: player.grounded && player.liquid === 'ice',
   });
 
-  world.update(elapsed, dt, player, darkness(sun.height), critterSays);
+  const dark = darkness(sun.height);
+  world.update(elapsed, dt, player, dark, critterSays);
+  audio.ambience({ dark, cold: seasonWeights(player.dir, weights)[WINTER], inside: Boolean(game.home), t: elapsed });
   ALIVE.time.value = elapsed;
   ALIVE.bell.value.copy(bell.object.position);
   drawFriends.draw(friends, game.started && !game.home ? player : null, elapsed, dt);

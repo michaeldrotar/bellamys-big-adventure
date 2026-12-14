@@ -27,6 +27,10 @@ The sun rises and sets on its own as you play: each day lasts four minutes, a li
 the night. At night a sleepy moon comes up, the stars come out and fireflies glow among the
 flowers, but it never gets too dark to play.
 
+Soft music drifts along as you play, slower and lower at night. The wind blows in gusts, colder
+and stronger in winter, birds and critters chatter nearby by day, and crickets and the odd owl
+call out at night.
+
 ## How to play
 
 | Key | Action |

@@ -1,6 +1,16 @@
-// Every sound is synthesised with Web Audio: bells, splashes, snores and the music.
+// Every sound is synthesised with Web Audio: bells, splashes, snores, the wind and the music.
 
 const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+// The music: soft plucks, like a kalimba, drifting through a lullaby's chords, a chord every
+// `CHORD_LENGTH` seconds. At night it plays slower and a fourth lower.
+const LULLABY = [
+  [261.63, 329.63, 392, 523.25],
+  [220, 261.63, 329.63, 440],
+  [174.61, 220, 261.63, 349.23],
+  [196, 246.94, 293.66, 392],
+];
+const CHORD_LENGTH = 9;
+const NIGHT_PITCH = 0.75;
 // Critters' calls: a little glide in pitch through a `wave`, said through a mouth `formant` if
 // they have one, and said more times, higher, the more there is to say.
 const VOICES = {
@@ -9,7 +19,7 @@ const VOICES = {
   duck: { wave: 'sawtooth', from: 440, to: 330, length: 0.13, gap: 0.18, formant: 1000, gain: 0.12 },
   penguin: { wave: 'square', from: 380, to: 560, length: 0.15, gap: 0.2, formant: 800, gain: 0.08 },
 };
-const SAYINGS = { hi: { times: 1, lift: 1 }, hello: { times: 2, lift: 1.1 }, giggle: { times: 4, lift: 1.25 } };
+const SAYINGS = { hi: { times: 1, lift: 1 }, chatter: { times: 2, lift: 0.92 }, hello: { times: 2, lift: 1.1 }, giggle: { times: 4, lift: 1.25 } };
 const BELL_PARTIALS = [[0.5, 0.45], [1, 1], [1.19, 0.55], [1.5, 0.45], [2, 0.4], [2.5, 0.22], [2.66, 0.2], [3.01, 0.15], [4.1, 0.08]];
 
 export function createAudio() {
@@ -17,44 +27,84 @@ export function createAudio() {
   let master;
   let sfx;
   let muted = false;
-  // Whether the music box plays: it hushes while the bell friends sing.
-  let musicBox = true;
+  // Whether the music plays: it hushes while the bell friends sing.
+  let music = true;
   let noise;
+  let wind;
+  // How dark and how wintry it is where the bell is, and whether it's indoors.
+  const mood = { dark: 0, cold: 0, inside: false };
 
-  function impulse(seconds) {
+  // Stereo noise that dies away over `seconds` (or doesn't, with no `fade`).
+  function impulse(seconds, fade = 3) {
     const length = ctx.sampleRate * seconds;
     const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const data = buffer.getChannelData(ch);
-      for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 3;
+      for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** fade;
     }
     return buffer;
   }
 
-  function pad(freqs, type, cutoff, level) {
-    const out = ctx.createGain();
-    out.gain.value = 0;
+  // Endless wind: noise through a filter that opens up as it gusts.
+  function blow() {
+    const source = ctx.createBufferSource();
+    source.buffer = impulse(4, 0);
+    source.loop = true;
     const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = cutoff;
-    filter.connect(out);
-    for (const f of freqs) {
+    filter.type = 'bandpass';
+    filter.Q.value = 0.8;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    source.connect(filter).connect(gain).connect(master);
+    source.start();
+    return { filter, gain };
+  }
+
+  // A soft pluck, through the reverb.
+  function pluck(freq, { when = 0, gain = 0.05, decay = 2.4 } = {}) {
+    const t0 = ctx.currentTime + when;
+    for (const [ratio, amp] of [[1, 1], [2, 0.12], [3.01, 0.04]]) {
       const osc = ctx.createOscillator();
-      osc.type = type;
-      osc.frequency.value = f;
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 0.1 + Math.random() * 0.2;
-      const depth = ctx.createGain();
-      depth.gain.value = f * 0.004;
-      lfo.connect(depth).connect(osc.frequency);
+      osc.frequency.value = freq * ratio;
       const g = ctx.createGain();
-      g.gain.value = level / freqs.length;
-      osc.connect(g).connect(filter);
-      osc.start();
-      lfo.start();
+      const life = decay / Math.sqrt(ratio);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain * amp, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + life);
+      osc.connect(g).connect(sfx);
+      osc.start(t0);
+      osc.stop(t0 + life + 0.05);
     }
-    out.connect(master);
-    return out;
+  }
+
+  // A note or two of the lullaby, now and then.
+  let nextNote = 0;
+  function play() {
+    const now = ctx.currentTime;
+    if (!music || now < nextNote) return;
+    const night = mood.dark > 0.5;
+    const chord = LULLABY[Math.floor(now / CHORD_LENGTH) % LULLABY.length];
+    const note = () => chord[Math.floor(Math.random() * chord.length)] * (night ? NIGHT_PITCH : 1);
+    pluck(note());
+    if (Math.random() < 0.35) pluck(note(), { when: 0.45, gain: 0.035 });
+    nextNote = now + (2 + Math.random() * 2.5) * (night ? 1.6 : 1);
+  }
+
+  // Crickets and, once in a while, an owl, out in the dark.
+  let nextOwl = 0;
+  function nightTime() {
+    if (mood.dark < 0.5 || mood.inside) return;
+    const quiet = (mood.dark - 0.5) * 2;
+    if (Math.random() < 0.3) {
+      for (let i = 0; i < 3; i++) {
+        glide({ wave: 'sine', from: 3300, to: 3100, length: 0.04, gain: 0.008 * quiet, when: i * 0.07, pan: Math.random() * 2 - 1 });
+      }
+    }
+    if (ctx.currentTime > nextOwl) {
+      nextOwl = ctx.currentTime + 12 + Math.random() * 14;
+      const pan = Math.random() * 1.6 - 0.8;
+      [0, 0.45, 0.75].forEach((when, i) => glide({ wave: 'sine', from: 400, to: i ? 360 : 380, length: i ? 0.4 : 0.25, gain: 0.04 * quiet, when, pan }));
+    }
   }
 
   function init() {
@@ -74,14 +124,12 @@ export function createAudio() {
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 
-    pad([261.63, 329.63, 392, 493.88], 'triangle', 1400, 0.12).gain.value = 1;
-
-    // A music box.
-    const note = () => PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)];
+    wind = blow();
     setInterval(() => {
-      if (!ctx || muted || !musicBox) return;
-      if (Math.random() < 0.55) bell(note() * 2, { gain: 0.035, decay: 1.6 });
-    }, 380);
+      if (!ready()) return;
+      play();
+      nightTime();
+    }, 250);
   }
 
   function bell(freq, { when = 0, gain = 0.3, decay = 2.5 } = {}) {
@@ -154,8 +202,18 @@ export function createAudio() {
       if (!ctx) init();
       if (ctx.state === 'suspended') ctx.resume();
     },
-    setMusicBox(on) {
-      musicBox = on;
+    setMusic(on) {
+      music = on;
+    },
+    // Where the bell is: `dark` from 0 by day to 1 at night, `cold` from 0 to 1 deep in winter,
+    // and whether it's `inside` a home, at `t` seconds in. The wind gusts and dies down.
+    ambience({ dark, cold, inside, t }) {
+      Object.assign(mood, { dark, cold, inside });
+      if (!ctx) return;
+      const gust = 0.5 + 0.5 * Math.sin(t * 0.21) * Math.sin(t * 0.083 + 2);
+      const now = ctx.currentTime;
+      wind.gain.gain.setTargetAtTime((0.015 + cold * 0.025) * (0.4 + gust) * (inside ? 0.25 : 1), now, 0.4);
+      wind.filter.frequency.setTargetAtTime(280 + gust * 520 + cold * 250, now, 0.4);
     },
     toggleMute() {
       muted = !muted;
@@ -228,7 +286,7 @@ export function createAudio() {
       noiseBurst({ duration: 0.9, type: 'bandpass', from: 380, to: 820, gain: 0.12 * volume, pan });
       noiseBurst({ duration: 1.1, type: 'lowpass', from: 700, to: 180, gain: 0.22 * volume, when: 1, pan });
     },
-    // A critter's `voice` saying `what` (hi, hello or giggle).
+    // A critter's `voice` saying `what` (hi, chatter, hello or giggle).
     call(voice, what, volume = 1, pan = 0) {
       if (!ready() || volume <= 0) return;
       const v = VOICES[voice];

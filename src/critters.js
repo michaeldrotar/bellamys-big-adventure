@@ -201,6 +201,8 @@ export function befriend(c, distance, toward, elapsed, say) {
   }
 }
 
+const CHATTER_REACH = 18;
+
 function instanced(group, layers, count, { colors, shadow, doubleSided = false }) {
   return Object.entries(layers).map(([layer, geometry]) => {
     const material = doubleSided && layer !== 'glow'
@@ -249,11 +251,19 @@ function swarm(world, def, rng) {
 
   const { colliders } = world;
   let frame = 0;
+  // Every few seconds by day, one near the bell chatters away.
+  let chatter = 3;
   return (t, dt, player, dark, say) => {
     frame++;
     const shown = def.night ? dark : 1;
     group.visible = shown > 0.01;
     if (!group.visible) return;
+    chatter -= dt;
+    if (def.voice && chatter < 0) {
+      chatter = 2 + Math.random() * 5;
+      const near = dark < 0.5 && critters.find((c) => arcBetween(c.dir, player.dir) < CHATTER_REACH);
+      if (near) say(def.voice, 'chatter', near.dir);
+    }
     critters.forEach((c, i) => {
       // Critters far from the bell move in occasional bigger steps to save time.
       c.lag += dt;
