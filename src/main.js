@@ -679,20 +679,21 @@ function snore(dt) {
   }
 }
 
-// Friends at home sing the song together, each ringing its own notes, so the tune fills in as
-// more come home. It's loudest by the tower, and the music box hushes while they sing. As a
-// round, every other voice sings an octave up.
+// Friends sing the song together as soon as they're awake, each ringing its own notes, so the
+// tune fills in as more wake up, with gaps where the ones still asleep would ring. Each is
+// louder the nearer it is, and the music hushes while they sing. As a round, every other voice
+// sings an octave up.
 function sing(dt) {
   const from = song.beat;
   song.beat += dt / BEAT;
-  const home = friends.filter((f) => f.state === 'home');
-  audio.setMusic(!home.length || song.part === 'done');
+  const awake = friends.filter((f) => f.state === 'following' || f.state === 'home');
+  audio.setMusic(!awake.length || song.part === 'done');
   if (song.part === 'done') return;
   const round = song.part === 'round';
-  const loud = game.home ? 0.15 : THREE.MathUtils.clamp(1.2 - arcBetween(player.dir, NORTH) / 60, 0.2, 1);
   for (const note of notesBetween(from, song.beat, round ? ROUND_VOICES : 0)) {
-    const friend = home.find((f) => f.name === note.name);
+    const friend = awake.find((f) => f.name === note.name);
     if (!friend) continue;
+    const loud = game.home ? 0.15 : THREE.MathUtils.clamp(1.2 - arcBetween(player.dir, friend.dir) / 60, 0.2, 1);
     // Each note goes out one frame late, so it keeps its place within the beat.
     audio.note(friend.freq * (note.voice % 2 ? 2 : 1), (note.at - from) * BEAT, (round ? 0.14 : 0.2) * loud);
     drawFriends.models[friend.index].ring();
