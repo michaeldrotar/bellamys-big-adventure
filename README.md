@@ -64,8 +64,8 @@ Pictures do the talking, and the button to press next bounces. There's no clock 
 lose.
 
 It's morning, but Bellamy's seven bell friends have overslept. Each is its own colour and rings
-its own note, and they're snoozing all around the Jingle Tower. You can hear them snore, louder
-as you get close and from their side. Ring as often as you like. Next to a sleeping friend, a
+its own note, and they're snoozing all around the Jingle Tower. Get close to one and you'll hear
+it snore and whistle, louder the closer you get, from its side. Ring as often as you like. Next to a sleeping friend, a
 ring wakes it up, and it hops along behind Bellamy in a line. Anywhere else, ringing shows how
 warm you are, from 🔥 to ❄️, and an arrow points to the nearest friend still asleep, or, with
 none left, home to the tower.

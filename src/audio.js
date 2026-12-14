@@ -280,11 +280,39 @@ export function createAudio() {
       if (!ready()) return;
       bell(freq, { when, gain, decay: 2.2 });
     },
-    // A sleeping bell friend, breathing in and snoring out, from `pan` left or right.
+    // A sleeping bell friend's cartoon snore, from `pan` left or right: a rattly snort in, then a
+    // little whistle out.
     snore(volume, pan = 0) {
       if (!ready() || volume <= 0) return;
-      noiseBurst({ duration: 0.9, type: 'bandpass', from: 380, to: 820, gain: 0.12 * volume, pan });
-      noiseBurst({ duration: 1.1, type: 'lowpass', from: 700, to: 180, gain: 0.22 * volume, when: 1, pan });
+      const t0 = ctx.currentTime;
+      const buzz = ctx.createOscillator();
+      buzz.type = 'sawtooth';
+      buzz.frequency.setValueAtTime(70, t0);
+      buzz.frequency.linearRampToValueAtTime(95, t0 + 0.9);
+      const nose = ctx.createBiquadFilter();
+      nose.type = 'bandpass';
+      nose.frequency.value = 520;
+      nose.Q.value = 1.4;
+      const rattle = ctx.createOscillator();
+      rattle.frequency.value = 24;
+      const shake = ctx.createGain();
+      shake.gain.value = 0.4;
+      const tremolo = ctx.createGain();
+      tremolo.gain.value = 0.6;
+      rattle.connect(shake).connect(tremolo.gain);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.3 * volume, t0 + 0.65);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1);
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = pan;
+      buzz.connect(nose).connect(tremolo).connect(g).connect(panner).connect(sfx);
+      for (const o of [buzz, rattle]) {
+        o.start(t0);
+        o.stop(t0 + 1.05);
+      }
+      noiseBurst({ duration: 1, type: 'lowpass', from: 900, to: 250, gain: 0.1 * volume, when: 1.2, pan });
+      glide({ wave: 'sine', from: 1100, to: 650, length: 0.9, gain: 0.05 * volume, when: 1.3, pan });
     },
     // A critter's `voice` saying `what` (hi, chatter, hello or giggle).
     call(voice, what, volume = 1, pan = 0) {

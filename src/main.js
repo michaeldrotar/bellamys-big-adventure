@@ -41,7 +41,7 @@ const SWIM = 0.75;
 // How quickly the bell gets going and slows down on the ground, in the air and on ice.
 const GRIP = { ground: 14, air: 5, ice: 1.1 };
 // How far away a bell friend can be heard snoring.
-const SNORE_REACH = 30;
+const SNORE_REACH = 16;
 // Once they're all home, the friends sing their song as a round in this many voices.
 const ROUND_VOICES = 4;
 // A little ringer's own tune is sung back to them this long after they stop playing.
