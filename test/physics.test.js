@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createRng, randomDirection } from '../src/noise.js';
-import { pushOut } from '../src/physics.js';
+import { platformUnder, pushOut } from '../src/physics.js';
 import { seasonAt } from '../src/seasons.js';
 import { WATER_LEVEL, groundAt, heightAt } from '../src/terrain.js';
 
@@ -23,6 +23,16 @@ describe('moving around', () => {
     pushOut(bell, 0.9, [rock]);
     expect(bell.angleTo(rock.dir) * 80).toBeCloseTo(2.9);
     expect(bell.x).toBeGreaterThan(0);
+  });
+
+  it('lets the bell over low things, and stands it on top of them', () => {
+    const stump = { dir: new THREE.Vector3(0, 1, 0), r: 0.5, top: 1.5, reach: 1 };
+    const over = new THREE.Vector3(0.005, 1, 0).normalize();
+    expect(pushOut(over.clone(), 0.9, [stump], 2).equals(over)).toBe(true);
+    expect(pushOut(over.clone(), 0.9, [stump], 0).equals(over)).toBe(false);
+    expect(platformUnder([stump], over, 2)).toBe(stump);
+    expect(platformUnder([stump], over, 0.5)).toBeNull();
+    expect(platformUnder([stump], new THREE.Vector3(0.05, 1, 0).normalize(), 2)).toBeNull();
   });
 
   it('stands the bell on land, in a pond, or on a pond frozen over in winter', () => {

@@ -30,6 +30,8 @@ const GAP = 2.8;
 const TRAIL_STEP = 0.4;
 // A jump further than this (through a door, say) starts the trail afresh.
 const TRAIL_BREAK = 3;
+// How deep they float when they swim.
+export const FLOAT = 0.55;
 
 const toward = new THREE.Vector3();
 const before = new THREE.Vector3();
@@ -162,11 +164,14 @@ export function createFriendModels(world) {
           if (moved < dt * 0.8) turnToward(friend.heading, slot.out, friend.dir, 1 - Math.exp(-4 * dt));
         }
         flatten(friend.heading, friend.dir).normalize();
-        const height = friend.state === 'asleep' ? friend.height : groundAt(friend.dir).height;
+        // Awake, they hop along the ground and swim across ponds.
+        const ground = groundAt(friend.dir);
+        const swimming = friend.state !== 'asleep' && ground.liquid === 'water';
+        const height = friend.state === 'asleep' ? friend.height : ground.height - (swimming ? FLOAT : 0);
         pointAt(friend.dir, height, bell.object.position);
         standUp(friend.dir, friend.heading, bell.object.quaternion);
         const asleep = friend.state === 'asleep';
-        bell.animate({ t, dt, speed: dt > 0 ? moved / dt : 0, grounded: true, vy: 0, asleep });
+        bell.animate({ t, dt, speed: dt > 0 ? moved / dt : 0, grounded: true, vy: 0, asleep, swimming });
         for (const z of bell.zs) {
           z.visible = asleep;
           if (!asleep) continue;

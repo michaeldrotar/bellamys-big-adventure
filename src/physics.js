@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { PLANET_RADIUS } from './sphere.js';
 
-// Things on the ground the bell can't pass through: a direction from the core and a radius along the ground.
+// Things on the ground the bell can't walk through: a direction from the planet's middle and a
+// radius along the ground. Some are low enough to jump onto, with a `top` (a height, like the
+// bell's), and a flat `reach` round about it to stand on, which can be `bouncy`.
+
+// How far up the bell can step onto something without jumping.
+const STEP_UP = 0.3;
 
 export function isBlocked(colliders, dir, radius) {
   return colliders.some((c) => dir.dot(c.dir) > Math.cos((c.r + radius) / PLANET_RADIUS));
@@ -9,9 +14,10 @@ export function isBlocked(colliders, dir, radius) {
 
 const axis = new THREE.Vector3();
 
-// Slide a round body at `dir` out of anything it overlaps.
-export function pushOut(dir, radius, colliders) {
+// Slide a round body at `dir`, `height` high, out of anything it overlaps that it isn't above.
+export function pushOut(dir, radius, colliders, height = -Infinity) {
   for (const c of colliders) {
+    if (height > (c.top ?? Infinity) - STEP_UP) continue;
     const limit = (c.r + radius) / PLANET_RADIUS;
     if (dir.dot(c.dir) <= Math.cos(limit)) continue;
     axis.crossVectors(c.dir, dir);
@@ -19,4 +25,14 @@ export function pushOut(dir, radius, colliders) {
     dir.copy(c.dir).applyAxisAngle(axis.normalize(), limit);
   }
   return dir;
+}
+
+// The highest thing to stand on that the bell at `dir`, `height` high, is over and not below.
+export function platformUnder(platforms, dir, height) {
+  let best = null;
+  for (const p of platforms) {
+    if (p.top > height + STEP_UP || (best && p.top <= best.top)) continue;
+    if (dir.dot(p.dir) > Math.cos(p.reach / PLANET_RADIUS)) best = p;
+  }
+  return best;
 }

@@ -7,7 +7,7 @@ import './style.css';
 import { createAtmosphere } from './atmosphere.js';
 import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
-import { WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
+import { FLOAT, WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
 import { createConfetti } from './confetti.js';
 import { readIntent } from './controls.js';
 import { darkness, sunAt } from './daylight.js';
@@ -17,7 +17,7 @@ import { ringHint, settle } from './hunt.js';
 import { WIND, glow } from './materials.js';
 import { createBeam } from './pegasus.js';
 import { createPetals } from './petals.js';
-import { pushOut } from './physics.js';
+import { platformUnder, pushOut } from './physics.js';
 import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, spawnPrizes, stepPrizes } from './prizes.js';
 import { seasonAt } from './seasons.js';
@@ -33,6 +33,12 @@ const SPEED = 10;
 const JUMP = 10.5;
 const GRAVITY = 26;
 const TURN_SPEED = 2.6;
+// A mushroom bounces the bell up this fast.
+const BOUNCE = 17;
+// Swimming, the bell goes this much slower.
+const SWIM = 0.75;
+// How quickly the bell gets going and slows down on the ground, in the air and on ice.
+const GRIP = { ground: 14, air: 5, ice: 1.1 };
 // How far away a bell friend can be heard snoring.
 const SNORE_REACH = 30;
 // Once they're all home, the friends sing their song as a round in this many voices.
@@ -336,15 +342,20 @@ function ring() {
   audio.ring();
   bell.ring();
   callFriends();
-  const wave = new THREE.Mesh(
+  addRing(tmp.copy(bell.object.position).addScaledVector(player.dir, 1), { color: 0xfff3a0, grow: 18, life: 1.6, opacity: 0.9 });
+}
+
+// A ring lying flat at `at`, spreading out `grow` times wider and fading over `life` seconds.
+function addRing(at, { color, grow, life, opacity }) {
+  const ring = new THREE.Mesh(
     new THREE.TorusGeometry(1, 0.08, 8, 64),
-    new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }),
   );
-  standUp(player.dir, view.forward, wave.quaternion).multiply(flat);
-  wave.position.copy(bell.object.position).addScaledVector(player.dir, 1);
-  wave.userData.age = 0;
-  scene.add(wave);
-  waves.push(wave);
+  standUp(player.dir, view.forward, ring.quaternion).multiply(flat);
+  ring.position.copy(at);
+  ring.userData = { age: 0, grow, life, opacity };
+  scene.add(ring);
+  waves.push(ring);
 }
 
 // Listen for where to go next: how warm the bell is, an answer from there, and an arrow pointing
@@ -401,8 +412,8 @@ function updatePlayer(dt) {
   if (intent.ahead || intent.strafe || intent.turn) clearGoal();
   else if (goal) headForGoal(dt);
 
-  const speed = SPEED * (player.liquid === 'water' ? 0.6 : 1);
-  const grip = 1 - Math.exp(-(player.grounded ? 14 : 5) * dt);
+  const speed = SPEED * (player.liquid === 'water' ? SWIM : 1);
+  const grip = 1 - Math.exp(-GRIP[player.grounded ? (player.liquid === 'ice' ? 'ice' : 'ground') : 'air'] * dt);
   player.vel.lerp(wish.multiplyScalar(speed), grip);
 
   if (jumpQueued && player.grounded) {
@@ -420,7 +431,7 @@ function updatePlayer(dt) {
 
   // No walls: walking just carries the bell on around the planet.
   travel(player.dir, step.copy(player.vel).multiplyScalar(dt), [player.vel, player.heading, view.forward, player.compass]);
-  pushOut(player.dir, bell.radius, world.colliders);
+  pushOut(player.dir, bell.radius, world.colliders, player.height);
   up.copy(player.dir);
   flatten(player.vel, up);
   for (const v of [player.heading, view.forward, player.compass]) flatten(v, up).normalize();
@@ -430,10 +441,37 @@ function updatePlayer(dt) {
     return;
   }
 
+  // Stand on the ground, on top of something, or float in a pond.
   const ground = groundAt(player.dir);
-  if (!standOn(ground.height)) return;
-  if (ground.liquid === 'water' && player.liquid !== 'water') audio.splash();
-  player.liquid = ground.liquid;
+  const platform = platformUnder(world.platforms, player.dir, player.height);
+  const onTop = platform && platform.top > ground.height;
+  if (!standOn(onTop ? platform.top : ground.height - (ground.liquid === 'water' ? FLOAT : 0))) return;
+  if (onTop && platform.bouncy) {
+    bounce();
+    return;
+  }
+  const liquid = onTop ? null : ground.liquid;
+  if (liquid === 'water' && player.liquid !== 'water') audio.splash();
+  if (liquid === 'ice' && player.liquid !== 'ice') audio.swish();
+  player.liquid = liquid;
+  if (liquid === 'water') ripple(dt);
+}
+
+// Up off a mushroom, high into the air with a twirl.
+function bounce() {
+  Object.assign(player, { vy: BOUNCE, grounded: false, liquid: null });
+  bell.land(0.8);
+  bell.twirl();
+  audio.boing();
+}
+
+// Rings spread out across the water around the bell as it swims.
+let rippleWait = 0;
+function ripple(dt) {
+  rippleWait -= dt * (0.6 + player.vel.length() / SPEED);
+  if (rippleWait > 0) return;
+  rippleWait = 0.5;
+  addRing(pointAt(player.dir, groundAt(player.dir).height + 0.05, tmp), { color: 0xeafaff, grow: 4, life: 1.2, opacity: 0.7 });
 }
 
 // Stand the bell on ground `height` high once it comes down to it. Returns whether it's standing.
@@ -668,10 +706,11 @@ function updateCompass(dt) {
 function updateWaves(dt) {
   for (let i = waves.length - 1; i >= 0; i--) {
     const wave = waves[i];
+    const { grow, life, opacity } = wave.userData;
     wave.userData.age += dt;
-    const k = wave.userData.age / 1.6;
-    wave.scale.set(1 + k * 18, 1 + k * 18, 1);
-    wave.material.opacity = Math.max(0, 0.9 * (1 - k));
+    const k = wave.userData.age / life;
+    wave.scale.set(1 + k * grow, 1 + k * grow, 1);
+    wave.material.opacity = Math.max(0, opacity * (1 - k));
     if (k >= 1) {
       scene.remove(wave);
       wave.geometry.dispose();
@@ -760,7 +799,15 @@ function frame(now) {
     game.fade = Math.max(0, game.fade - dt * 2.5);
     hud.flash(game.fade * 0.8);
   }
-  bell.animate({ t: elapsed, dt, speed: player.vel.length(), grounded: player.grounded, vy: player.vy });
+  bell.animate({
+    t: elapsed,
+    dt,
+    speed: player.vel.length(),
+    grounded: player.grounded,
+    vy: player.vy,
+    swimming: player.grounded && player.liquid === 'water',
+    sliding: player.grounded && player.liquid === 'ice',
+  });
 
   world.update(elapsed, dt, player, darkness(sun.height));
   drawFriends.draw(friends, game.started && !game.home ? player : null, elapsed, dt);

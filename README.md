@@ -37,6 +37,10 @@ round buttons to jump and ring. Phones play sideways.
 
 The camera always follows behind Bellamy, swinging back round after you look about.
 
+Jump onto pebbles, snow lumps and pumpkins to stand on top of them, and land on a mushroom to
+bounce high into the air with a twirl. Walk into a pond to swim across it, a little slower, and
+slide across winter's frozen ponds.
+
 Walk into a bell house's door to go inside. Every home has a bouncy bed. Walk back out the door
 to leave.
 

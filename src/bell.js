@@ -89,6 +89,8 @@ export function createBell({ color } = {}) {
   let wobble = 0;
   let joy = 0;
   let blink = 2;
+  // How much of a twirl is left to spin, from 1 down to 0.
+  let spin = 0;
 
   return {
     object: root,
@@ -100,11 +102,18 @@ export function createBell({ color } = {}) {
       wobble = 1;
       joy = 0.9;
     },
-    // `asleep`, it breathes slowly and snores with its eyes shut.
-    animate({ t, dt, speed, grounded, vy, surprised = false, asleep = false }) {
+    // A happy spin all the way round, high in the air.
+    twirl() {
+      spin = 1;
+      joy = 1;
+    },
+    // `asleep`, it breathes slowly and snores with its eyes shut. `swimming`, it bobs and paddles
+    // its feet; `sliding`, it leans back and holds its feet still.
+    animate({ t, dt, speed, grounded, vy, surprised = false, asleep = false, swimming = false, sliding = false }) {
       const moving = Math.min(1, speed / 6);
-      phase += dt * (7 + speed * 1.4) * (grounded ? 1 : 0.2);
-      const hop = grounded ? Math.abs(Math.sin(phase)) * 0.2 * moving : 0;
+      phase += sliding ? 0 : dt * (swimming ? 13 : (7 + speed * 1.4) * (grounded ? 1 : 0.2));
+      const hop = swimming ? Math.sin(t * 3) * 0.06 : grounded && !sliding ? Math.abs(Math.sin(phase)) * 0.2 * moving : 0;
+      spin = Math.max(0, spin - dt * 1.6);
       squash = Math.max(0, squash - dt * 3.5);
       wobble = Math.max(0, wobble - dt * 1.4);
       joy = Math.max(0, joy - dt);
@@ -113,11 +122,13 @@ export function createBell({ color } = {}) {
       const breathe = asleep ? Math.sin(t * 1.6) * 0.05 : Math.sin(t * 2.4) * 0.015;
       body.position.y = hop;
       body.scale.set(1 + s * 0.6 - stretch * 0.5 - breathe, 1 - s + stretch + breathe, 1 + s * 0.6 - stretch * 0.5 - breathe);
-      body.rotation.x = moving * 0.16;
-      body.rotation.z = Math.sin(phase) * 0.09 * moving + Math.sin(t * 28) * wobble * 0.22 + (asleep ? 0.12 : 0);
+      body.rotation.x = sliding ? -0.14 * moving : moving * (swimming ? 0.3 : 0.16);
+      body.rotation.y = (1 - (1 - spin) ** 3) * Math.PI * 2;
+      body.rotation.z = (swimming ? Math.sin(t * 2.5) * 0.1 : sliding ? Math.sin(t * 5) * 0.06 * moving : Math.sin(phase) * 0.09 * moving)
+        + Math.sin(t * 28) * wobble * 0.22 + (asleep ? 0.12 : 0);
       clapper.position.x = Math.sin(phase + 1) * 0.06 * moving;
       feet.forEach((foot, i) => {
-        const step = Math.sin(phase + i * Math.PI) * moving;
+        const step = Math.sin(phase + i * Math.PI) * (swimming ? 1 : moving);
         foot.position.z = 0.12 + step * 0.22;
         foot.position.y = 0.12 + Math.max(0, step) * 0.12 + (grounded ? 0 : -0.05);
       });

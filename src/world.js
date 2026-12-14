@@ -62,7 +62,8 @@ function lowestGround(reach) {
 }
 
 // Stand copies of a prop all over the planet, or all over its seasons, drawn as a few instanced
-// meshes. Props with a door are homes the bell can walk into.
+// meshes. Props with a door are homes the bell can walk into, and ones with a `top` low enough to
+// jump onto can be stood on as a `platform` that far round, or bounced on if they're `bouncy`.
 function placeProps(world, def, rng) {
   const seasons = def.season && [def.season].flat();
   const { colliders } = world;
@@ -91,10 +92,12 @@ function placeProps(world, def, rng) {
       placed.push(new THREE.Matrix4().compose(pointAt(dir, height, point), quaternion, scaling.setScalar(size)));
       if (def.door) homes.push({ dir: dir.clone(), door: forward.clone(), r: def.radius * size });
       right.crossVectors(forward, up);
+      const top = def.top && { top: height + def.top * size };
       for (const c of footprint) {
         const at = dir.clone().addScaledVector(right, (c.x * size) / PLANET_RADIUS).addScaledVector(forward, (c.z * size) / PLANET_RADIUS).normalize();
-        colliders.push({ dir: at, r: c.r * size });
+        colliders.push({ dir: at, r: c.r * size, ...top });
       }
+      if (def.platform) world.platforms.push({ dir: dir.clone(), reach: def.platform * size, ...top, bouncy: Boolean(def.bouncy) });
       break;
     }
   }
@@ -131,7 +134,7 @@ function ponds() {
   const { position } = geometry.attributes;
   const colors = new Float32Array(position.count * 4);
   const water = new THREE.Color(0x9fe8ff);
-  const ice = new THREE.Color(0xe4f6ff);
+  const ice = new THREE.Color(0xb4e2ff);
   for (let i = 0; i < position.count; i++) {
     dir.fromBufferAttribute(position, i).normalize();
     const frozen = seasonWeights(dir, weights)[SEASONS.indexOf('winter')];
@@ -149,7 +152,7 @@ function ponds() {
 export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 ** 32) } = {}) {
   const rng = createRng(seed);
   const root = new THREE.Group();
-  const world = { root, colliders: [], homes: [], animators: [] };
+  const world = { root, colliders: [], platforms: [], homes: [], animators: [] };
 
   const ground = new THREE.Mesh(createPlanetGeometry(groundColor), toon(0xffffff, { vertexColors: true, rim: false }));
   ground.receiveShadow = true;

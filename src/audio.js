@@ -144,6 +144,33 @@ export function createAudio() {
       if (!ready() || volume <= 0) return;
       [1318.5, 1567.98, 2093].forEach((f, i) => bell(f, { when: 0.5 + i * 0.12, gain: 0.12 * volume, decay: 1.2 }));
     },
+    // Landing on a mushroom: a springy boing.
+    boing() {
+      if (!ready()) return;
+      const t0 = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.frequency.setValueAtTime(160, t0);
+      osc.frequency.exponentialRampToValueAtTime(560, t0 + 0.22);
+      const wobble = ctx.createOscillator();
+      wobble.frequency.value = 18;
+      const depth = ctx.createGain();
+      depth.gain.value = 40;
+      wobble.connect(depth).connect(osc.frequency);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
+      osc.connect(g).connect(sfx);
+      for (const o of [osc, wobble]) {
+        o.start(t0);
+        o.stop(t0 + 0.5);
+      }
+    },
+    // Stepping onto ice: a swish.
+    swish() {
+      if (!ready()) return;
+      noiseBurst({ duration: 0.6, type: 'bandpass', from: 1200, to: 4200, gain: 0.12 });
+    },
     pickup() {
       if (!ready()) return;
       [1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => bell(f, { when: i * 0.07, gain: 0.14, decay: 1.4 }));
