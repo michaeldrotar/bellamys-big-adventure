@@ -89,7 +89,7 @@ const BLUSH = 0xff8fb8;
 
 // A happy face looking out along +z, or -z if it faces the `back`, on a surface `depth(x, y)` out
 // from its middle at `x`, with its mouth at height `y`.
-function smiley(kit, { x: middle = 0, y, depth, size = 1, back = false }) {
+export function smiley(kit, { x: middle = 0, y, depth, size = 1, back = false }) {
   const front = back ? -1 : 1;
   const on = (x, h, out = 0) => [middle + x, h, front * (depth(x, h) + out)];
   for (const side of [-1, 1]) {

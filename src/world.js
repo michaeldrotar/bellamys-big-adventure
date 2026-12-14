@@ -238,9 +238,9 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   root.traverse((object) => {
     if (object.userData.animate) world.animators.push(object.userData.animate);
   });
-  world.update = (t, dt, player, dark) => {
+  world.update = (t, dt, player, dark, say) => {
     for (const animate of world.animators) animate(t);
-    critters(t, dt, player, dark);
+    critters(t, dt, player, dark, say);
   };
   world.cull = (eye) => cull(world.patches, eye);
   return world;

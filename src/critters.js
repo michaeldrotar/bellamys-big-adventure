@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { toon } from './materials.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
-import { Kit, bellGeometry, layerMaterial } from './props.js';
+import { Kit, bellGeometry, layerMaterial, smiley } from './props.js';
 import { seasonAt } from './seasons.js';
 import { arcBetween, flatten, pointAt, standUp, tangentAt, travel } from './sphere.js';
-import { groundAt } from './terrain.js';
+import { WATER_LEVEL, groundAt } from './terrain.js';
 
 // Little creatures that wander the planet so it feels alive.
 
@@ -42,6 +42,71 @@ export function balloon() {
     .build();
 }
 
+const INK = 0x2b1a2f;
+const PINK = 0xff9fc0;
+const ORANGE = 0xffa53d;
+// A face on the front of a round head `r` across at `at`, squashed by `scale`.
+const faceOn = (kit, at, r, size, scale = [1, 1, 1]) =>
+  smiley(kit, {
+    y: at[1] - r * 0.2,
+    size,
+    depth: (x, y) => at[2] + scale[2] * r * Math.sqrt(Math.max(0, 1 - (x / (r * scale[0])) ** 2 - ((y - at[1]) / (r * scale[1])) ** 2)),
+  });
+
+function bunny() {
+  const kit = new Kit();
+  kit.add('tint', sphere(0.38, 14, 10), 0xffffff, { at: [0, 0.38, -0.08], scale: [1, 0.95, 1.15] });
+  kit.add('tint', sphere(0.3, 14, 10), 0xffffff, { at: [0, 0.8, 0.18] });
+  for (const side of [-1, 1]) {
+    kit.add('tint', new THREE.CapsuleGeometry(0.08, 0.42, 4, 8), 0xffffff, { at: [side * 0.12, 1.24, 0.1], rot: [-0.2, 0, -side * 0.18] });
+    kit.add('base', new THREE.CapsuleGeometry(0.045, 0.32, 4, 6), PINK, { at: [side * 0.12, 1.24, 0.16], rot: [-0.2, 0, -side * 0.18], scale: [1, 1, 0.5] });
+    kit.add('tint', sphere(0.1, 8, 6), 0xffffff, { at: [side * 0.17, 0.06, 0.18], scale: [1, 0.55, 1.6] });
+  }
+  kit.add('base', sphere(0.13, 8, 6), 0xffffff, { at: [0, 0.38, -0.52] });
+  faceOn(kit, [0, 0.8, 0.18], 0.3, 0.32);
+  kit.add('base', sphere(0.04, 6, 4), PINK, { at: [0, 0.79, 0.48] });
+  return kit.build();
+}
+
+function duck() {
+  const kit = new Kit();
+  kit.add('tint', sphere(0.4, 14, 10), 0xffffff, { at: [0, 0.35, 0], scale: [1, 0.8, 1.3] });
+  kit.add('tint', new THREE.ConeGeometry(0.16, 0.3, 8), 0xffffff, { at: [0, 0.5, -0.5], rot: [-1, 0, 0] });
+  for (const side of [-1, 1]) kit.add('tint', sphere(0.3, 10, 6), 0xffffff, { at: [side * 0.34, 0.4, -0.05], scale: [0.35, 0.6, 1] });
+  kit.add('tint', sphere(0.26, 14, 10), 0xffffff, { at: [0, 0.82, 0.3] });
+  faceOn(kit, [0, 0.82, 0.3], 0.26, 0.3);
+  kit.add('base', sphere(0.13, 10, 6), ORANGE, { at: [0, 0.76, 0.56], scale: [1, 0.4, 1.2] });
+  return kit.build();
+}
+
+function bird() {
+  const kit = new Kit();
+  kit.add('tint', sphere(0.3, 14, 10), 0xffffff, { at: [0, 0.38, 0], scale: [1, 1, 1.15] });
+  kit.add('base', sphere(0.22, 10, 8), 0xfff3e0, { at: [0, 0.3, 0.13] });
+  for (const side of [-1, 1]) {
+    kit.add('tint', sphere(0.2, 8, 6), 0xffffff, { at: [side * 0.28, 0.38, -0.05], rot: [0.3, 0, 0], scale: [0.3, 0.7, 1.1] });
+    kit.add('base', new THREE.CylinderGeometry(0.02, 0.02, 0.14, 4), ORANGE, { at: [side * 0.08, 0.07, 0] });
+  }
+  kit.add('tint', sphere(0.22, 8, 6), 0xffffff, { at: [0, 0.48, -0.38], rot: [-0.6, 0, 0], scale: [0.5, 0.15, 1] });
+  faceOn(kit, [0, 0.42, 0], 0.3, 0.28, [1, 1, 1.15]);
+  kit.add('base', new THREE.ConeGeometry(0.06, 0.16, 6), ORANGE, { at: [0, 0.44, 0.4], rot: [Math.PI / 2, 0, 0] });
+  return kit.build();
+}
+
+function penguin() {
+  const kit = new Kit();
+  kit.add('tint', sphere(0.4, 14, 10), 0xffffff, { at: [0, 0.52, 0], scale: [1, 1.3, 0.95] });
+  kit.add('base', sphere(0.32, 12, 10), 0xffffff, { at: [0, 0.46, 0.1], scale: [1, 1.3, 0.95] });
+  kit.add('base', sphere(0.24, 12, 8), 0xffffff, { at: [0, 0.84, 0.16], scale: [1.1, 0.9, 1] });
+  for (const side of [-1, 1]) {
+    kit.add('tint', sphere(1, 8, 6), 0xffffff, { at: [side * 0.4, 0.5, 0], rot: [0, 0, side * 0.4], scale: [0.09, 0.3, 0.18] });
+    kit.add('base', sphere(1, 8, 4), ORANGE, { at: [side * 0.14, 0.03, 0.16], scale: [0.11, 0.04, 0.17] });
+  }
+  faceOn(kit, [0, 0.84, 0.16], 0.24, 0.3, [1.1, 0.9, 1]);
+  kit.add('base', new THREE.ConeGeometry(0.06, 0.16, 6), ORANGE, { at: [0, 0.8, 0.44], rot: [Math.PI / 2, 0, 0] });
+  return kit.build();
+}
+
 // A glowing bug.
 function wisp(outer, inner) {
   return new Kit()
@@ -50,8 +115,18 @@ function wisp(outer, inner) {
     .build();
 }
 
-// Swarms that only come out at `night` grow in as it gets dark.
+// Swarms that only come out at `night` grow in as it gets dark. `pal`s come and play with the bell
+// and call out in their own `voice`; some can go on water or ice, if it's where they `swim`, and
+// ducks keep to their `pond` till they make friends.
 const SWARMS = [
+  { name: 'bunnies', body: bunny(), season: 'spring', count: 30, speed: 2.6, size: [1.2, 1.5], hop: 0.7, mood: 'pal', voice: 'bunny',
+    palette: [0xffffff, 0xf3e3d3, 0xe0d6f0, 0xffe0ec] },
+  { name: 'ducks', body: duck(), season: 'summer', count: 30, speed: 1.8, size: [1.1, 1.4], hop: 0.25, mood: 'pal', voice: 'duck', swim: 'water', pond: true,
+    palette: [0xffe156, 0xfff3b0, 0xffffff] },
+  { name: 'birds', body: bird(), count: 50, speed: 2.2, size: [0.9, 1.2], hop: 0.35, mood: 'pal', voice: 'bird',
+    palette: [0x5ec8ff, 0xff6f91, 0xffb347, 0xb58cff] },
+  { name: 'penguins', body: penguin(), season: 'winter', count: 30, speed: 1.6, size: [1.2, 1.5], hop: 0.2, mood: 'pal', voice: 'penguin', swim: 'ice',
+    palette: [0x3d4b7a, 0x4b3d7a, 0x2f6a80] },
   { name: 'dinglets', body: dinglet(), count: 70, speed: 2.4, size: [0.8, 1.2], hop: 0.9, mood: 'shy',
     palette: [0xfff1a8, 0xffb3d9, 0xc9b3ff, 0x9fe3ff, 0xa8f0c6] },
   { name: 'butterflies', ...butterfly(), season: ['spring', 'summer'], count: 90, speed: 3, size: [0.8, 1.3], fly: [1.2, 4], flap: [13, 0.9],
@@ -72,6 +147,59 @@ const up = new THREE.Vector3();
 const toward = new THREE.Vector3();
 const step = new THREE.Vector3();
 const before = new THREE.Vector3();
+
+// Pals spot the bell and come over to say hello, then tag along for a while. Run at one and it
+// dashes off for a game of chase, giggling when it's caught, and catches its breath before the next.
+// In the end it wanders off, and after a rest, it'll come and say hello again. Returns how fast it
+// goes, for a `distance` from the bell that's `toward` it.
+const PAL = { notice: 9, hello: 2.4, close: 1.5, caught: 1, lost: 24, stay: 18, dash: 2.2, breath: 1.5, rest: 20 };
+export function befriend(c, distance, toward, elapsed, say) {
+  c.timer -= elapsed;
+  c.dash -= elapsed;
+  if (c.state && distance > PAL.lost) c.state = null;
+  switch (c.state) {
+    case 'hello':
+      c.heading.lerp(toward, 0.3);
+      if (distance > PAL.hello) return 2;
+      c.state = 'follow';
+      c.timer = PAL.stay;
+      c.joy = 1;
+      say('hello');
+      return 1;
+    case 'follow':
+      if (c.timer < 0) {
+        c.state = null;
+        c.timer = PAL.rest;
+        return 1;
+      }
+      if (distance < PAL.close && c.dash < -PAL.breath) {
+        c.state = 'dash';
+        c.dash = PAL.dash;
+        say('giggle');
+        return 1;
+      }
+      if (distance < 3.5) return 0.3;
+      c.heading.lerp(toward, 0.25);
+      return THREE.MathUtils.clamp(distance / 2.5, 1.5, 4.5);
+    case 'dash':
+      c.heading.lerp(toward.negate(), 0.35);
+      if (distance < PAL.caught) {
+        c.joy = 1.5;
+        c.dash = 0;
+        say('giggle');
+      } else if (c.dash > 0) {
+        return 2.6;
+      }
+      c.state = 'follow';
+      return 1;
+    default:
+      if (c.timer < 0 && distance < PAL.notice) {
+        c.state = 'hello';
+        say('hi');
+      }
+      return 1;
+  }
+}
 
 function instanced(group, layers, count, { colors, shadow, doubleSided = false }) {
   return Object.entries(layers).map(([layer, geometry]) => {
@@ -97,7 +225,7 @@ function swarm(world, def, rng) {
   for (let i = 0; i < def.count; i++) {
     const dir = new THREE.Vector3();
     do randomDirection(rng, dir);
-    while (groundAt(dir).liquid || isBlocked(world.colliders, dir, 0.6) || offSeason(dir));
+    while (groundAt(dir).liquid !== (def.pond ? def.swim : null) || isBlocked(world.colliders, dir, 0.6) || offSeason(dir));
     critters.push({
       dir,
       heading: tangentAt(dir, rng() * Math.PI * 2),
@@ -107,6 +235,10 @@ function swarm(world, def, rng) {
       altitude: def.fly ? rng.range(...def.fly) : 0,
       speed: def.speed * rng.range(0.7, 1.3),
       lag: 0,
+      state: null,
+      timer: 0,
+      dash: 0,
+      joy: 0,
     });
   }
   const colors = critters.map(() => new THREE.Color(rng.pick(def.palette ?? [0xffffff])));
@@ -117,7 +249,7 @@ function swarm(world, def, rng) {
 
   const { colliders } = world;
   let frame = 0;
-  return (t, dt, player, dark) => {
+  return (t, dt, player, dark, say) => {
     frame++;
     const shown = def.night ? dark : 1;
     group.visible = shown > 0.01;
@@ -134,20 +266,24 @@ function swarm(world, def, rng) {
       c.turn = THREE.MathUtils.clamp(c.turn + (Math.random() - 0.5) * elapsed * 6, -1.5, 1.5);
       c.heading.applyAxisAngle(up, c.turn * elapsed);
       let speed = c.speed;
-      if (def.mood) {
-        const distance = arcBetween(c.dir, player.dir);
-        if (distance < 7) {
-          flatten(toward.copy(player.dir).sub(c.dir), up).normalize();
-          if (def.mood === 'shy') c.heading.lerp(toward.negate(), 0.2);
-          else if (distance > 2.5) c.heading.lerp(toward, 0.1);
-          speed *= def.mood === 'shy' ? 2 : 1.4;
-        }
+      const distance = arcBetween(c.dir, player.dir);
+      flatten(toward.copy(player.dir).sub(c.dir), up).normalize();
+      if (def.mood === 'pal') {
+        speed *= befriend(c, distance, toward, elapsed, (what) => say(def.voice, what, c.dir));
+      } else if (def.mood === 'shy' && distance < 7) {
+        c.heading.lerp(toward.negate(), 0.2);
+        speed *= 2;
       }
+      // A happy pal spins round.
+      c.joy = Math.max(0, c.joy - elapsed);
+      c.heading.applyAxisAngle(up, c.joy * 14 * elapsed);
       flatten(c.heading, up).normalize();
+      const wasWet = groundAt(c.dir).liquid;
       before.copy(c.dir);
       travel(c.dir, step.copy(c.heading).multiplyScalar(speed * elapsed), [c.heading]);
       const ground = groundAt(c.dir);
-      if (offSeason(c.dir) || (!def.fly && (ground.liquid || isBlocked(colliders, c.dir, 0.4)))) {
+      const keepOut = ground.liquid ? ground.liquid !== def.swim : def.pond && wasWet && !c.state;
+      if (offSeason(c.dir) || (!def.fly && (keepOut || isBlocked(colliders, c.dir, 0.4)))) {
         c.dir.copy(before);
         c.heading.negate();
         c.turn = -c.turn;
@@ -156,13 +292,18 @@ function swarm(world, def, rng) {
       flatten(c.heading, up).normalize();
 
       c.phase += elapsed * (def.hop ? 7 : 1);
-      let height = Math.max(ground.height, groundAt(c.dir).height);
+      const under = groundAt(c.dir);
+      let height = Math.max(ground.height, under.height);
       let squash = 1;
-      if (def.hop) {
+      if (under.liquid === 'water') {
+        // Paddling along, bobbing on the ripples.
+        height = WATER_LEVEL - 0.12 * c.size + Math.sin(t * 3 + c.phase) * 0.04;
+      } else if (def.hop && under.liquid !== 'ice') {
+        // Sliding along on the ice, or hopping, higher when happy.
         const bounce = Math.abs(Math.sin(c.phase));
-        height += bounce * def.hop;
+        height += bounce * def.hop * (1 + c.joy * 2);
         squash = 0.75 + 0.25 * Math.min(1, bounce * 4);
-      } else {
+      } else if (!def.hop) {
         height += c.altitude + Math.sin(t * 1.5 + c.phase) * 0.6;
       }
       pointAt(c.dir, height, position);
@@ -186,10 +327,10 @@ function swarm(world, def, rng) {
 }
 
 // Returns an update function that moves every swarm, with the bell at `player` ({ dir }) and it
-// `dark` from 0 by day to 1 at night.
+// `dark` from 0 by day to 1 at night. Pals `say` what they're up to: a `voice`, `what` and where.
 export function createCritters(world, rng) {
   const updates = SWARMS.map((def) => swarm(world, def, rng));
-  return (t, dt, player, dark) => {
-    for (const update of updates) update(t, dt, player, dark);
+  return (t, dt, player, dark, say) => {
+    for (const update of updates) update(t, dt, player, dark, say);
   };
 }

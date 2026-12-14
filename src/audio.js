@@ -1,6 +1,15 @@
 // Every sound is synthesised with Web Audio: bells, splashes, snores and the music.
 
 const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+// Critters' calls: a little glide in pitch through a `wave`, said through a mouth `formant` if
+// they have one, and said more times, higher, the more there is to say.
+const VOICES = {
+  bunny: { wave: 'sine', from: 1100, to: 1700, length: 0.07, gap: 0.1, gain: 0.1 },
+  bird: { wave: 'sine', from: 2800, to: 3900, length: 0.05, gap: 0.08, gain: 0.07 },
+  duck: { wave: 'sawtooth', from: 440, to: 330, length: 0.13, gap: 0.18, formant: 1000, gain: 0.12 },
+  penguin: { wave: 'square', from: 380, to: 560, length: 0.15, gap: 0.2, formant: 800, gain: 0.08 },
+};
+const SAYINGS = { hi: { times: 1, lift: 1 }, hello: { times: 2, lift: 1.1 }, giggle: { times: 4, lift: 1.25 } };
 const BELL_PARTIALS = [[0.5, 0.45], [1, 1], [1.19, 0.55], [1.5, 0.45], [2, 0.4], [2.5, 0.22], [2.66, 0.2], [3.01, 0.15], [4.1, 0.08]];
 
 export function createAudio() {
@@ -112,6 +121,32 @@ export function createAudio() {
     src.stop(t0 + duration);
   }
 
+  // A gliding tone, from the left (-1) to the right (1).
+  function glide({ wave, from, to, length, formant, gain, when = 0, pan = 0 }) {
+    const t0 = ctx.currentTime + when;
+    const osc = ctx.createOscillator();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(from, t0);
+    osc.frequency.exponentialRampToValueAtTime(to, t0 + length);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + length * 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + length);
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = pan;
+    let voice = osc;
+    if (formant) {
+      voice = ctx.createBiquadFilter();
+      voice.type = 'bandpass';
+      voice.frequency.value = formant;
+      voice.Q.value = 2;
+      osc.connect(voice);
+    }
+    voice.connect(g).connect(panner).connect(sfx);
+    osc.start(t0);
+    osc.stop(t0 + length + 0.02);
+  }
+
   const ready = () => ctx && !muted;
 
   return {
@@ -192,6 +227,16 @@ export function createAudio() {
       if (!ready() || volume <= 0) return;
       noiseBurst({ duration: 0.9, type: 'bandpass', from: 380, to: 820, gain: 0.12 * volume, pan });
       noiseBurst({ duration: 1.1, type: 'lowpass', from: 700, to: 180, gain: 0.22 * volume, when: 1, pan });
+    },
+    // A critter's `voice` saying `what` (hi, hello or giggle).
+    call(voice, what, volume = 1, pan = 0) {
+      if (!ready() || volume <= 0) return;
+      const v = VOICES[voice];
+      const { times, lift } = SAYINGS[what];
+      for (let i = 0; i < times; i++) {
+        const up = lift * (1 + i * 0.07);
+        glide({ ...v, from: v.from * up, to: v.to * up, gain: v.gain * volume, when: i * v.gap, pan });
+      }
     },
     fanfare() {
       if (!ready()) return;

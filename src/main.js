@@ -642,9 +642,24 @@ const PEGASUS_HOME = stepFrom(NORTH, new THREE.Vector3(0, 0, 1), 12);
 
 // Sleeping friends snore now and then, louder the nearer they are and from their side of the
 // screen. Close enough to wake one, the ring button bounces.
+// How loud something at `dir` is to the bell, fading out `reach` away, and how far to the left (-1)
+// or right (1) of the camera it is.
+function hearing(dir, reach) {
+  right.crossVectors(view.forward, player.dir);
+  flatten(tmp.subVectors(dir, player.dir), player.dir).normalize();
+  return { volume: Math.max(0, 1 - arcBetween(dir, player.dir) / reach), pan: tmp.dot(right) };
+}
+
+// Critters calling out to the bell, from wherever they are.
+const CALL_REACH = 25;
+function critterSays(voice, what, dir) {
+  if (!game.started || game.home) return;
+  const { volume, pan } = hearing(dir, CALL_REACH);
+  audio.call(voice, what, volume, pan);
+}
+
 function snore(dt) {
   if (!game.started || game.won || game.home) return;
-  right.crossVectors(view.forward, player.dir);
   for (const friend of friends) {
     if (friend.state !== 'asleep') continue;
     const distance = arcBetween(friend.dir, player.dir);
@@ -656,8 +671,8 @@ function snore(dt) {
     if (friend.snore > 0) continue;
     friend.snore = 3.4;
     if (distance > SNORE_REACH) continue;
-    flatten(tmp.subVectors(friend.dir, player.dir), player.dir).normalize();
-    audio.snore(1 - distance / SNORE_REACH, tmp.dot(right));
+    const { volume, pan } = hearing(friend.dir, SNORE_REACH);
+    audio.snore(volume, pan);
   }
 }
 
@@ -865,7 +880,7 @@ function frame(now) {
     sliding: player.grounded && player.liquid === 'ice',
   });
 
-  world.update(elapsed, dt, player, darkness(sun.height));
+  world.update(elapsed, dt, player, darkness(sun.height), critterSays);
   ALIVE.time.value = elapsed;
   ALIVE.bell.value.copy(bell.object.position);
   drawFriends.draw(friends, game.started && !game.home ? player : null, elapsed, dt);
