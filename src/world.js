@@ -50,6 +50,7 @@ const right = new THREE.Vector3();
 const point = new THREE.Vector3();
 const quaternion = new THREE.Quaternion();
 const scaling = new THREE.Vector3();
+const booping = new THREE.Matrix4();
 
 // The lowest ground under a prop's footprint, so it never floats over a dip.
 function lowestGround(reach) {
@@ -122,7 +123,9 @@ function cull(patches, eye) {
 // Stand copies of a prop all over the planet, or all over its seasons, drawn as a few instanced
 // meshes. Props with a door are homes the bell can walk into, and ones with a `top` low enough to
 // jump onto can be stood on as a `platform` that far round, or bounced on if they're `bouncy`.
-function placeProps(world, def, rng, room) {
+// `alive` ones can be booped, by bumping into them, `at` the spot they stand on, or by tapping
+// them, and every `flower` goes in the flower `bed` for the bell to run through.
+function placeProps(world, def, rng, room, bed) {
   const seasons = def.season && [def.season].flat();
   const footprint = def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
   const reach = footprint.length ? Math.max(...footprint.map((c) => Math.hypot(c.x, c.z) + c.r)) : 0.3;
@@ -150,13 +153,14 @@ function placeProps(world, def, rng, room) {
       tangentAt(up, rng() * Math.PI * 2, forward);
       standUp(up, forward, quaternion);
       placed.push(new THREE.Matrix4().compose(pointAt(dir, height, point), quaternion, scaling.setScalar(size)));
+      if (def.flower) bed.add({ dir: dir.clone(), at: point.clone(), touched: -Infinity });
       if (def.palette) colors.push(new THREE.Color(rng.pick(def.palette)));
       if (def.door) homes.push({ dir: dir.clone(), door: forward.clone(), r: def.radius * size, color: colors.at(-1).getHex() });
       right.crossVectors(forward, up);
       const top = def.top && { top: height + def.top * size };
       for (const c of footprint) {
         const at = dir.clone().addScaledVector(right, (c.x * size) / PLANET_RADIUS).addScaledVector(forward, (c.z * size) / PLANET_RADIUS).normalize();
-        room.add({ dir: at, r: c.r * size, ...top });
+        room.add({ dir: at, r: c.r * size, ...top, ...(def.alive && { at: point.clone(), booped: -Infinity, giggle: def.giggle !== false }) });
       }
       if (def.platform) world.platforms.push(Object.assign(world.colliders.at(-1), { reach: def.platform * size, bouncy: Boolean(def.bouncy) }));
       break;
@@ -180,6 +184,10 @@ function placeProps(world, def, rng, room) {
       world.patches.push(mesh);
     } else {
       mesh.frustumCulled = false;
+    }
+    if (def.alive) {
+      mesh.userData.boop = (i) => ({ at: new THREE.Vector3().setFromMatrixPosition(mesh.getMatrixAt(i, booping)), giggle: def.giggle !== false });
+      world.boopables.push(mesh);
     }
     world.root.add(mesh);
     return mesh;
@@ -218,7 +226,7 @@ function ponds() {
 export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 ** 32) } = {}) {
   const rng = createRng(seed);
   const root = new THREE.Group();
-  const world = { root, colliders: [], platforms: [], homes: [], animators: [], patches: [] };
+  const world = { root, colliders: [], platforms: [], homes: [], animators: [], patches: [], boopables: [] };
 
   const ground = new THREE.Mesh(createPlanetGeometry(groundColor), toon(0xffffff, { vertexColors: true, rim: false }));
   ground.receiveShadow = true;
@@ -230,7 +238,10 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   const room = neighbourhood(world.colliders);
   room.add({ dir: NORTH.clone(), r: tower.radius });
 
-  for (const def of PROPS) placeProps(world, def, rng, room);
+  const bed = neighbourhood([]);
+  for (const def of PROPS) placeProps(world, def, rng, room, bed);
+  // The flowers within `reach` of `dir`.
+  world.flowersNear = (d, reach) => bed.around(d).filter((f) => f.dir.angleTo(d) * PLANET_RADIUS < reach);
   const critters = createCritters(world, rng);
   world.pegasus = createPegasus();
   world.hideRng = createRng(hideSeed);

@@ -14,11 +14,11 @@ import { darkness, sunAt } from './daylight.js';
 import { DOORSTEP, createInterior, doorAhead, furnitureAt, outsideRoom, stayInRoom } from './homes.js';
 import { createHud } from './hud.js';
 import { ringHint, settle } from './hunt.js';
-import { ALIVE, WIND, glow } from './materials.js';
+import { ALIVE, WIND, boop, glow } from './materials.js';
 import { createBeam } from './pegasus.js';
 import { createPetals } from './petals.js';
 import { findWay, hoppable, thingAhead } from './pathing.js';
-import { platformUnder, pushOut } from './physics.js';
+import { bumped, platformUnder, pushOut } from './physics.js';
 import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, spawnPrizes, stepPrizes } from './prizes.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
@@ -224,7 +224,8 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-// Tap the ground to head there on its own, until a key or the thumbstick takes over.
+// Tap the ground to head there on its own, until a key or the thumbstick takes over. Tap
+// something alive, or a critter, to boop it and head over to it.
 function tap({ clientX, clientY }) {
   if (!game.started || game.won) return;
   pointer.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
@@ -235,7 +236,8 @@ function tap({ clientX, clientY }) {
   if (game.home) {
     point = ray.intersectPlane(floor, new THREE.Vector3());
   } else {
-    const dir = groundHit(ray.origin, ray.direction);
+    const ground = groundHit(ray.origin, ray.direction);
+    const dir = tapThing(ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity) ?? ground;
     point = dir && pointAt(dir, groundAt(dir).height);
   }
   if (!point) return;
@@ -244,6 +246,21 @@ function tap({ clientX, clientY }) {
   standUp(up, player.heading, marker.quaternion).multiply(flat);
   marker.position.copy(point).addScaledVector(up, 0.15);
   bell.object.parent.add(marker);
+}
+
+// Boop the nearest thing a tap hits, if it's in front of the ground `far` away. Returns where it is.
+function tapThing(far) {
+  const hit = raycaster.intersectObjects(world.boopables, false).find((h) => h.distance < far + 1);
+  if (!hit) return null;
+  const { at, voice, giggle } = hit.object.userData.boop(hit.instanceId);
+  const dir = at.clone().normalize();
+  if (voice) {
+    critterSays(voice, 'giggle', dir);
+  } else {
+    boop(at);
+    audio.boop(hit.object.geometry.boundingSphere.radius / 1.5, giggle);
+  }
+  return dir;
 }
 
 // A tap on a bell friend at home plays its note. Returns whether there was one.
@@ -486,6 +503,7 @@ function updatePlayer(dt) {
 
   // No walls: walking just carries the bell on around the planet.
   travel(player.dir, step.copy(player.vel).multiplyScalar(dt), [player.vel, player.heading, view.forward, player.compass]);
+  bumpInto(bumped(world.colliders, player.dir, bell.radius, player.height));
   pushOut(player.dir, bell.radius, world.colliders, player.height);
   up.copy(player.dir);
   flatten(player.vel, up);
@@ -502,7 +520,7 @@ function updatePlayer(dt) {
   const onTop = platform && platform.top > ground.height;
   if (!standOn(onTop ? platform.top : ground.height - (ground.liquid === 'water' ? FLOAT : 0))) return;
   if (onTop && platform.bouncy) {
-    bounce();
+    bounce(platform);
     return;
   }
   const liquid = onTop ? null : ground.liquid;
@@ -510,10 +528,35 @@ function updatePlayer(dt) {
   if (liquid === 'ice' && player.liquid !== 'ice') audio.swish();
   player.liquid = liquid;
   if (liquid === 'water') ripple(dt);
+  if (!liquid && !onTop) runThroughFlowers(dt);
 }
 
-// Up off a mushroom, high into the air with a twirl, and on toward wherever the bell was going.
-function bounce() {
+// Bumping into something alive boops it, though not again straight away.
+function bumpInto(thing) {
+  if (!thing?.at || elapsed - thing.booped < 1) return;
+  thing.booped = elapsed;
+  boop(thing.at);
+  audio.boop(thing.r, thing.giggle);
+}
+
+// Running through flowers plays a tune, a note for each flower, and sets them bobbing.
+const FLOWER_TUNE = [523.25, 587.33, 659.25, 783.99, 880, 783.99, 659.25, 587.33];
+const flowerTune = { step: 0, wait: 0 };
+function runThroughFlowers(dt) {
+  flowerTune.wait -= dt;
+  if (flowerTune.wait > 0 || player.vel.lengthSq() < 4) return;
+  const flower = world.flowersNear(player.dir, 0.9).find((f) => elapsed - f.touched > 2);
+  if (!flower) return;
+  flower.touched = elapsed;
+  flowerTune.wait = 0.14;
+  boop(flower.at);
+  audio.flower(FLOWER_TUNE[flowerTune.step++ % FLOWER_TUNE.length]);
+}
+
+// Up off a mushroom, squashing it, high into the air with a twirl, and on toward wherever the bell
+// was going.
+function bounce(mushroom) {
+  boop(mushroom.at);
   Object.assign(player, { vy: BOUNCE, grounded: false, liquid: null });
   if (goal) goal.landing = null;
   bell.land(0.8);

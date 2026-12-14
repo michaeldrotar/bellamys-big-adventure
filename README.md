@@ -16,12 +16,14 @@ of the planet and blending into the next:
 
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever
-Bellamy comes close.
+Bellamy comes close. Bump into one or tap it to boop it, and it jiggles and giggles a note, or,
+for a pumpkin, just rings it. Flowers bend out of Bellamy's way, and running through them plays a
+little tune, a note for each flower.
 
 Critter pals live there too: bunnies in spring, ducks paddling on the summer ponds, penguins
 gliding on the winter ice, and birds all over. When one spots Bellamy it hurries over to say hi,
 then hops along behind for a while. Run straight at a pal and it dashes off for a game of chase,
-giggling when it's caught.
+giggling when it's caught. Tap any critter and it spins round with a giggle.
 
 The sun rises and sets on its own as you play: each day lasts four minutes, a little longer than
 the night. At night a sleepy moon comes up, the stars come out and fireflies glow among the
@@ -43,6 +45,7 @@ call out at night.
 | <kbd>M</kbd> | Mute |
 | Drag / scroll | Look around / zoom |
 | Tap or click the ground | Go there |
+| Tap or click a house, tree or critter | Boop it, and go there |
 | Tap or click a bell friend at home, or <kbd>1</kbd>–<kbd>7</kbd> | Ring its note |
 
 On a phone or tablet, move with the thumbstick, drag anywhere else to look around, and tap the

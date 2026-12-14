@@ -4,7 +4,7 @@ import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
 import { Kit, bellGeometry, layerMaterial, smiley } from './props.js';
 import { seasonAt } from './seasons.js';
-import { arcBetween, flatten, pointAt, standUp, tangentAt, travel } from './sphere.js';
+import { PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, tangentAt, travel } from './sphere.js';
 import { WATER_LEVEL, groundAt } from './terrain.js';
 
 // Little creatures that wander the planet so it feels alive.
@@ -115,9 +115,9 @@ function wisp(outer, inner) {
     .build();
 }
 
-// Swarms that only come out at `night` grow in as it gets dark. `pal`s come and play with the bell
-// and call out in their own `voice`; some can go on water or ice, if it's where they `swim`, and
-// ducks keep to their `pond` till they make friends.
+// Swarms that only come out at `night` grow in as it gets dark. `pal`s come and play with the bell.
+// Critters with a `voice` call out in it, and spin round and giggle when they're booped; some can go
+// on water or ice, if it's where they `swim`, and ducks keep to their `pond` till they make friends.
 const SWARMS = [
   { name: 'bunnies', body: bunny(), season: 'spring', count: 30, speed: 2.6, size: [1.2, 1.5], hop: 0.7, mood: 'pal', voice: 'bunny',
     palette: [0xffffff, 0xf3e3d3, 0xe0d6f0, 0xffe0ec] },
@@ -127,7 +127,7 @@ const SWARMS = [
     palette: [0x5ec8ff, 0xff6f91, 0xffb347, 0xb58cff] },
   { name: 'penguins', body: penguin(), season: 'winter', count: 30, speed: 1.6, size: [1.2, 1.5], hop: 0.2, mood: 'pal', voice: 'penguin', swim: 'ice',
     palette: [0x3d4b7a, 0x4b3d7a, 0x2f6a80] },
-  { name: 'dinglets', body: dinglet(), count: 70, speed: 2.4, size: [0.8, 1.2], hop: 0.9, mood: 'shy',
+  { name: 'dinglets', body: dinglet(), count: 70, speed: 2.4, size: [0.8, 1.2], hop: 0.9, mood: 'shy', voice: 'dinglet',
     palette: [0xfff1a8, 0xffb3d9, 0xc9b3ff, 0x9fe3ff, 0xa8f0c6] },
   { name: 'butterflies', ...butterfly(), season: ['spring', 'summer'], count: 90, speed: 3, size: [0.8, 1.3], fly: [1.2, 4], flap: [13, 0.9],
     palette: [0xff8fb8, 0xfff08a, 0x9fd8ff, 0xc9a0ff, 0xffb37a] },
@@ -246,6 +246,17 @@ function swarm(world, def, rng) {
   const colors = critters.map(() => new THREE.Color(rng.pick(def.palette ?? [0xffffff])));
   const options = { colors, shadow: def.shadow };
   const bodies = instanced(group, def.body, def.count, options);
+  if (def.voice) {
+    for (const mesh of bodies) {
+      // They wander everywhere, so a tap could find them anywhere.
+      mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), PLANET_RADIUS + 20);
+      mesh.userData.boop = (i) => {
+        critters[i].joy = 1.5;
+        return { at: new THREE.Vector3().setFromMatrixPosition(mesh.getMatrixAt(i, matrix)), voice: def.voice };
+      };
+      world.boopables.push(mesh);
+    }
+  }
   const wings = def.wing ? [0, 1].map(() => instanced(group, def.wing, def.count, { ...options, doubleSided: true })) : [];
   world.root.add(group);
 

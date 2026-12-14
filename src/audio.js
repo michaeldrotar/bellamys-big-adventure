@@ -18,6 +18,7 @@ const VOICES = {
   bird: { wave: 'sine', from: 2800, to: 3900, length: 0.05, gap: 0.08, gain: 0.07 },
   duck: { wave: 'sawtooth', from: 440, to: 330, length: 0.13, gap: 0.18, formant: 1000, gain: 0.12 },
   penguin: { wave: 'square', from: 380, to: 560, length: 0.15, gap: 0.2, formant: 800, gain: 0.08 },
+  dinglet: { wave: 'triangle', from: 1320, to: 1480, length: 0.07, gap: 0.09, gain: 0.05 },
 };
 const SAYINGS = { hi: { times: 1, lift: 1 }, chatter: { times: 2, lift: 0.92 }, hello: { times: 2, lift: 1.1 }, giggle: { times: 4, lift: 1.25 } };
 const BELL_PARTIALS = [[0.5, 0.45], [1, 1], [1.19, 0.55], [1.5, 0.45], [2, 0.4], [2.5, 0.22], [2.66, 0.2], [3.01, 0.15], [4.1, 0.08]];
@@ -313,6 +314,18 @@ export function createAudio() {
       }
       noiseBurst({ duration: 1, type: 'lowpass', from: 900, to: 250, gain: 0.1 * volume, when: 1.2, pan });
       glide({ wave: 'sine', from: 1100, to: 650, length: 0.9, gain: 0.05 * volume, when: 1.3, pan });
+    },
+    // Something booped: a ring and, if it `giggle`s, a giggle, lower for bigger things (`size` 1 and up).
+    boop(size = 1, giggle = true) {
+      if (!ready()) return;
+      const low = 1 / Math.min(Math.max(size, 1), 3);
+      bell(PENTATONIC[Math.floor(Math.random() * 5)] * low, { gain: 0.14, decay: 1.4 });
+      if (giggle) [1.5, 1.33, 1.2].forEach((step, i) => bell(659.25 * step * low, { when: 0.12 + i * 0.08, gain: 0.05, decay: 0.6 }));
+    },
+    // A flower's note, as the bell runs through.
+    flower(freq) {
+      if (!ready()) return;
+      pluck(freq, { gain: 0.06, decay: 1.2 });
     },
     // A critter's `voice` saying `what` (hi, chatter, hello or giggle).
     call(voice, what, volume = 1, pan = 0) {

@@ -36,7 +36,8 @@ export function rimmed(material) {
 }
 
 // Wind that bends instanced things from the ground up: they lean along `dir` (a direction in the
-// world), more the harder it blows, swaying as it gusts and lulls.
+// world), more the harder it blows, swaying as it gusts and lulls, and they bend out of the bell's
+// way as it goes by.
 export const WIND = {
   strength: { value: 0 },
   time: { value: 0 },
@@ -44,6 +45,7 @@ export const WIND = {
 };
 
 function addSway(shader) {
+  share(shader);
   shader.uniforms.windStrength = WIND.strength;
   shader.uniforms.windTime = WIND.time;
   shader.uniforms.windDir = WIND.dir;
@@ -60,25 +62,65 @@ function addSway(shader) {
         float windPush = windStrength * (0.6 + 0.4 * sin(windTime + windPhase)) + 0.04 * sin(windTime * 2.3 + windPhase * 1.7);
         float windHeight = max(position.y, 0.0);
         transformed.xz += windLocal.xz * windPush * (0.08 * windHeight + 0.02 * windHeight * windHeight);
+        vec3 windAway = instanceMatrix[3].xyz - aliveBell;
+        vec3 windAwayLocal = transpose(windTurn) * normalize(windAway + vec3(1e-4)) / dot(windTurn[0], windTurn[0]);
+        transformed.xz += windAwayLocal.xz * smoothstep(1.6, 0.4, length(windAway)) * 0.5 * windHeight;
       #endif`,
     );
 }
 
 // Big things in Jinglewood are alive: each copy bobs and sways on its own beat, and bounces for
-// joy when the bell comes close.
+// joy when the bell comes close. Anything that moves at all jiggles when it's booped: the last few
+// boops are where (xyz) and when (w) they happened.
+const BOOPS = 8;
 export const ALIVE = {
   time: { value: 0 },
   bell: { value: new THREE.Vector3(0, 1e6, 0) },
+  boops: { value: Array.from({ length: BOOPS }, () => new THREE.Vector4(0, 1e6, 0, -100)) },
 };
+let nextBoop = 0;
 
-function addLife(shader) {
+// Boop whatever stands `at` this spot, so it jiggles and hops.
+export function boop(at) {
+  ALIVE.boops.value[nextBoop].set(at.x, at.y, at.z, ALIVE.time.value);
+  nextBoop = (nextBoop + 1) % BOOPS;
+}
+
+// What everything that moves shares: the clock, where the bell is, and the boops.
+function share(shader) {
+  if (shader.uniforms.aliveTime) return;
   shader.uniforms.aliveTime = ALIVE.time;
   shader.uniforms.aliveBell = ALIVE.bell;
+  shader.uniforms.aliveBoops = ALIVE.boops;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nuniform float aliveTime;\nuniform vec3 aliveBell;')
+    .replace(
+      '#include <common>',
+      `#include <common>
+      uniform float aliveTime;
+      uniform vec3 aliveBell;
+      uniform vec4 aliveBoops[${BOOPS}];`,
+    )
     .replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        float boopAge = 100.0;
+        for (int i = 0; i < ${BOOPS}; i++) {
+          if (distance(instanceMatrix[3].xyz, aliveBoops[i].xyz) < 0.35) boopAge = min(boopAge, aliveTime - aliveBoops[i].w);
+        }
+        float boopFade = exp(-boopAge * 3.0);
+        float boopWobble = sin(boopAge * 22.0) * boopFade;
+        transformed.y = transformed.y * (1.0 + boopWobble * 0.18) + abs(sin(boopAge * 9.0)) * boopFade * 0.5;
+        transformed.xz *= 1.0 - boopWobble * 0.1;
+      #endif`,
+    );
+}
+
+function addLife(shader) {
+  share(shader);
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <begin_vertex>',
+    `#include <begin_vertex>
       #ifdef USE_INSTANCING
         vec3 aliveAt = instanceMatrix[3].xyz;
         float alivePhase = dot(aliveAt, vec3(0.37, 0.23, 0.31));
@@ -92,7 +134,7 @@ function addLife(shader) {
         transformed.xz *= 1.0 - aliveSquash * 0.5;
         transformed.x += sin(aliveTime * 1.3 + alivePhase * 4.0) * (0.015 + aliveJoy * 0.025) * transformed.y;
       #endif`,
-    );
+  );
 }
 
 // Chain a vertex change onto a material's own, under its own program name.

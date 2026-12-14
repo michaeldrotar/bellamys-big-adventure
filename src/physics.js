@@ -20,12 +20,18 @@ export function isBlocked(colliders, dir, radius) {
 
 const axis = new THREE.Vector3();
 
+// Whether a round body at `dir`, `height` high, overlaps `c` and isn't above it.
+const overlaps = (c, dir, radius, height) =>
+  height <= (c.top ?? Infinity) - STEP_UP && dir.dot(c.dir) > Math.cos((c.r + radius) / PLANET_RADIUS);
+
+// The first thing a round body at `dir`, `height` high, is bumping into, if any.
+export const bumped = (colliders, dir, radius, height = -Infinity) => colliders.find((c) => overlaps(c, dir, radius, height)) ?? null;
+
 // Slide a round body at `dir`, `height` high, out of anything it overlaps that it isn't above.
 export function pushOut(dir, radius, colliders, height = -Infinity) {
   for (const c of colliders) {
-    if (height > (c.top ?? Infinity) - STEP_UP) continue;
+    if (!overlaps(c, dir, radius, height)) continue;
     const limit = (c.r + radius) / PLANET_RADIUS;
-    if (dir.dot(c.dir) <= Math.cos(limit)) continue;
     axis.crossVectors(c.dir, dir);
     if (axis.lengthSq() < 1e-12) axis.set(Math.abs(c.dir.x) < 0.9 ? 1 : 0, Math.abs(c.dir.x) < 0.9 ? 0 : 1, 0).cross(c.dir);
     dir.copy(c.dir).applyAxisAngle(axis.normalize(), limit);
