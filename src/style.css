@@ -1,10 +1,20 @@
+/* A round, friendly font, built into the game so it looks the same everywhere. */
+@font-face {
+  font-family: Fredoka;
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('../node_modules/@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2-variations');
+}
+
 :root {
   --ink: #3a2147;
   --paper: #fffaf3;
   --accent: #ff8fb8;
   --accent-2: #9f7aff;
   --glow: #fff3a0;
-  font-family: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Quicksand, Nunito, system-ui, sans-serif;
+  --lift: 0 10px 24px rgb(58 33 71 / 0.22);
+  font-family: Fredoka, ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
 }
 
 * {
@@ -25,6 +35,21 @@ body {
   touch-action: manipulation;
 }
 
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* A picture from the sprite, sized by the text around it. */
+svg.i {
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+  overflow: visible;
+}
+
 #game {
   display: block;
   width: 100vw;
@@ -43,37 +68,55 @@ body {
   pointer-events: none;
 }
 
-.pill {
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  border: 3px solid var(--accent);
+/* Frosted panels for things the game shows. */
+.panel {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em 1em;
+  border: 2px solid rgb(255 255 255 / 0.9);
   border-radius: 999px;
-  padding: 0.45em 1em;
-  font-weight: 700;
-  color: var(--ink);
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--accent-2) 70%, transparent);
-  transition: background 0.6s, border-color 0.6s, color 0.6s;
+  background: rgb(255 250 243 / 0.82);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--lift);
+  font-weight: 600;
 }
+
+/* ---------- bells to wake ---------- */
 
 #choir {
-  display: flex;
-  gap: 6px;
-  align-items: center;
+  gap: 2px;
+  padding: 0.3em 0.7em;
 }
 
-#choir i {
-  width: 18px;
-  height: 18px;
-  border: 3px solid var(--note);
-  border-radius: 50%;
+#choir .i {
+  --bell: color-mix(in srgb, var(--note) 22%, #fff);
+  width: 26px;
+  height: 26px;
+  opacity: 0.75;
+  transition: opacity 0.4s;
 }
 
-#choir i.following {
-  background: color-mix(in srgb, var(--note) 45%, transparent);
+#choir .following {
+  --bell: color-mix(in srgb, var(--note) 60%, #fff);
+  opacity: 1;
+  animation: wiggle 1.2s ease-in-out infinite;
 }
 
-#choir i.home {
-  background: var(--note);
-  animation: pop 0.4s ease-out;
+#choir .home {
+  --bell: var(--note);
+  opacity: 1;
+  animation: pop 0.5s ease-out;
+}
+
+@keyframes wiggle {
+  25% {
+    transform: rotate(-12deg);
+  }
+  75% {
+    transform: rotate(12deg);
+  }
 }
 
 @keyframes pop {
@@ -89,15 +132,17 @@ body {
   gap: 10px;
 }
 
+/* ---------- what the game says ---------- */
+
 #toast {
-  top: 72px;
+  top: 18px;
   left: 50%;
-  transform: translate(-50%, -10px);
   max-width: min(90vw, 560px);
-  text-align: center;
+  padding: 0.3em 1.2em 0.3em 0.3em;
+  font-size: 1.35rem;
   opacity: 0;
-  transition: opacity 0.3s, transform 0.3s;
-  border-radius: 22px;
+  transform: translate(-50%, -16px) scale(0.9);
+  transition: opacity 0.25s, transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 #toast.show {
@@ -105,8 +150,29 @@ body {
   transform: translate(-50%, 0);
 }
 
+#toast .badge {
+  display: grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffe3f0 70%);
+  box-shadow: inset 0 -3px 0 rgb(159 122 255 / 0.25);
+}
+
+#toast .badge .i {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+#toast.show .badge .i {
+  animation: pop 0.5s ease-out;
+}
+
+/* ---------- the arrow to follow ---------- */
+
 #compass {
-  top: 140px;
+  top: 92px;
   left: 50%;
   display: flex;
   flex-direction: column;
@@ -125,67 +191,121 @@ body {
   width: 64px;
   height: 64px;
   fill: var(--accent);
-  stroke: var(--paper);
+  stroke: #fff;
   stroke-width: 2.5;
   stroke-linejoin: round;
-  filter: drop-shadow(0 3px 0 var(--accent-2));
+  filter: drop-shadow(0 3px 0 var(--accent-2)) drop-shadow(0 6px 10px rgb(58 33 71 / 0.25));
 }
 
 #compass-picture {
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
   padding: 2px;
   object-fit: contain;
+  border: 3px solid #fff;
+  border-radius: 50%;
   background: radial-gradient(circle, #fff3fa 0%, #ffd6ec 60%, #cfe6ff 100%);
+  box-shadow: var(--lift);
 }
+
+/* ---------- keys ---------- */
 
 .controls {
   bottom: 16px;
   left: 16px;
-  display: flex;
   gap: 14px;
   font-size: 0.85rem;
+  font-weight: 500;
 }
 
 kbd {
   display: inline-block;
   min-width: 1.6em;
-  padding: 0 0.35em;
+  padding: 0.05em 0.4em;
   margin: 0 1px;
+  border: 1.5px solid rgb(58 33 71 / 0.25);
+  border-bottom-width: 3px;
   border-radius: 6px;
-  background: var(--accent);
-  color: var(--paper);
+  background: #fff;
+  color: var(--ink);
   font: inherit;
-  font-size: 0.8em;
+  font-size: 0.75em;
+  font-weight: 600;
+  line-height: 1.4;
   text-align: center;
 }
+
+/* ---------- buttons ---------- */
 
 .buttons {
   bottom: 16px;
   right: 16px;
   display: flex;
+  align-items: flex-end;
   gap: 10px;
   pointer-events: auto;
 }
 
-button.pill {
+/* Squishy sweets to press: a shiny top and a thick edge that sinks in when pressed. */
+.candy {
+  --top: #ffffff;
+  --bottom: #f1e8ff;
+  --edge: #c7b2f2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35em;
-  cursor: pointer;
+  gap: 0.4em;
+  padding: 0.45em 1.1em;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(var(--top), var(--bottom));
+  color: var(--ink);
   font: inherit;
-  font-weight: 800;
-  font-size: 1rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow:
+    inset 0 3px 0 rgb(255 255 255 / 0.7),
+    0 5px 0 var(--edge),
+    var(--lift);
+  transition: transform 0.12s, box-shadow 0.12s, filter 0.2s;
 }
 
-button.pill:hover {
+.candy:hover {
+  filter: brightness(1.04);
   transform: translateY(-2px);
 }
 
-button.pill:active {
-  transform: translateY(2px);
-  box-shadow: none;
+.candy:active {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 3px 0 rgb(255 255 255 / 0.7),
+    0 1px 0 var(--edge),
+    0 4px 10px rgb(58 33 71 / 0.2);
+}
+
+.candy kbd {
+  margin-left: 0.15em;
+}
+
+.gold {
+  --top: #ffe98a;
+  --bottom: #ffc23d;
+  --edge: #e0901d;
+}
+
+.pink {
+  --top: #ffa8cd;
+  --bottom: #ff6fa5;
+  --edge: #d94d86;
+  color: #fff;
+  text-shadow: 0 2px 0 rgb(160 40 90 / 0.35);
+}
+
+.mint {
+  --top: #b8f5b0;
+  --bottom: #6fdc72;
+  --edge: #3fae4f;
 }
 
 #flash {
@@ -196,6 +316,8 @@ button.pill:active {
   opacity: 0;
   background: radial-gradient(circle, #fff 0%, var(--glow) 100%);
 }
+
+/* ---------- cards ---------- */
 
 .overlay {
   position: fixed;
@@ -218,29 +340,62 @@ button.pill:active {
 }
 
 .card {
-  width: min(92vw, 520px);
-  padding: 28px 32px;
-  border-radius: 32px;
-  background: #fffaf3;
-  color: #3a2147;
-  border: 4px solid #ff8fb8;
-  box-shadow: 0 10px 0 #9f7aff;
+  width: min(92vw, 540px);
+  padding: 26px 32px 30px;
+  border: 5px solid #fff;
+  border-radius: 40px;
+  background:
+    radial-gradient(circle at 12% 8%, rgb(255 225 86 / 0.35) 0 40px, transparent 41px),
+    radial-gradient(circle at 92% 18%, rgb(94 200 255 / 0.25) 0 56px, transparent 57px),
+    radial-gradient(circle at 6% 92%, rgb(159 122 255 / 0.2) 0 64px, transparent 65px),
+    linear-gradient(#fffaf3, #fff0f6);
+  color: var(--ink);
+  box-shadow: 0 12px 0 #c9b2ff, 0 24px 48px rgb(58 33 71 / 0.3);
   text-align: center;
-  line-height: 1.5;
+  line-height: 1.4;
+  animation: arrive 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes arrive {
+  from {
+    transform: translateY(40px) scale(0.9);
+    opacity: 0;
+  }
 }
 
 .card h1 {
-  margin: 0;
-  font-size: 3rem;
-  letter-spacing: 0.02em;
-  background: linear-gradient(90deg, #ff5d73, #ff9f45, #ffe156, #7be07b, #5ec8ff, #7a7cff, #c77dff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  margin: 0 0 6px;
+  font-size: 3.2rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  background: linear-gradient(90deg, #ff5d73, #ff9f45, #ffcf3a, #58cf6a, #45b4ff, #7a7cff, #c77dff);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  filter: drop-shadow(0 3px 0 var(--ink));
+  flex-wrap: wrap;
+}
+
+.card h1 .i {
+  filter: none;
 }
 
 .big {
-  font-size: 1.3rem;
+  font-size: 1.5rem;
+  padding: 0.45em 1.4em;
+  margin-top: 8px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
   margin-top: 8px;
 }
 
@@ -251,15 +406,17 @@ button.pill:active {
   width: 120px;
   height: 120px;
   object-fit: contain;
+  border: 4px solid #fff;
   border-radius: 50%;
   background: radial-gradient(circle, #fff3fa 0%, #ffd6ec 55%, #cfe6ff 100%);
+  box-shadow: 0 6px 16px rgb(58 33 71 / 0.18);
 }
 
 .portrait.big {
   display: block;
   width: 180px;
   height: 180px;
-  margin: 0 auto;
+  margin: 4px auto 8px;
 }
 
 .story {
@@ -267,59 +424,91 @@ button.pill:active {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  margin-top: 10px;
 }
 
 .story-arrow {
-  font-size: 2.4rem;
-  color: #ff8fb8;
+  width: 44px;
+  height: 44px;
+  fill: var(--accent);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  transform: rotate(90deg);
+  animation: nudge-right 1.2s ease-in-out infinite;
+}
+
+@keyframes nudge-right {
+  50% {
+    translate: 6px 0;
+  }
 }
 
 .say {
-  margin: 4px 0 12px;
-  font-size: 1.3rem;
-  font-weight: 800;
+  margin: 10px 0 14px;
+  font-size: 1.35rem;
+  font-weight: 600;
 }
 
 /* How to play, as the buttons themselves. */
 .how {
   display: flex;
   justify-content: center;
-  gap: 20px;
-  margin-bottom: 12px;
+  gap: 22px;
+  margin-bottom: 14px;
 }
 
 .how figure {
   margin: 0;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .how .key {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 4px;
-  border: 3px solid #ff8fb8;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 6px;
   border-radius: 50%;
-  font-size: 2rem;
-  box-shadow: 0 4px 0 #9f7aff;
+  background: linear-gradient(#fff, #f1e8ff);
+  box-shadow: inset 0 3px 0 #fff, 0 5px 0 #c7b2ff, 0 8px 16px rgb(58 33 71 / 0.15);
+}
+
+.how .i {
+  width: 42px;
+  height: 42px;
 }
 
 .how .arrow {
-  width: 40px;
-  height: 40px;
-  fill: #ff8fb8;
+  width: 36px;
+  height: 36px;
+  fill: var(--accent);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
 }
 
-/* The button to press next bounces and glows. */
-button.nudge {
-  animation: nudge 0.9s ease-in-out infinite;
+/* The button to press next swells a little and glows, keeping its shape. */
+.candy.nudge {
+  animation: nudge 1.4s ease-in-out infinite;
 }
 
 @keyframes nudge {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 3px 0 rgb(255 255 255 / 0.7),
+      0 5px 0 var(--edge),
+      var(--lift),
+      0 0 0 0 rgb(255 255 255 / 0);
+  }
   50% {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 6px var(--glow), 0 4px 0 var(--accent-2);
+    transform: scale(1.04);
+    box-shadow:
+      inset 0 3px 0 rgb(255 255 255 / 0.7),
+      0 5px 0 var(--edge),
+      var(--lift),
+      0 0 0 7px rgb(255 255 255 / 0.75);
   }
 }
 
@@ -346,9 +535,12 @@ body.touch .buttons .label {
   bottom: calc(28px + env(safe-area-inset-bottom));
   width: 140px;
   height: 140px;
-  border: 3px solid var(--accent);
+  border: 3px solid rgb(255 255 255 / 0.9);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--paper) 40%, transparent);
+  background: radial-gradient(circle, rgb(255 250 243 / 0.2), rgb(255 250 243 / 0.55));
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-shadow: var(--lift);
   pointer-events: auto;
   touch-action: none;
 }
@@ -361,8 +553,8 @@ body.touch .buttons .label {
   height: 64px;
   margin: -32px 0 0 -32px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 4px 0 var(--accent-2);
+  background: linear-gradient(#ffa8cd, #ff6fa5);
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.6), 0 5px 0 #d94d86, 0 8px 14px rgb(58 33 71 / 0.25);
 }
 
 /* Big round buttons under the right thumb, with jump the biggest. */
@@ -376,24 +568,24 @@ body.touch .buttons {
   touch-action: none;
 }
 
-body.touch .buttons .pill {
-  width: 64px;
-  height: 64px;
+body.touch .buttons .candy {
+  width: 66px;
+  height: 66px;
   padding: 0;
-  font-size: 1.8rem;
+  font-size: 1.7rem;
 }
 
 body.touch #mute-btn,
 body.touch #restart-btn {
   width: 48px;
   height: 48px;
-  font-size: 1.3rem;
+  font-size: 1.2rem;
 }
 
 body.touch #jump-btn {
-  width: 84px;
-  height: 84px;
-  font-size: 2.4rem;
+  width: 86px;
+  height: 86px;
+  font-size: 2.2rem;
 }
 
 #mute-btn { grid-area: mute; }
@@ -409,7 +601,7 @@ body.touch #jump-btn {
   background: radial-gradient(circle at 50% 30%, #ffd6ec, #7cc8ff);
 }
 
-#turn-phone span {
+#turn-phone .i {
   animation: turn-phone 2s ease-in-out infinite;
 }
 
@@ -432,27 +624,23 @@ body.touch #jump-btn {
 @media (max-height: 520px) {
   .top-right {
     top: 8px;
-    gap: 6px;
-    font-size: 0.8rem;
-  }
-
-  .top-right {
     right: calc(8px + env(safe-area-inset-right));
+    gap: 6px;
   }
 
-  .pill {
-    border-width: 2px;
-    padding: 0.3em 0.8em;
+  #choir .i {
+    width: 20px;
+    height: 20px;
   }
 
   #toast {
     top: 8px;
     max-width: max(240px, calc(100vw - 440px));
-    font-size: 0.85rem;
+    font-size: 1rem;
   }
 
   #compass {
-    top: 70px;
+    top: 64px;
   }
 
   #compass svg {
@@ -466,8 +654,16 @@ body.touch #jump-btn {
   }
 
   .portrait {
-    width: 84px;
-    height: 84px;
+    width: 72px;
+    height: 72px;
+  }
+
+  .say {
+    margin: 4px 0 8px;
+  }
+
+  .how {
+    margin-bottom: 6px;
   }
 
   .portrait.big {
@@ -477,12 +673,27 @@ body.touch #jump-btn {
 
   .card {
     width: min(92vw, 680px);
-    padding: 14px 22px;
+    padding: 14px 22px 18px;
     font-size: 0.85rem;
-    line-height: 1.35;
+    line-height: 1.3;
   }
 
   .card h1 {
-    font-size: 2rem;
+    font-size: 2.2rem;
+  }
+
+  .how .key {
+    width: 54px;
+    height: 54px;
+  }
+
+  .how .i {
+    width: 32px;
+    height: 32px;
+  }
+
+  .big {
+    font-size: 1.2rem;
+    margin-top: 2px;
   }
 }

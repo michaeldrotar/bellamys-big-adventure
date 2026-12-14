@@ -80,7 +80,7 @@ It's morning, but Bellamy's seven bell friends have overslept. Each is its own c
 its own note, and they're snoozing all around the Jingle Tower. Get close to one and you'll hear
 it snore and whistle, louder the closer you get, from its side. Ring as often as you like. Next
 to a sleeping friend, a ring wakes it up, and it hops along behind Bellamy in a line. Anywhere
-else, ringing shows how warm you are, from 🔥 to ❄️, and an arrow points to the nearest friend
+else, ringing shows how warm you are, from a flame to a snowflake, and an arrow points to the nearest friend
 still asleep, or, with none left, home to the tower.
 
 As soon as a friend wakes up, it starts ringing its notes of *Frère Jacques*. Each friend rings
@@ -88,13 +88,13 @@ only its own notes, so the tune fills in as more of them wake: just a few dings 
 gaps where the sleepers' notes go, then the whole song with all seven. Each friend is louder the
 nearer it is.
 
-Lead your friends to the Jingle Tower and they go home, each ringing its note. A dot for each
-friend, in its colour, fills in as it comes home. Friends at home keep singing, loudest by the
+Lead your friends to the Jingle Tower and they go home, each ringing its note. A little bell
+for each friend, in its colour, brightens as it follows and fills in as it comes home. Friends at home keep singing, loudest by the
 tower. Tap a friend at home to ring its note along with them.
 
 Once all seven are home, the Pegasus flies down to see them and the friends sing the song as a
 round, each voice coming in after the last. Then play the bells yourself: once you stop, the
-choir sings your tune back to you. 🔁 starts over.
+choir sings your tune back to you. The round arrow button starts over.
 
 Golden floating bells drift low over Jinglewood: jump up and catch one, and a rainbow shines up
 from the nearest friend still asleep.

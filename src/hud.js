@@ -1,12 +1,14 @@
 const $ = (id) => document.getElementById(id);
 
-// Set a button's picture.
-function setButton(id, icon) {
-  $(id).querySelector('.icon').textContent = icon;
+// Show one of the pictures drawn in index.html in an <svg>'s <use>.
+function setIcon(svg, icon) {
+  svg.querySelector('use').setAttribute('href', `#i-${icon}`);
 }
 
 export function createHud() {
   const toastEl = $('toast');
+  const toastIcon = toastEl.querySelector('svg');
+  const toastText = toastEl.querySelector('.text');
   const flashEl = $('flash');
   const compass = $('compass');
   const needle = compass.querySelector('svg');
@@ -15,15 +17,15 @@ export function createHud() {
   let toastTimer = 0;
 
   return {
-    // A dot for each bell friend in its own colour: empty while it sleeps, faint while it follows
-    // the bell, and full once it's home.
+    // A little bell for each bell friend in its own colour: pale while it sleeps, brighter while it
+    // follows the bell, and full once it's home.
     setChoir(friends) {
       const choir = $('choir');
       if (choir.children.length !== friends.length) {
-        choir.replaceChildren(...friends.map((friend) => Object.assign(document.createElement('i'), { style: `--note: #${friend.color.toString(16).padStart(6, '0')}` })));
+        choir.innerHTML = friends.map((friend) => `<svg class="i" style="--note: #${friend.color.toString(16).padStart(6, '0')}"><use href="#i-bell" /></svg>`).join('');
       }
       friends.forEach((friend, i) => {
-        if (choir.children[i].className !== friend.state) choir.children[i].className = friend.state;
+        if (choir.children[i].getAttribute('class') !== `i ${friend.state}`) choir.children[i].setAttribute('class', `i ${friend.state}`);
       });
     },
     // Fill in every picture of a character on the page.
@@ -48,8 +50,10 @@ export function createHud() {
       for (const button of document.querySelectorAll('.buttons .nudge')) button.classList.remove('nudge');
       if (id) $(id).classList.add('nudge');
     },
-    toast(text, seconds = 3) {
-      toastEl.textContent = text;
+    // Say something with a picture: `{ icon, text }`.
+    toast({ icon, text }, seconds = 3) {
+      setIcon(toastIcon, icon);
+      toastText.textContent = text;
       toastEl.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastEl.classList.remove('show'), seconds * 1000);
@@ -58,7 +62,7 @@ export function createHud() {
       flashEl.style.opacity = amount.toFixed(3);
     },
     setMuted(muted) {
-      setButton('mute-btn', muted ? '🔇' : '🔊');
+      setIcon($('mute-btn'), muted ? 'hush' : 'sound');
     },
     onButton(id, handler) {
       $(id).addEventListener('click', (event) => {
