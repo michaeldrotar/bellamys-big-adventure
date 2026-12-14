@@ -89,8 +89,9 @@ gaps where the sleepers' notes go, then the whole song with all seven. Each frie
 nearer it is.
 
 Lead your friends to the Jingle Tower and they go home, each ringing its note. A little bell
-for each friend, in its colour, brightens as it follows and fills in as it comes home. Friends at home keep singing, loudest by the
-tower. Tap a friend at home to ring its note along with them.
+for each friend, in its colour, dozes while it sleeps, brightens as it follows and fills in as it
+comes home. Friends at home keep singing, loudest by the tower. Tap a friend at home to ring its
+note along with them.
 
 Once all seven are home, the Pegasus flies down to see them and the friends sing the song as a
 round, each voice coming in after the last. Then play the bells yourself: once you stop, the

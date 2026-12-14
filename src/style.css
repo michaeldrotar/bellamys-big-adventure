@@ -10,7 +10,6 @@
 :root {
   --ink: #3a2147;
   --paper: #fffaf3;
-  --accent: #ff8fb8;
   --accent-2: #9f7aff;
   --glow: #fff3a0;
   --lift: 0 10px 24px rgb(58 33 71 / 0.22);
@@ -90,23 +89,28 @@ svg.i {
   padding: 0.3em 0.7em;
 }
 
+/* Each bell swings from its loop. Sleepers doze, leaning over in a pale wash of their colour. */
 #choir .i {
-  --bell: color-mix(in srgb, var(--note) 22%, #fff);
+  --bell: color-mix(in srgb, var(--note) 45%, #fff);
   width: 26px;
   height: 26px;
-  opacity: 0.75;
-  transition: opacity 0.4s;
+  opacity: 0.8;
+  rotate: -14deg;
+  transform-origin: 50% 15%;
+  transition: opacity 0.4s, rotate 0.4s;
 }
 
 #choir .following {
-  --bell: color-mix(in srgb, var(--note) 60%, #fff);
+  --bell: color-mix(in srgb, var(--note) 75%, #fff);
   opacity: 1;
+  rotate: 0deg;
   animation: wiggle 1.2s ease-in-out infinite;
 }
 
 #choir .home {
   --bell: var(--note);
   opacity: 1;
+  rotate: 0deg;
   animation: pop 0.5s ease-out;
 }
 
@@ -190,10 +194,6 @@ svg.i {
 #compass svg {
   width: 64px;
   height: 64px;
-  fill: var(--accent);
-  stroke: #fff;
-  stroke-width: 2.5;
-  stroke-linejoin: round;
   filter: drop-shadow(0 3px 0 var(--accent-2)) drop-shadow(0 6px 10px rgb(58 33 71 / 0.25));
 }
 
@@ -339,6 +339,8 @@ kbd {
   display: none !important;
 }
 
+/* A little picture of Jinglewood: a pale sun up in the corner and a round green hill along the
+   bottom, dotted with flowers, for the buttons to stand on. */
 .card {
   width: min(92vw, 540px);
   padding: 26px 32px 30px;
@@ -346,8 +348,12 @@ kbd {
   border-radius: 40px;
   background:
     radial-gradient(circle at 12% 8%, rgb(255 225 86 / 0.35) 0 40px, transparent 41px),
-    radial-gradient(circle at 92% 18%, rgb(94 200 255 / 0.25) 0 56px, transparent 57px),
-    radial-gradient(circle at 6% 92%, rgb(159 122 255 / 0.2) 0 64px, transparent 65px),
+    radial-gradient(circle at 8% 91%, #ffe156 3px, #ff8fb8 4px 8px, transparent 9px),
+    radial-gradient(circle at 17% 96%, #fff 2.5px, #b79bff 3.5px 6.5px, transparent 7.5px),
+    radial-gradient(circle at 84% 95%, #fff 2.5px, #ff8fb8 3.5px 6.5px, transparent 7.5px),
+    radial-gradient(circle at 92% 89%, #ffe156 3px, #b79bff 4px 8px, transparent 9px),
+    radial-gradient(ellipse 90% 36% at 50% 118%, #a8e27f 75%, #d2f5a2 99%, transparent 100%),
+    radial-gradient(ellipse 91% 37% at 50% 118%, #7fcf8f 99%, transparent 100%),
     linear-gradient(#fffaf3, #fff0f6);
   color: var(--ink);
   box-shadow: 0 12px 0 #c9b2ff, 0 24px 48px rgb(58 33 71 / 0.3);
@@ -385,7 +391,7 @@ kbd {
   filter: none;
 }
 
-.big {
+.candy.big {
   font-size: 1.5rem;
   padding: 0.45em 1.4em;
   margin-top: 8px;
@@ -412,11 +418,35 @@ kbd {
   box-shadow: 0 6px 16px rgb(58 33 71 / 0.18);
 }
 
+/* The Pegasus shines out of a slowly turning burst of light, flying gently up and down. */
+@property --shine {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
 .portrait.big {
   display: block;
   width: 180px;
   height: 180px;
   margin: 4px auto 8px;
+  background:
+    radial-gradient(circle, #fff3fa 20%, transparent 72%),
+    repeating-conic-gradient(from var(--shine), #fff1a8 0 15deg, #ffd6ec 15deg 30deg);
+  box-shadow: 0 0 0 6px rgb(255 241 168 / 0.6), 0 6px 16px rgb(58 33 71 / 0.18);
+  animation: shine 16s linear infinite, fly 2.4s ease-in-out infinite;
+}
+
+@keyframes shine {
+  to {
+    --shine: 360deg;
+  }
+}
+
+@keyframes fly {
+  50% {
+    translate: 0 -6px;
+  }
 }
 
 .story {
@@ -430,10 +460,6 @@ kbd {
 .story-arrow {
   width: 44px;
   height: 44px;
-  fill: var(--accent);
-  stroke: var(--ink);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
   transform: rotate(90deg);
   animation: nudge-right 1.2s ease-in-out infinite;
 }
@@ -482,10 +508,6 @@ kbd {
 .how .arrow {
   width: 36px;
   height: 36px;
-  fill: var(--accent);
-  stroke: var(--ink);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
 }
 
 /* The button to press next swells a little and glows, keeping its shape. */
@@ -692,7 +714,7 @@ body.touch #jump-btn {
     height: 32px;
   }
 
-  .big {
+  .candy.big {
     font-size: 1.2rem;
     margin-top: 2px;
   }

@@ -18,13 +18,14 @@ const GROUND = Object.fromEntries(Object.entries({
   autumn: { low: 0xeaa860, high: 0xf2c76b, patchA: 0xe0703f, patchB: 0xc98a5a, shore: 0xe8cfa0 },
   winter: { low: 0xe4eeff, high: 0xffffff, patchA: 0xd4e2ff, patchB: 0xe8e0ff, shore: 0xcfe6ff },
 }).map(([season, colors]) => [season, Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, new THREE.Color(v)]))]));
-const TILES = [new THREE.Color(0xe9dcff), new THREE.Color(0xffffff)];
+// The plaza round the Jingle Tower: soft rings in the tower's colours, `ring` apart, out to
+// `reach`, where they fade into the grass.
+const PLAZA = { reach: 11, ring: 5, colors: [new THREE.Color(0xffffff), new THREE.Color(0xe9dcff)] };
 
 const weights = [0, 0, 0, 0];
 const blend = new THREE.Color();
 
 function groundColor(d, h, out) {
-  if (d.angleTo(NORTH) * PLANET_RADIUS < 11) return out.copy(TILES[(Math.floor(d.x * 32) + Math.floor(d.z * 32)) % 2 ? 0 : 1]);
   const n = fbm(d.x * 6, d.y * 6, d.z * 6, 3);
   seasonWeights(d, weights);
   out.setRGB(0, 0, 0);
@@ -39,6 +40,11 @@ function groundColor(d, h, out) {
     out.g += blend.g * weights[k];
     out.b += blend.b * weights[k];
   });
+  const fromTower = d.angleTo(NORTH) * PLANET_RADIUS;
+  if (fromTower < PLAZA.reach + 1) {
+    blend.copy(PLAZA.colors[0]).lerp(PLAZA.colors[1], 0.5 - 0.5 * Math.cos((fromTower / PLAZA.ring) * Math.PI * 2));
+    out.lerp(blend, smoothstep(PLAZA.reach + 1, PLAZA.reach - 1, fromTower));
+  }
   return out;
 }
 
