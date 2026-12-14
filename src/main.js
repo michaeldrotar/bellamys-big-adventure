@@ -14,7 +14,7 @@ import { darkness, sunAt } from './daylight.js';
 import { DOORSTEP, createInterior, doorAhead, furnitureAt, outsideRoom, stayInRoom } from './homes.js';
 import { createHud } from './hud.js';
 import { ringHint, settle } from './hunt.js';
-import { WIND, glow } from './materials.js';
+import { ALIVE, WIND, glow } from './materials.js';
 import { createBeam } from './pegasus.js';
 import { createPetals } from './petals.js';
 import { findWay, hoppable, thingAhead } from './pathing.js';
@@ -866,6 +866,8 @@ function frame(now) {
   });
 
   world.update(elapsed, dt, player, darkness(sun.height));
+  ALIVE.time.value = elapsed;
+  ALIVE.bell.value.copy(bell.object.position);
   drawFriends.draw(friends, game.started && !game.home ? player : null, elapsed, dt);
   hud.setChoir(friends);
   snore(dt);

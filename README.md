@@ -14,6 +14,10 @@ of the planet and blending into the next:
 - **Autumn:** orange trees, pumpkins and mushrooms, with leaves falling all around.
 - **Winter:** snowy pines and snowdrops, falling snow, and frozen ponds.
 
+Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
+rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever
+Bellamy comes close.
+
 The sun rises and sets on its own as you play: each day lasts four minutes, a little longer than
 the night. At night a sleepy moon comes up, the stars come out and fireflies glow among the
 flowers, but it never gets too dark to play.

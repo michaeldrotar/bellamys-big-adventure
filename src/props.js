@@ -78,11 +78,29 @@ export class Kit {
 }
 
 // Base and tint layers are lit like everything else; glow layers shine on their own.
-// Swaying ones (trees, flowers and grass in Jinglewood) bend in the wind.
-export const layerMaterial = (layer, glowIntensity = 1.5, sway = false) =>
+// Swaying ones (trees, flowers and grass in Jinglewood) bend in the wind, and `alive` ones bob about.
+export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, alive = false } = {}) =>
   layer === 'glow'
-    ? glow(WHITE, { vertexColors: true, intensity: glowIntensity, sway })
-    : toon(WHITE, { vertexColors: true, sway });
+    ? glow(WHITE, { vertexColors: true, intensity, sway, alive })
+    : toon(WHITE, { vertexColors: true, sway, alive });
+
+const INK = 0x2b1a2f;
+const BLUSH = 0xff8fb8;
+
+// A happy face looking out along +z, or -z if it faces the `back`, on a surface `depth(x, y)` out
+// from its middle at `x`, with its mouth at height `y`.
+function smiley(kit, { x: middle = 0, y, depth, size = 1, back = false }) {
+  const front = back ? -1 : 1;
+  const on = (x, h, out = 0) => [middle + x, h, front * (depth(x, h) + out)];
+  for (const side of [-1, 1]) {
+    const x = side * 0.36 * size;
+    const h = y + 0.38 * size;
+    kit.add('base', sphere(0.13 * size, 10, 8), INK, { at: on(x, h), scale: [1, 1.35, 0.5] });
+    kit.add('base', sphere(0.045 * size, 6, 4), WHITE, { at: on(x + 0.04 * size, h + 0.06 * size, 0.06 * size) });
+    kit.add('base', sphere(0.15 * size, 10, 6), BLUSH, { at: on(side * 0.66 * size, y + 0.06 * size), scale: [1.3, 0.8, 0.4] });
+  }
+  kit.add('base', torus(0.2 * size, 0.045 * size, Math.PI, 16), INK, { at: on(0, y + 0.12 * size), rot: [0, 0, Math.PI] });
+}
 
 function bellHouse(topsy) {
   const R = 3;
@@ -97,9 +115,9 @@ function bellHouse(topsy) {
   const door = new THREE.CapsuleGeometry(0.5, 0.7, 6, 12);
   kit.add('base', door, 0x8a4f7d, { at: [0, doorY, doorZ], scale: [1, 1, 0.4] });
   kit.add('base', sphere(0.09), GOLD, { at: [0.26, doorY, doorZ + 0.2] });
-  const windowT = topsy ? 0.42 : 0.56;
+  const windowT = topsy ? 0.42 : 0.62;
   for (const side of [-1, 1]) {
-    const a = side * 0.62;
+    const a = side * 0.75;
     const r = bellRadiusAt(windowT) * R;
     const at = [Math.sin(a) * r, windowT * H, Math.cos(a) * r];
     kit.add('glow', cylinder(0.42, 0.42, 0.14, 16), 0xfff0b0, { at, rot: [Math.PI / 2, a, 0], order: 'YXZ' });
@@ -112,6 +130,9 @@ function bellHouse(topsy) {
       kit.add('base', sphere(0.75), color, { at: [Math.cos(a) * R * 0.62, H + 0.9, Math.sin(a) * R * 0.62] });
     });
     kit.add('base', sphere(1), 0xfff6c9, { at: [0, H + 1.1, 0] });
+    smiley(kit, { y: 2.75, depth: (x, y) => surfaceZ((H + 0.5 - y) / H, R, x), size: 1.3, back: true });
+  } else {
+    smiley(kit, { y: 2.3, depth: (x, y) => surfaceZ(y / H, R, x), size: 1.3 });
   }
   return kit.build();
 }
@@ -126,6 +147,7 @@ function bellTree(topsy) {
       const a = (i / 5) * Math.PI * 2;
       kit.add('base', sphere(0.5), i % 2 ? 0xffc4e1 : WHITE, { at: [Math.cos(a) * 1.1, 5.3, Math.sin(a) * 1.1] });
     }
+    smiley(kit, { y: 3.55, depth: (x, y) => surfaceZ((5.1 - y) / 2.7, 1.8, x), size: 0.85 });
   } else {
     kit.add('tint', bellGeometry(1.8, 2.7), WHITE, { at: [0, 2.3, 0] });
     kit.add('base', torus(1.75, 0.22), WHITE, { at: [0, 2.38, 0], rot: [Math.PI / 2, 0, 0] });
@@ -133,6 +155,7 @@ function bellTree(topsy) {
       const a = (i / 4) * Math.PI * 2 + 0.4;
       kit.add('base', sphere(0.22), GOLD, { at: [Math.cos(a) * 1.25, 2.05, Math.sin(a) * 1.25] });
     }
+    smiley(kit, { y: 3.2, depth: (x, y) => surfaceZ((y - 2.3) / 2.7, 1.8, x), size: 0.85 });
   }
   return kit.build();
 }
@@ -147,6 +170,7 @@ function bellPine() {
     kit.add('base', sphere(r * 0.62, 14, 8), WHITE, { at: [0, y + h * 0.78, 0], scale: [1, 0.45, 1] });
   });
   kit.add('glow', new THREE.OctahedronGeometry(0.35), 0xfff3a0, { at: [0, 5.95, 0] });
+  smiley(kit, { y: 2.2, depth: (x, y) => surfaceZ((y - 1.6) / 2.1, 2.1, x), size: 0.8 });
   return kit.build();
 }
 
@@ -218,6 +242,7 @@ function pumpkin() {
   }
   kit.add('base', cylinder(0.07, 0.11, 0.35, 6), 0x6a8a3a, { at: [0.03, 1.22, 0], rot: [0, 0, -0.3] });
   kit.add('base', sphere(1, 8, 5), 0x7bc06a, { at: [0.25, 1.12, 0.1], rot: [0, 0.6, 0.3], scale: [0.26, 0.04, 0.14] });
+  smiley(kit, { y: 0.45, depth: (x, y) => Math.sqrt(Math.max(0, 0.78 ** 2 * (1 - ((y - 0.55) / 0.6) ** 2) - x * x)), size: 0.55 });
   return kit.build();
 }
 
@@ -243,6 +268,11 @@ function rainbow() {
   [0xff5d73, 0xff9f45, 0xffe156, 0x7be07b, 0x5ec8ff, 0x7a7cff, 0xc77dff].forEach((color, i) => {
     kit.add('glow', torus(11 - i * 0.9, 0.46, Math.PI, 48), color);
   });
+  for (const side of [-1, 1]) {
+    const x = side * 8.3;
+    [[0, 0, 2.1], [1.7, -0.5, 1.5], [-1.7, -0.5, 1.5]].forEach(([dx, dy, r]) => kit.add('base', sphere(r, 14, 10), WHITE, { at: [x + dx, 1.6 + dy, 0] }));
+    smiley(kit, { x, y: 1.3, depth: (dx, y) => Math.sqrt(Math.max(0, 2.1 ** 2 - dx ** 2 - (y - 1.6) ** 2)), size: 1.1 });
+  }
   return kit.build();
 }
 
@@ -255,38 +285,38 @@ function cloud() {
 
 // What grows in Jinglewood and how much of it: everywhere, or only in its `season` or seasons. `radius` is
 // what the bell bumps into, up to its `top`, if it has one, which may be a `platform` to stand
-// on that far round, and `bouncy`; `altitude` lifts a prop off the ground.
+// on that far round, and `bouncy`; `altitude` lifts a prop off the ground. `alive` ones bob about.
 const BLOSSOM = [0xffb3d9, 0xffd6ec, 0xfff4fa, 0xc9b3ff];
 const LEAFY = [0x7fe0b0, 0x5fcf8a, 0xa8f0c6, 0x9fe37a];
 const FALL = [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a];
 const FROSTY = [0xf4f8ff, 0xdfeeff, 0xcfe8f0];
 export const PROPS = [
-  { name: 'house', build: () => bellHouse(false), count: 22, radius: 2.9, scale: [0.9, 1.15], palette: PASTELS, gap: 4, door: true },
-  { name: 'topsy house', build: () => bellHouse(true), count: 12, radius: 2.9, scale: [0.9, 1.1], palette: PASTELS, gap: 4 },
-  { name: 'lamp', build: candyLamp, count: 36, radius: 0.3, scale: [1, 1.2], gap: 2 },
+  { name: 'house', build: () => bellHouse(false), count: 22, radius: 2.9, scale: [0.9, 1.15], palette: PASTELS, gap: 4, door: true, alive: true },
+  { name: 'topsy house', build: () => bellHouse(true), count: 12, radius: 2.9, scale: [0.9, 1.1], palette: PASTELS, gap: 4, alive: true },
+  { name: 'lamp', build: candyLamp, count: 36, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
   { name: 'cloud', build: cloud, count: 45, scale: [0.8, 1.6], altitude: [20, 32] },
 
-  { name: 'blossom tree', season: 'spring', build: () => bellTree(false), count: 40, radius: 0.6, scale: [0.8, 1.3], palette: BLOSSOM, gap: 1.5, sway: true },
-  { name: 'topsy blossom tree', season: 'spring', build: () => bellTree(true), count: 14, radius: 0.6, scale: [0.8, 1.2], palette: BLOSSOM, gap: 1.5, sway: true },
-  { name: 'rainbow', season: ['spring', 'summer'], build: rainbow, count: 14, scale: [0.8, 1.3], sink: 1.2, gap: 6, shadow: false, glow: 1.15 },
+  { name: 'blossom tree', season: 'spring', build: () => bellTree(false), count: 40, radius: 0.6, scale: [0.8, 1.3], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },
+  { name: 'topsy blossom tree', season: 'spring', build: () => bellTree(true), count: 14, radius: 0.6, scale: [0.8, 1.2], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },
+  { name: 'rainbow', season: ['spring', 'summer'], build: rainbow, count: 14, scale: [0.8, 1.3], sink: 1.2, gap: 6, shadow: false, glow: 1.15, alive: true },
   { name: 'pebble', season: ['spring', 'summer', 'autumn'], build: pebble, count: 60, radius: 1, top: 0.95, platform: 0.8, scale: [0.6, 1.4], palette: [0xe9dcff, 0xffe0cc, 0xd6f5ff, 0xe8d0b8], gap: 1 },
   { name: 'bellflower', season: 'spring', build: bellflower, count: 900, scale: [0.8, 1.5], palette: [0x8fa8ff, 0xc9a0ff, 0xff9fd0, 0xffd6e6, 0xfff08a], shadow: false, gap: 0, sway: true },
   { name: 'spring grass', season: 'spring', build: () => tuft([0x6fd07a, 0x8fe39a, 0x5cbf68]), count: 1000, scale: [0.8, 1.6], shadow: false, gap: 0, sway: true },
 
-  { name: 'green tree', season: 'summer', build: () => bellTree(false), count: 40, radius: 0.6, scale: [0.9, 1.4], palette: LEAFY, gap: 1.5, sway: true },
-  { name: 'topsy green tree', season: 'summer', build: () => bellTree(true), count: 14, radius: 0.6, scale: [0.8, 1.2], palette: LEAFY, gap: 1.5, sway: true },
+  { name: 'green tree', season: 'summer', build: () => bellTree(false), count: 40, radius: 0.6, scale: [0.9, 1.4], palette: LEAFY, gap: 1.5, sway: true, alive: true },
+  { name: 'topsy green tree', season: 'summer', build: () => bellTree(true), count: 14, radius: 0.6, scale: [0.8, 1.2], palette: LEAFY, gap: 1.5, sway: true, alive: true },
   { name: 'sunflower', season: 'summer', build: sunflower, count: 140, radius: 0.15, scale: [0.8, 1.2], palette: [0xffd23f, 0xffc21a, 0xffe46a], gap: 0.6, sway: true },
   { name: 'summer flower', season: 'summer', build: bellflower, count: 600, scale: [0.8, 1.5], palette: [0xff6f91, 0xffe156, 0xff9f45, 0x5ec8ff], shadow: false, gap: 0, sway: true },
   { name: 'summer grass', season: 'summer', build: () => tuft([0x5cc85a, 0x7ed957, 0x4fb84f]), count: 1200, scale: [0.9, 1.8], shadow: false, gap: 0, sway: true },
 
-  { name: 'autumn tree', season: 'autumn', build: () => bellTree(false), count: 45, radius: 0.6, scale: [0.8, 1.3], palette: FALL, gap: 1.5, sway: true },
-  { name: 'topsy autumn tree', season: 'autumn', build: () => bellTree(true), count: 12, radius: 0.6, scale: [0.8, 1.2], palette: FALL, gap: 1.5, sway: true },
-  { name: 'mushroom', season: 'autumn', build: mushroom, count: 80, radius: 0.45, top: 1.85, platform: 1, bouncy: true, scale: [0.6, 1.1], palette: [0xff6f91, 0xff9f45, 0xb58cff, 0x5ec8ff], gap: 1, sway: true },
-  { name: 'pumpkin', season: 'autumn', build: pumpkin, count: 50, radius: 0.7, top: 1.15, platform: 0.5, scale: [0.7, 1.3], palette: [0xff8a2a, 0xff9f45, 0xffb347], gap: 1 },
+  { name: 'autumn tree', season: 'autumn', build: () => bellTree(false), count: 45, radius: 0.6, scale: [0.8, 1.3], palette: FALL, gap: 1.5, sway: true, alive: true },
+  { name: 'topsy autumn tree', season: 'autumn', build: () => bellTree(true), count: 12, radius: 0.6, scale: [0.8, 1.2], palette: FALL, gap: 1.5, sway: true, alive: true },
+  { name: 'mushroom', season: 'autumn', build: mushroom, count: 80, radius: 0.45, top: 1.85, platform: 1, bouncy: true, scale: [0.6, 1.1], palette: [0xff6f91, 0xff9f45, 0xb58cff, 0x5ec8ff], gap: 1, sway: true, alive: true },
+  { name: 'pumpkin', season: 'autumn', build: pumpkin, count: 50, radius: 0.7, top: 1.15, platform: 0.5, scale: [0.7, 1.3], palette: [0xff8a2a, 0xff9f45, 0xffb347], gap: 1, alive: true },
   { name: 'fallen leaves', season: 'autumn', build: fallenLeaves, count: 900, scale: [0.8, 1.5], palette: FALL, shadow: false, gap: 0 },
   { name: 'autumn grass', season: 'autumn', build: () => tuft([0xd9b45a, 0xc99a4a, 0xe8c46a]), count: 800, scale: [0.8, 1.5], shadow: false, gap: 0, sway: true },
 
-  { name: 'snowy pine', season: 'winter', build: bellPine, count: 70, radius: 0.7, scale: [0.9, 1.4], palette: [0x6fd6a0, 0x9fe3c0, 0x8fd0d8], gap: 1.5, sway: true },
+  { name: 'snowy pine', season: 'winter', build: bellPine, count: 70, radius: 0.7, scale: [0.9, 1.4], palette: [0x6fd6a0, 0x9fe3c0, 0x8fd0d8], gap: 1.5, sway: true, alive: true },
   { name: 'snow lump', season: 'winter', build: pebble, count: 40, radius: 1, top: 0.95, platform: 0.8, scale: [0.7, 1.6], palette: FROSTY, gap: 1 },
   { name: 'snowdrop', season: 'winter', build: bellflower, count: 500, scale: [0.8, 1.3], palette: [0xffffff, 0xf0f4ff, 0xdff0ff], shadow: false, gap: 0, sway: true },
   { name: 'frosty grass', season: 'winter', build: () => tuft([0xc8e0e8, 0xd8eaf0, 0xb8d4e0]), count: 400, scale: [0.6, 1.2], shadow: false, gap: 0, sway: true },
@@ -319,7 +349,7 @@ export function jingleTower() {
   bigBell.rotation.x = Math.PI;
   bigBell.position.y = 8 + 4.6;
   tower.add(bigBell);
-  const fountain = new THREE.Mesh(rainbow().glow, layerMaterial('glow', 1.2));
+  const fountain = new THREE.Mesh(rainbow().glow, layerMaterial('glow', { glow: 1.2 }));
   fountain.position.y = 12.4;
   fountain.scale.setScalar(0.42);
   tower.add(fountain);

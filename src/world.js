@@ -103,7 +103,7 @@ function placeProps(world, def, rng) {
   }
 
   const meshes = Object.entries(def.build()).map(([layer, geometry]) => {
-    const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, def.glow, def.sway), placed.length);
+    const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, def), placed.length);
     placed.forEach((m, i) => mesh.setMatrixAt(i, m));
     if (layer === 'tint') {
       const color = new THREE.Color();
