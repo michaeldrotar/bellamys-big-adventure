@@ -7,18 +7,20 @@ import './style.css';
 import { createAtmosphere } from './atmosphere.js';
 import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
+import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPLASH, createBits } from './bits.js';
 import { FLOAT, WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
-import { createConfetti } from './confetti.js';
 import { readIntent } from './controls.js';
 import { darkness, sunAt } from './daylight.js';
 import { DOORSTEP, createInterior, doorAhead, furnitureAt, outsideRoom, stayInRoom } from './homes.js';
 import { createHud } from './hud.js';
 import { ringHint, settle } from './hunt.js';
 import { ALIVE, WIND, boop, glow } from './materials.js';
+import { createRng } from './noise.js';
 import { createBeam } from './pegasus.js';
 import { createPetals } from './petals.js';
 import { findWay, hoppable, thingAhead } from './pathing.js';
 import { bumped, platformUnder, pushOut } from './physics.js';
+import { createPlay } from './play.js';
 import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, spawnPrizes, stepPrizes } from './prizes.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
@@ -79,7 +81,8 @@ const bell = createBell();
 scene.add(bell.object);
 const audio = createAudio();
 const hud = createHud();
-const confetti = createConfetti(scene);
+const bits = createBits(scene);
+const play = createPlay(world, createRng(5));
 const petals = createPetals(world.root);
 const interior = createInterior();
 hud.showPortraits(drawPortraits());
@@ -413,6 +416,7 @@ function ring() {
   game.ringCooldown = 1.2;
   audio.ring();
   bell.ring();
+  play.ring(elapsed, player.dir, played);
   callFriends();
   addRing(tmp.copy(bell.object.position).addScaledVector(player.dir, 1), { color: 0xfff3a0, grow: 18, life: 1.6, opacity: 0.9 });
 }
@@ -503,6 +507,7 @@ function updatePlayer(dt) {
 
   // No walls: walking just carries the bell on around the planet.
   travel(player.dir, step.copy(player.vel).multiplyScalar(dt), [player.vel, player.heading, view.forward, player.compass]);
+  play.shove(elapsed, playing(), played);
   bumpInto(bumped(world.colliders, player.dir, bell.radius, player.height));
   pushOut(player.dir, bell.radius, world.colliders, player.height);
   up.copy(player.dir);
@@ -529,6 +534,26 @@ function updatePlayer(dt) {
   player.liquid = liquid;
   if (liquid === 'water') ripple(dt);
   if (!liquid && !onTop) runThroughFlowers(dt);
+}
+
+// Splashes, fluff, leaves and snowmen from playing about, each with its sound, a burst of bits, and,
+// for splashes, a ring spreading across the water.
+const PLAYED = {
+  splash: { bits: SPLASH, sound: () => audio.splash(), ring: 6 },
+  paddle: { bits: PADDLE, sound: () => audio.splash(0.4), ring: 3 },
+  fluff: { bits: FLUFF, sound: () => audio.fluff() },
+  leaves: { bits: LEAVES, sound: () => audio.rustle() },
+  snowman: { bits: SNOW, sound: () => (audio.pickup(), bell.twirl()) },
+};
+// The bell, as things to play with see it.
+const playing = () => ({ ...player, radius: bell.radius });
+
+const above = new THREE.Vector3();
+function played(what, at) {
+  const { bits: style, sound, ring: grow } = PLAYED[what];
+  sound();
+  bits.burst(at, above.copy(at).normalize(), style);
+  if (grow) addRing(at, { color: 0xeafaff, grow, life: 1, opacity: 0.8 });
 }
 
 // Bumping into something alive boops it, though not again straight away.
@@ -652,7 +677,7 @@ function celebrate() {
   clearGoal();
   player.vel.set(0, 0, 0);
   audio.fanfare();
-  confetti.burst(bell.object.position, player.dir);
+  bits.burst(bell.object.position, player.dir, CONFETTI);
   hud.toast(SAY.won, 3);
   cue(null);
   setTimeout(() => hud.showWin(), 1800);
@@ -777,7 +802,7 @@ function updatePrizes(t, dt) {
   if (!catchPrize(prizes, player)) return;
   game.boost = BOOST_TIME;
   audio.pickup();
-  confetti.burst(bell.object.position, player.dir);
+  bits.burst(bell.object.position, player.dir, CONFETTI);
   hud.toast(SAY.prize, 4);
   aimBeam();
 }
@@ -929,6 +954,7 @@ function frame(now) {
 
   const dark = darkness(sun.height);
   world.update(elapsed, dt, player, dark, critterSays);
+  if (game.started && !game.home) play.update(elapsed, dt, playing(), played);
   audio.ambience({ dark, cold: seasonWeights(player.dir, weights)[WINTER], inside: Boolean(game.home), t: elapsed });
   ALIVE.time.value = elapsed;
   ALIVE.bell.value.copy(bell.object.position);
@@ -940,7 +966,7 @@ function frame(now) {
   updatePegasus(elapsed);
   updatePrizes(elapsed, dt);
   updateWind(elapsed, dt);
-  confetti.update(dt);
+  bits.update(dt);
   updateWaves(dt);
   updateCompass(dt);
   updateCamera(dt);

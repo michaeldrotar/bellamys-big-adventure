@@ -14,6 +14,11 @@ of the planet and blending into the next:
 - **Autumn:** orange trees, pumpkins and mushrooms, with leaves falling all around.
 - **Winter:** snowy pines and snowdrops, falling snow, and frozen ponds.
 
+Every season has something to play with. Splash in the spring puddles, blow the summer dandelions
+(run into one, or ring near a few), kick up the autumn leaf piles, and push the winter snowballs
+along. A snowball grows as it rolls, and once it's big enough it turns into a snowman with a
+scarf and a smile. Blown dandelions and scattered leaves grow back after a while.
+
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever
 Bellamy comes close. Bump into one or tap it to boop it, and it jiggles and giggles a note, or,

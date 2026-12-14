@@ -230,9 +230,23 @@ export function createAudio() {
       if (!ready()) return;
       bell(523.25, { gain: 0.3, decay: 4 });
     },
-    splash() {
+    splash(volume = 1) {
       if (!ready()) return;
-      noiseBurst({ duration: 0.4, type: 'lowpass', from: 1800, to: 300, gain: 0.3 });
+      noiseBurst({ duration: 0.4, type: 'lowpass', from: 1800, to: 300, gain: 0.3 * volume });
+    },
+    // Dandelion fluff blowing away: a breath and a twinkle.
+    fluff() {
+      if (!ready()) return;
+      noiseBurst({ duration: 0.7, type: 'bandpass', from: 900, to: 2400, gain: 0.08 });
+      pluck(659.25, { gain: 0.04, decay: 1 });
+      pluck(880, { when: 0.12, gain: 0.04, decay: 1 });
+    },
+    // Kicking up a pile of leaves: a crunchy rustle.
+    rustle() {
+      if (!ready()) return;
+      for (let i = 0; i < 6; i++) {
+        noiseBurst({ duration: 0.07 + Math.random() * 0.06, type: 'bandpass', from: 3200, to: 1600, gain: 0.12, when: i * 0.05 + Math.random() * 0.03 });
+      }
     },
     // The tower answering a ring: a high, glassy tinkle, louder when it's near.
     tinkle(volume) {

@@ -8,9 +8,11 @@ import { PLANET_RADIUS } from './sphere.js';
 // How far up the bell can step onto something without jumping.
 const STEP_UP = 0.3;
 
-// Anything clearly too far off (cos a >= 1 - a²/2) is passed by without working out the cosine.
-export function isBlocked(colliders, dir, radius) {
+// Anything clearly too far off (cos a >= 1 - a²/2) is passed by without working out the cosine,
+// and anything to `ignore`, such as the thing that's looking for room, is passed by too.
+export function isBlocked(colliders, dir, radius, ignore = null) {
   for (const c of colliders) {
+    if (c === ignore) continue;
     const near = dir.dot(c.dir);
     const a = (c.r + radius) / PLANET_RADIUS;
     if (near > 1 - (a * a) / 2 && near > Math.cos(a)) return true;
