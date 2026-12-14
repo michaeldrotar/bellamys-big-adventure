@@ -3,8 +3,16 @@
 # Bellamy's Big Adventure
 
 A 3D browser game for kids who can't read yet. Bellamy is a little golden bell on a little round
-planet called Jinglewood, full of rainbows, bell houses and critters. Run in any direction and
-you'll loop right around.
+planet called Jinglewood, full of bell houses and critters. Run in any direction and you'll loop
+right around.
+
+Jinglewood goes round the seasons as you go round the Jingle Tower, each season filling a quarter
+of the planet and blending into the next:
+
+- **Spring:** blossom trees, bellflowers and rainbows, with petals on the breeze.
+- **Summer:** green trees, sunflowers and bright flowers.
+- **Autumn:** orange trees, pumpkins and mushrooms, with leaves falling all around.
+- **Winter:** snowy pines and snowdrops, falling snow, and frozen ponds.
 
 ## How to play
 

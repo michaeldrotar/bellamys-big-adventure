@@ -19,6 +19,7 @@ import { createPetals } from './petals.js';
 import { pushOut } from './physics.js';
 import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, spawnPrizes, stepPrizes } from './prizes.js';
+import { seasonAt } from './seasons.js';
 import { BEAT, notesBetween, roundBeats } from './song.js';
 import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
 import { groundAt, groundHit } from './terrain.js';
@@ -596,13 +597,15 @@ function aimBeam() {
 const BREEZE = 0.12;
 const breeze = new THREE.Vector3();
 
-// The breeze: trees, flowers and grass lean with it and petals ride it.
+// The breeze: trees, flowers and grass lean with it, and blossom, leaves or snow ride it.
 function updateWind(t, dt) {
   breezeAt(player.dir, breeze);
   flatten(WIND.dir.value.lerp(breeze, 1 - Math.exp(-3 * dt)), player.dir).normalize();
   WIND.strength.value += (BREEZE - WIND.strength.value) * (1 - Math.exp(-4 * dt));
   WIND.time.value += dt * (1.2 + WIND.strength.value * 2);
-  if (!game.home) petals.update({ t, dt, center: bell.object.position, up: player.dir, wind: WIND.dir.value, strength: WIND.strength.value });
+  if (!game.home) {
+    petals.update({ t, dt, center: bell.object.position, up: player.dir, wind: WIND.dir.value, strength: WIND.strength.value, season: seasonAt(player.dir) });
+  }
 }
 
 // Floating bells drift low over Jinglewood. Jump up to one, and a rainbow shines up from the

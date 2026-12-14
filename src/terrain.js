@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fbm, smoothstep } from './noise.js';
+import { seasonAt } from './seasons.js';
 import { NORTH, PLANET_RADIUS, pointAt } from './sphere.js';
 
 // Ground is flat around the Jingle Tower at the north pole and rolls everywhere else, dipping
-// into ponds below the water line.
+// into ponds below the water line. Winter's ponds are frozen.
 const plaza = (dir, from, to) => smoothstep(from, to, dir.angleTo(NORTH) * PLANET_RADIUS);
 
 export const WATER_LEVEL = -1;
@@ -14,10 +15,10 @@ export function heightAt(d) {
   return hills * plaza(d, 12, 24);
 }
 
-// What a bell standing at `dir` stands on: dry land, or the surface of a pond.
+// What a bell standing at `dir` stands on: dry land, the surface of a pond, or ice.
 export function groundAt(dir) {
   const land = heightAt(dir);
-  if (land < WATER_LEVEL) return { height: WATER_LEVEL, liquid: 'water' };
+  if (land < WATER_LEVEL) return { height: WATER_LEVEL, liquid: seasonAt(dir) === 'winter' ? 'ice' : 'water' };
   return { height: land, liquid: null };
 }
 

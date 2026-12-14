@@ -1,37 +1,44 @@
 import * as THREE from 'three';
 import { createCritters } from './critters.js';
-import { toon } from './materials.js';
+import { toon, toonGradient } from './materials.js';
 import { createRng, fbm, randomDirection, smoothstep } from './noise.js';
 import { createPegasus } from './pegasus.js';
 import { isBlocked } from './physics.js';
 import { PROPS, jingleTower, layerMaterial } from './props.js';
+import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { NORTH, PLANET_RADIUS, arcBetween, pointAt, standUp, tangentAt } from './sphere.js';
 import { WATER_LEVEL, createPlanetGeometry, groundAt, heightAt } from './terrain.js';
 
 export const SPAWN = { dir: new THREE.Vector3(0, 1, 0.22).normalize() };
 
-const COLORS = {
-  mint: new THREE.Color(0x8fe3a3),
-  lime: new THREE.Color(0xc4f08c),
-  pink: new THREE.Color(0xffc4e1),
-  lilac: new THREE.Color(0xd9c8ff),
-  sand: new THREE.Color(0xfff0c2),
-  frosting: new THREE.Color(0xfff8fb),
-  tileA: new THREE.Color(0xe9dcff),
-  tileB: new THREE.Color(0xffffff),
-};
+// Each season's ground: grass from low to high, two kinds of patches, and the shore of a pond.
+const GROUND = Object.fromEntries(Object.entries({
+  spring: { low: 0x8fe3a3, high: 0xc4f08c, patchA: 0xffc4e1, patchB: 0xd9c8ff, shore: 0xfff0c2 },
+  summer: { low: 0x6fd36a, high: 0xb5e86a, patchA: 0xfff08a, patchB: 0x8fdc7a, shore: 0xffe9a8 },
+  autumn: { low: 0xeaa860, high: 0xf2c76b, patchA: 0xe0703f, patchB: 0xc98a5a, shore: 0xe8cfa0 },
+  winter: { low: 0xe4eeff, high: 0xffffff, patchA: 0xd4e2ff, patchB: 0xe8e0ff, shore: 0xcfe6ff },
+}).map(([season, colors]) => [season, Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, new THREE.Color(v)]))]));
+const TILES = [new THREE.Color(0xe9dcff), new THREE.Color(0xffffff)];
+
+const weights = [0, 0, 0, 0];
+const blend = new THREE.Color();
 
 function groundColor(d, h, out) {
-  const c = COLORS;
-  if (d.angleTo(NORTH) * PLANET_RADIUS < 11) {
-    return out.copy((Math.floor(d.x * 32) + Math.floor(d.z * 32)) % 2 ? c.tileA : c.tileB);
-  }
+  if (d.angleTo(NORTH) * PLANET_RADIUS < 11) return out.copy(TILES[(Math.floor(d.x * 32) + Math.floor(d.z * 32)) % 2 ? 0 : 1]);
   const n = fbm(d.x * 6, d.y * 6, d.z * 6, 3);
-  out.copy(c.mint).lerp(c.lime, smoothstep(-0.2, 0.4, n));
-  if (n > 0.32) out.lerp(c.pink, smoothstep(0.32, 0.48, n));
-  if (n < -0.38) out.lerp(c.lilac, smoothstep(-0.38, -0.52, n));
-  if (h > 2.4) out.lerp(c.frosting, smoothstep(2.4, 3.2, h));
-  if (h < WATER_LEVEL + 0.5) out.lerp(c.sand, 0.8);
+  seasonWeights(d, weights);
+  out.setRGB(0, 0, 0);
+  SEASONS.forEach((season, k) => {
+    if (!weights[k]) return;
+    const c = GROUND[season];
+    blend.copy(c.low).lerp(c.high, smoothstep(-0.2, 0.4, n));
+    if (n > 0.32) blend.lerp(c.patchA, smoothstep(0.32, 0.48, n));
+    if (n < -0.38) blend.lerp(c.patchB, smoothstep(-0.38, -0.52, n));
+    if (h < WATER_LEVEL + 0.5) blend.lerp(c.shore, 0.8);
+    out.r += blend.r * weights[k];
+    out.g += blend.g * weights[k];
+    out.b += blend.b * weights[k];
+  });
   return out;
 }
 
@@ -54,9 +61,10 @@ function lowestGround(reach) {
   return lowest;
 }
 
-// Stand copies of a prop all over the planet, drawn as a few instanced meshes. Props with a door
-// are homes the bell can walk into.
+// Stand copies of a prop all over the planet, or all over its seasons, drawn as a few instanced
+// meshes. Props with a door are homes the bell can walk into.
 function placeProps(world, def, rng) {
+  const seasons = def.season && [def.season].flat();
   const { colliders } = world;
   const footprint = def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
   const reach = footprint.length ? Math.max(...footprint.map((c) => Math.hypot(c.x, c.z) + c.r)) : 0.3;
@@ -64,7 +72,8 @@ function placeProps(world, def, rng) {
   const homes = [];
   for (let i = 0; i < def.count; i++) {
     for (let attempt = 0; attempt < 25; attempt++) {
-      randomDirection(rng, dir);
+      do randomDirection(rng, dir);
+      while (seasons && !seasons.includes(seasonAt(dir)));
       const size = rng.range(...def.scale);
       up.copy(dir);
       let height;
@@ -116,8 +125,22 @@ function placeProps(world, def, rng) {
   }
 }
 
-function water() {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(PLANET_RADIUS + WATER_LEVEL, 128, 96), toon(0x9fe8ff, { opacity: 0.85, rim: false }));
+// Ponds: clear water, frozen over in winter.
+function ponds() {
+  const geometry = new THREE.SphereGeometry(PLANET_RADIUS + WATER_LEVEL, 128, 96);
+  const { position } = geometry.attributes;
+  const colors = new Float32Array(position.count * 4);
+  const water = new THREE.Color(0x9fe8ff);
+  const ice = new THREE.Color(0xe4f6ff);
+  for (let i = 0; i < position.count; i++) {
+    dir.fromBufferAttribute(position, i).normalize();
+    const frozen = seasonWeights(dir, weights)[SEASONS.indexOf('winter')];
+    blend.copy(water).lerp(ice, frozen);
+    colors.set([blend.r, blend.g, blend.b, THREE.MathUtils.lerp(0.8, 1, frozen)], i * 4);
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 4));
+  const material = new THREE.MeshToonMaterial({ vertexColors: true, transparent: true, gradientMap: toonGradient() });
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.receiveShadow = true;
   return mesh;
 }
@@ -130,7 +153,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
 
   const ground = new THREE.Mesh(createPlanetGeometry(groundColor), toon(0xffffff, { vertexColors: true, rim: false }));
   ground.receiveShadow = true;
-  root.add(ground, water());
+  root.add(ground, ponds());
 
   const tower = jingleTower();
   tower.object.position.copy(pointAt(NORTH, 0));

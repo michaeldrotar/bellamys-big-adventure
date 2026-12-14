@@ -3,6 +3,7 @@ import { toon } from './materials.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
 import { Kit, bellGeometry, layerMaterial } from './props.js';
+import { seasonAt } from './seasons.js';
 import { arcBetween, flatten, pointAt, standUp, tangentAt, travel } from './sphere.js';
 import { groundAt } from './terrain.js';
 
@@ -44,7 +45,7 @@ export function balloon() {
 const SWARMS = [
   { name: 'dinglets', body: dinglet(), count: 70, speed: 2.4, size: [0.8, 1.2], hop: 0.9, mood: 'shy',
     palette: [0xfff1a8, 0xffb3d9, 0xc9b3ff, 0x9fe3ff, 0xa8f0c6] },
-  { name: 'butterflies', ...butterfly(), count: 90, speed: 3, size: [0.8, 1.3], fly: [1.2, 4], flap: [13, 0.9],
+  { name: 'butterflies', ...butterfly(), season: ['spring', 'summer'], count: 90, speed: 3, size: [0.8, 1.3], fly: [1.2, 4], flap: [13, 0.9],
     palette: [0xff8fb8, 0xfff08a, 0x9fd8ff, 0xc9a0ff, 0xffb37a] },
   { name: 'balloons', body: balloon(), count: 28, speed: 0.7, size: [0.9, 1.4], fly: [7, 14],
     palette: [0xff6f91, 0xffe156, 0x5ec8ff, 0xb58cff, 0x7be07b] },
@@ -77,13 +78,16 @@ function instanced(group, layers, count, { colors, shadow, doubleSided = false }
   });
 }
 
+// Critters with a `season` or seasons keep to them.
 function swarm(world, def, rng) {
+  const seasons = def.season && [def.season].flat();
+  const offSeason = (dir) => seasons && !seasons.includes(seasonAt(dir));
   const group = new THREE.Group();
   const critters = [];
   for (let i = 0; i < def.count; i++) {
     const dir = new THREE.Vector3();
     do randomDirection(rng, dir);
-    while (groundAt(dir).liquid || isBlocked(world.colliders, dir, 0.6));
+    while (groundAt(dir).liquid || isBlocked(world.colliders, dir, 0.6) || offSeason(dir));
     critters.push({
       dir,
       heading: tangentAt(dir, rng() * Math.PI * 2),
@@ -130,7 +134,7 @@ function swarm(world, def, rng) {
       before.copy(c.dir);
       travel(c.dir, step.copy(c.heading).multiplyScalar(speed * elapsed), [c.heading]);
       const ground = groundAt(c.dir);
-      if (!def.fly && (ground.liquid || isBlocked(colliders, c.dir, 0.4))) {
+      if (offSeason(c.dir) || (!def.fly && (ground.liquid || isBlocked(colliders, c.dir, 0.4)))) {
         c.dir.copy(before);
         c.heading.negate();
         c.turn = -c.turn;
