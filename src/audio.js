@@ -127,9 +127,10 @@ export function createAudio() {
       if (ctx) master.gain.setTargetAtTime(muted ? 0 : 0.7, ctx.currentTime, 0.05);
       return muted;
     },
-    hop() {
+    // A hop, softer the smaller it is.
+    hop(size = 1) {
       if (!ready()) return;
-      bell(PENTATONIC[Math.floor(Math.random() * 5)], { gain: 0.12, decay: 1.2 });
+      bell(PENTATONIC[Math.floor(Math.random() * 5)], { gain: 0.12 * size, decay: 1.2 });
     },
     ring() {
       if (!ready()) return;

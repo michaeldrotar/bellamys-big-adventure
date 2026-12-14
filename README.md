@@ -35,6 +35,9 @@ flowers, but it never gets too dark to play.
 On a phone or tablet, move with the thumbstick, drag anywhere else to look around, and tap the
 round buttons to jump and ring. Phones play sideways.
 
+Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, hopping
+onto rocks and pumpkins, and bouncing off any mushroom in the way.
+
 The camera always follows behind Bellamy, swinging back round after you look about.
 
 Jump onto pebbles, snow lumps and pumpkins to stand on top of them, and land on a mushroom to

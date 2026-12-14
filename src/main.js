@@ -17,6 +17,7 @@ import { ringHint, settle } from './hunt.js';
 import { WIND, glow } from './materials.js';
 import { createBeam } from './pegasus.js';
 import { createPetals } from './petals.js';
+import { findWay, hoppable, thingAhead } from './pathing.js';
 import { platformUnder, pushOut } from './physics.js';
 import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, spawnPrizes, stepPrizes } from './prizes.js';
@@ -238,7 +239,7 @@ function tap({ clientX, clientY }) {
     point = dir && pointAt(dir, groundAt(dir).height);
   }
   if (!point) return;
-  goal = { point, best: Infinity, stall: 0 };
+  goal = { point, best: Infinity, stall: 0, side: 1, skip: 1, landing: null };
   currentUp(up);
   standUp(up, player.heading, marker.quaternion).multiply(flat);
   marker.position.copy(point).addScaledVector(up, 0.15);
@@ -285,19 +286,73 @@ function clearGoal() {
   marker.removeFromParent();
 }
 
-// Turn toward the goal and walk there, giving up when it's reached or something's in the way.
+// Heading somewhere on its own, the bell finds its way round tall things, hops onto low ones and
+// bounces off mushrooms, and skips along with a little hop now and then.
+const NEARBY = Math.cos(8 / PLANET_RADIUS);
+const way = new THREE.Vector3();
+
+// Walk to the goal, giving up when it's reached or the bell can't get any closer.
 function headForGoal(dt) {
   flatten(tmp.subVectors(goal.point, bell.object.position), up);
   const distance = tmp.length();
   goal.stall += dt;
   if (distance < goal.best - 0.3) Object.assign(goal, { best: distance, stall: 0 });
-  if (distance < 0.6 || goal.stall > 1.5) {
+  if (distance < 0.6 || goal.stall > 3) {
+    if (distance < 0.6 && player.grounded) hop(0.6, true);
     clearGoal();
     return;
   }
-  turnToward(player.heading, tmp.normalize(), up, 1 - Math.exp(-8 * dt));
-  wish.copy(tmp).multiplyScalar(Math.min(1, distance / 1.5));
   marker.scale.setScalar(1 + Math.sin(elapsed * 6) * 0.15);
+  tmp.normalize();
+  way.copy(tmp);
+  if (!game.home) {
+    if (goal.landing) {
+      landOn(goal.landing);
+      return;
+    }
+    // Whatever's close by that the bell isn't already up on top of.
+    const nearby = world.colliders.filter((c) => c.dir.dot(player.dir) > NEARBY && player.height < (c.top ?? Infinity) - 0.3);
+    const ahead = player.grounded && thingAhead(nearby, player.dir, tmp, bell.radius, 2.2);
+    if (ahead && hoppable(ahead.thing, player.height)) {
+      if (ahead.thing.bouncy || ahead.distance < 1.6) {
+        hop(1);
+        goal.landing = ahead.thing.reach ? ahead.thing : null;
+      }
+    } else {
+      goal.side = findWay(nearby, player.dir, tmp, bell.radius, player.height, goal.side, way) || goal.side;
+    }
+    goal.skip -= dt;
+    if (goal.skip <= 0 && player.grounded && !player.liquid && distance > 3) {
+      hop(0.45);
+      goal.skip = 1.2 + Math.random() * 1.6;
+    }
+  }
+  turnToward(player.heading, way, up, 1 - Math.exp(-8 * dt));
+  wish.copy(way).multiplyScalar(Math.min(1, distance / 1.5));
+}
+
+// Jump `height` (a share of a full jump) high, maybe with a twirl.
+function hop(height, twirl = false) {
+  if (!player.grounded) return;
+  Object.assign(player, { vy: JUMP * Math.sqrt(height), grounded: false });
+  if (twirl) bell.twirl();
+  audio.hop(height);
+}
+
+// In the air, steer to come down right on top of `thing`.
+function landOn(thing) {
+  if (player.grounded) {
+    goal.landing = null;
+    return;
+  }
+  flatten(way.subVectors(thing.dir, player.dir), player.dir);
+  const across = way.length() * PLANET_RADIUS;
+  // How long until the bell falls back down to the thing's top.
+  const time = (player.vy + Math.sqrt(Math.max(0, player.vy ** 2 + 2 * GRAVITY * (player.height - thing.top)))) / GRAVITY;
+  way.normalize();
+  turnToward(player.heading, way, up, 0.3);
+  wish.copy(way).multiplyScalar(Math.min(1.2, across / Math.max(0.1, time) / SPEED));
+  player.vel.copy(wish).multiplyScalar(SPEED);
 }
 
 // The friends fall asleep somewhere new, and the Pegasus stays away until they're all home.
@@ -457,9 +512,10 @@ function updatePlayer(dt) {
   if (liquid === 'water') ripple(dt);
 }
 
-// Up off a mushroom, high into the air with a twirl.
+// Up off a mushroom, high into the air with a twirl, and on toward wherever the bell was going.
 function bounce() {
   Object.assign(player, { vy: BOUNCE, grounded: false, liquid: null });
+  if (goal) goal.landing = null;
   bell.land(0.8);
   bell.twirl();
   audio.boing();

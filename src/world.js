@@ -97,7 +97,7 @@ function placeProps(world, def, rng) {
         const at = dir.clone().addScaledVector(right, (c.x * size) / PLANET_RADIUS).addScaledVector(forward, (c.z * size) / PLANET_RADIUS).normalize();
         colliders.push({ dir: at, r: c.r * size, ...top });
       }
-      if (def.platform) world.platforms.push({ dir: dir.clone(), reach: def.platform * size, ...top, bouncy: Boolean(def.bouncy) });
+      if (def.platform) world.platforms.push(Object.assign(colliders.at(-1), { reach: def.platform * size, bouncy: Boolean(def.bouncy) }));
       break;
     }
   }
