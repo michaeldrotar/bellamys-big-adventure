@@ -881,6 +881,7 @@ function frame(now) {
   updateCompass(dt);
   updateCamera(dt);
   atmosphere.update({ camera, focus: bell.object.position, up: currentUp(up), north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
+  world.cull(camera.position);
   composer.render();
   requestAnimationFrame(frame);
 }

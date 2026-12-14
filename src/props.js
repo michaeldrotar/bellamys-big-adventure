@@ -95,11 +95,11 @@ function smiley(kit, { x: middle = 0, y, depth, size = 1, back = false }) {
   for (const side of [-1, 1]) {
     const x = side * 0.36 * size;
     const h = y + 0.38 * size;
-    kit.add('base', sphere(0.13 * size, 10, 8), INK, { at: on(x, h), scale: [1, 1.35, 0.5] });
-    kit.add('base', sphere(0.045 * size, 6, 4), WHITE, { at: on(x + 0.04 * size, h + 0.06 * size, 0.06 * size) });
-    kit.add('base', sphere(0.15 * size, 10, 6), BLUSH, { at: on(side * 0.66 * size, y + 0.06 * size), scale: [1.3, 0.8, 0.4] });
+    kit.add('base', sphere(0.13 * size, 8, 6), INK, { at: on(x, h), scale: [1, 1.35, 0.5] });
+    kit.add('base', sphere(0.045 * size, 5, 3), WHITE, { at: on(x + 0.04 * size, h + 0.06 * size, 0.06 * size) });
+    kit.add('base', sphere(0.15 * size, 8, 5), BLUSH, { at: on(side * 0.66 * size, y + 0.06 * size), scale: [1.3, 0.8, 0.4] });
   }
-  kit.add('base', torus(0.2 * size, 0.045 * size, Math.PI, 16), INK, { at: on(0, y + 0.12 * size), rot: [0, 0, Math.PI] });
+  kit.add('base', torus(0.2 * size, 0.045 * size, Math.PI, 10), INK, { at: on(0, y + 0.12 * size), rot: [0, 0, Math.PI] });
 }
 
 function bellHouse(topsy) {
@@ -293,33 +293,33 @@ const FROSTY = [0xf4f8ff, 0xdfeeff, 0xcfe8f0];
 export const PROPS = [
   { name: 'house', build: () => bellHouse(false), count: 22, radius: 2.9, scale: [0.9, 1.15], palette: PASTELS, gap: 4, door: true, alive: true },
   { name: 'topsy house', build: () => bellHouse(true), count: 12, radius: 2.9, scale: [0.9, 1.1], palette: PASTELS, gap: 4, alive: true },
-  { name: 'lamp', build: candyLamp, count: 36, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
+  { name: 'lamp', build: candyLamp, count: 108, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
   { name: 'cloud', build: cloud, count: 45, scale: [0.8, 1.6], altitude: [20, 32] },
 
-  { name: 'blossom tree', season: 'spring', build: () => bellTree(false), count: 40, radius: 0.6, scale: [0.8, 1.3], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },
-  { name: 'topsy blossom tree', season: 'spring', build: () => bellTree(true), count: 14, radius: 0.6, scale: [0.8, 1.2], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },
+  { name: 'blossom tree', season: 'spring', build: () => bellTree(false), count: 80, radius: 0.6, scale: [0.8, 1.3], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },
+  { name: 'topsy blossom tree', season: 'spring', build: () => bellTree(true), count: 28, radius: 0.6, scale: [0.8, 1.2], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },
   { name: 'rainbow', season: ['spring', 'summer'], build: rainbow, count: 14, scale: [0.8, 1.3], sink: 1.2, gap: 6, shadow: false, glow: 1.15, alive: true },
-  { name: 'pebble', season: ['spring', 'summer', 'autumn'], build: pebble, count: 60, radius: 1, top: 0.95, platform: 0.8, scale: [0.6, 1.4], palette: [0xe9dcff, 0xffe0cc, 0xd6f5ff, 0xe8d0b8], gap: 1 },
-  { name: 'bellflower', season: 'spring', build: bellflower, count: 900, scale: [0.8, 1.5], palette: [0x8fa8ff, 0xc9a0ff, 0xff9fd0, 0xffd6e6, 0xfff08a], shadow: false, gap: 0, sway: true },
-  { name: 'spring grass', season: 'spring', build: () => tuft([0x6fd07a, 0x8fe39a, 0x5cbf68]), count: 1000, scale: [0.8, 1.6], shadow: false, gap: 0, sway: true },
+  { name: 'pebble', season: ['spring', 'summer', 'autumn'], build: pebble, count: 300, radius: 1, top: 0.95, platform: 0.8, scale: [0.6, 1.4], palette: [0xe9dcff, 0xffe0cc, 0xd6f5ff, 0xe8d0b8], gap: 1 },
+  { name: 'bellflower', season: 'spring', build: bellflower, count: 22500, scale: [0.8, 1.5], palette: [0x8fa8ff, 0xc9a0ff, 0xff9fd0, 0xffd6e6, 0xfff08a], shadow: false, gap: 0, sway: true },
+  { name: 'spring grass', season: 'spring', build: () => tuft([0x6fd07a, 0x8fe39a, 0x5cbf68]), count: 25000, scale: [0.8, 1.6], shadow: false, gap: 0, sway: true },
 
-  { name: 'green tree', season: 'summer', build: () => bellTree(false), count: 40, radius: 0.6, scale: [0.9, 1.4], palette: LEAFY, gap: 1.5, sway: true, alive: true },
-  { name: 'topsy green tree', season: 'summer', build: () => bellTree(true), count: 14, radius: 0.6, scale: [0.8, 1.2], palette: LEAFY, gap: 1.5, sway: true, alive: true },
-  { name: 'sunflower', season: 'summer', build: sunflower, count: 140, radius: 0.15, scale: [0.8, 1.2], palette: [0xffd23f, 0xffc21a, 0xffe46a], gap: 0.6, sway: true },
-  { name: 'summer flower', season: 'summer', build: bellflower, count: 600, scale: [0.8, 1.5], palette: [0xff6f91, 0xffe156, 0xff9f45, 0x5ec8ff], shadow: false, gap: 0, sway: true },
-  { name: 'summer grass', season: 'summer', build: () => tuft([0x5cc85a, 0x7ed957, 0x4fb84f]), count: 1200, scale: [0.9, 1.8], shadow: false, gap: 0, sway: true },
+  { name: 'green tree', season: 'summer', build: () => bellTree(false), count: 80, radius: 0.6, scale: [0.9, 1.4], palette: LEAFY, gap: 1.5, sway: true, alive: true },
+  { name: 'topsy green tree', season: 'summer', build: () => bellTree(true), count: 28, radius: 0.6, scale: [0.8, 1.2], palette: LEAFY, gap: 1.5, sway: true, alive: true },
+  { name: 'sunflower', season: 'summer', build: sunflower, count: 700, radius: 0.15, scale: [0.8, 1.2], palette: [0xffd23f, 0xffc21a, 0xffe46a], gap: 0.6, sway: true },
+  { name: 'summer flower', season: 'summer', build: bellflower, count: 15000, scale: [0.8, 1.5], palette: [0xff6f91, 0xffe156, 0xff9f45, 0x5ec8ff], shadow: false, gap: 0, sway: true },
+  { name: 'summer grass', season: 'summer', build: () => tuft([0x5cc85a, 0x7ed957, 0x4fb84f]), count: 30000, scale: [0.9, 1.8], shadow: false, gap: 0, sway: true },
 
-  { name: 'autumn tree', season: 'autumn', build: () => bellTree(false), count: 45, radius: 0.6, scale: [0.8, 1.3], palette: FALL, gap: 1.5, sway: true, alive: true },
-  { name: 'topsy autumn tree', season: 'autumn', build: () => bellTree(true), count: 12, radius: 0.6, scale: [0.8, 1.2], palette: FALL, gap: 1.5, sway: true, alive: true },
-  { name: 'mushroom', season: 'autumn', build: mushroom, count: 80, radius: 0.45, top: 1.85, platform: 1, bouncy: true, scale: [0.6, 1.1], palette: [0xff6f91, 0xff9f45, 0xb58cff, 0x5ec8ff], gap: 1, sway: true, alive: true },
-  { name: 'pumpkin', season: 'autumn', build: pumpkin, count: 50, radius: 0.7, top: 1.15, platform: 0.5, scale: [0.7, 1.3], palette: [0xff8a2a, 0xff9f45, 0xffb347], gap: 1, alive: true },
-  { name: 'fallen leaves', season: 'autumn', build: fallenLeaves, count: 900, scale: [0.8, 1.5], palette: FALL, shadow: false, gap: 0 },
-  { name: 'autumn grass', season: 'autumn', build: () => tuft([0xd9b45a, 0xc99a4a, 0xe8c46a]), count: 800, scale: [0.8, 1.5], shadow: false, gap: 0, sway: true },
+  { name: 'autumn tree', season: 'autumn', build: () => bellTree(false), count: 90, radius: 0.6, scale: [0.8, 1.3], palette: FALL, gap: 1.5, sway: true, alive: true },
+  { name: 'topsy autumn tree', season: 'autumn', build: () => bellTree(true), count: 24, radius: 0.6, scale: [0.8, 1.2], palette: FALL, gap: 1.5, sway: true, alive: true },
+  { name: 'mushroom', season: 'autumn', build: mushroom, count: 400, radius: 0.45, top: 1.85, platform: 1, bouncy: true, scale: [0.6, 1.1], palette: [0xff6f91, 0xff9f45, 0xb58cff, 0x5ec8ff], gap: 1, sway: true, alive: true },
+  { name: 'pumpkin', season: 'autumn', build: pumpkin, count: 250, radius: 0.7, top: 1.15, platform: 0.5, scale: [0.7, 1.3], palette: [0xff8a2a, 0xff9f45, 0xffb347], gap: 1, alive: true },
+  { name: 'fallen leaves', season: 'autumn', build: fallenLeaves, count: 22500, scale: [0.8, 1.5], palette: FALL, shadow: false, gap: 0 },
+  { name: 'autumn grass', season: 'autumn', build: () => tuft([0xd9b45a, 0xc99a4a, 0xe8c46a]), count: 20000, scale: [0.8, 1.5], shadow: false, gap: 0, sway: true },
 
-  { name: 'snowy pine', season: 'winter', build: bellPine, count: 70, radius: 0.7, scale: [0.9, 1.4], palette: [0x6fd6a0, 0x9fe3c0, 0x8fd0d8], gap: 1.5, sway: true, alive: true },
-  { name: 'snow lump', season: 'winter', build: pebble, count: 40, radius: 1, top: 0.95, platform: 0.8, scale: [0.7, 1.6], palette: FROSTY, gap: 1 },
-  { name: 'snowdrop', season: 'winter', build: bellflower, count: 500, scale: [0.8, 1.3], palette: [0xffffff, 0xf0f4ff, 0xdff0ff], shadow: false, gap: 0, sway: true },
-  { name: 'frosty grass', season: 'winter', build: () => tuft([0xc8e0e8, 0xd8eaf0, 0xb8d4e0]), count: 400, scale: [0.6, 1.2], shadow: false, gap: 0, sway: true },
+  { name: 'snowy pine', season: 'winter', build: bellPine, count: 140, radius: 0.7, scale: [0.9, 1.4], palette: [0x6fd6a0, 0x9fe3c0, 0x8fd0d8], gap: 1.5, sway: true, alive: true },
+  { name: 'snow lump', season: 'winter', build: pebble, count: 200, radius: 1, top: 0.95, platform: 0.8, scale: [0.7, 1.6], palette: FROSTY, gap: 1 },
+  { name: 'snowdrop', season: 'winter', build: bellflower, count: 12500, scale: [0.8, 1.3], palette: [0xffffff, 0xf0f4ff, 0xdff0ff], shadow: false, gap: 0, sway: true },
+  { name: 'frosty grass', season: 'winter', build: () => tuft([0xc8e0e8, 0xd8eaf0, 0xb8d4e0]), count: 10000, scale: [0.6, 1.2], shadow: false, gap: 0, sway: true },
 ];
 
 /* ---------- Landmarks ---------- */

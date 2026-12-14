@@ -61,15 +61,73 @@ function lowestGround(reach) {
   return lowest;
 }
 
+// Everything stood on the ground so far, filed in cells 12 across, so a new prop only looks for
+// room among its neighbours: no prop and its gap reach further than that.
+const CELL = 12 / PLANET_RADIUS;
+function neighbourhood(colliders) {
+  const cells = new Map();
+  const cell = (d, x = 0, y = 0, z = 0) =>
+    (Math.floor(d.x / CELL) + x + 9) * 400 + (Math.floor(d.y / CELL) + y + 9) * 20 + Math.floor(d.z / CELL) + z + 9;
+  const near = [];
+  return {
+    add(c) {
+      colliders.push(c);
+      const key = cell(c.dir);
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(c);
+    },
+    around(d) {
+      near.length = 0;
+      for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) near.push(...(cells.get(cell(d, x, y, z)) ?? []));
+      return near;
+    },
+  };
+}
+
+// Crowds of little things are split into patches round the planet, so only the patches that could
+// be above the horizon are drawn.
+const CROWD = 300;
+const PATCHES = Array.from({ length: 48 }, (_, i) => {
+  const y = 1 - ((i + 0.5) / 48) * 2;
+  const r = Math.sqrt(1 - y * y);
+  const a = i * Math.PI * (3 - Math.sqrt(5));
+  return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+});
+
+// Which copies go in each patch: all of them together if there aren't many, or if they're up in
+// the sky, else the ones nearest each patch's middle.
+function patchUp(def, placed) {
+  if (def.altitude || placed.length < CROWD) return [{ members: placed.map((_, i) => i) }];
+  const patches = PATCHES.map((middle) => ({ middle, members: [], spread: 0 }));
+  placed.forEach((m, i) => {
+    dir.setFromMatrixPosition(m).normalize();
+    const patch = patches.reduce((best, p) => (p.middle.dot(dir) > best.middle.dot(dir) ? p : best));
+    patch.members.push(i);
+    patch.spread = Math.max(patch.spread, patch.middle.angleTo(dir));
+  });
+  return patches.filter((p) => p.members.length);
+}
+
+// Show only the patches with something that could peek over the horizon from `eye`.
+function cull(patches, eye) {
+  const far = eye.length();
+  dir.copy(eye).divideScalar(far);
+  const horizon = Math.acos(Math.min(1, PLANET_RADIUS / far));
+  for (const mesh of patches) {
+    const { middle, spread, tall } = mesh.userData.patch;
+    mesh.visible = middle.angleTo(dir) < horizon + tall + spread;
+  }
+}
+
 // Stand copies of a prop all over the planet, or all over its seasons, drawn as a few instanced
 // meshes. Props with a door are homes the bell can walk into, and ones with a `top` low enough to
 // jump onto can be stood on as a `platform` that far round, or bounced on if they're `bouncy`.
-function placeProps(world, def, rng) {
+function placeProps(world, def, rng, room) {
   const seasons = def.season && [def.season].flat();
-  const { colliders } = world;
   const footprint = def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
   const reach = footprint.length ? Math.max(...footprint.map((c) => Math.hypot(c.x, c.z) + c.r)) : 0.3;
   const placed = [];
+  const colors = [];
   const homes = [];
   for (let i = 0; i < def.count; i++) {
     for (let attempt = 0; attempt < 25; attempt++) {
@@ -83,41 +141,49 @@ function placeProps(world, def, rng) {
       } else {
         if (arcBetween(dir, NORTH) < 14 + reach * size) continue;
         if (arcBetween(dir, SPAWN.dir) < reach * size + 4) continue;
-        if (groundAt(dir).liquid) continue;
-        if (isBlocked(colliders, dir, reach * size + (def.gap ?? 1.5))) continue;
-        height = lowestGround(reach * size * 0.7) - (def.sink ?? 0.15) * size;
+        const ground = groundAt(dir);
+        if (ground.liquid) continue;
+        if (isBlocked(room.around(dir), dir, reach * size + (def.gap ?? 1.5))) continue;
+        // Little things with nothing to bump into are too small to float over a dip.
+        height = (footprint.length ? lowestGround(reach * size * 0.7) : ground.height) - (def.sink ?? 0.15) * size;
       }
       tangentAt(up, rng() * Math.PI * 2, forward);
       standUp(up, forward, quaternion);
       placed.push(new THREE.Matrix4().compose(pointAt(dir, height, point), quaternion, scaling.setScalar(size)));
-      if (def.door) homes.push({ dir: dir.clone(), door: forward.clone(), r: def.radius * size });
+      if (def.palette) colors.push(new THREE.Color(rng.pick(def.palette)));
+      if (def.door) homes.push({ dir: dir.clone(), door: forward.clone(), r: def.radius * size, color: colors.at(-1).getHex() });
       right.crossVectors(forward, up);
       const top = def.top && { top: height + def.top * size };
       for (const c of footprint) {
         const at = dir.clone().addScaledVector(right, (c.x * size) / PLANET_RADIUS).addScaledVector(forward, (c.z * size) / PLANET_RADIUS).normalize();
-        colliders.push({ dir: at, r: c.r * size, ...top });
+        room.add({ dir: at, r: c.r * size, ...top });
       }
-      if (def.platform) world.platforms.push(Object.assign(colliders.at(-1), { reach: def.platform * size, bouncy: Boolean(def.bouncy) }));
+      if (def.platform) world.platforms.push(Object.assign(world.colliders.at(-1), { reach: def.platform * size, bouncy: Boolean(def.bouncy) }));
       break;
     }
   }
 
-  const meshes = Object.entries(def.build()).map(([layer, geometry]) => {
-    const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, def), placed.length);
-    placed.forEach((m, i) => mesh.setMatrixAt(i, m));
-    if (layer === 'tint') {
-      const color = new THREE.Color();
-      placed.forEach((_, i) => {
-        mesh.setColorAt(i, color.setHex(rng.pick(def.palette)));
-        if (homes[i]) homes[i].color = color.getHex();
-      });
-    }
+  const layers = Object.entries(def.build());
+  // How far round from its foot the top of the tallest copy can still be seen over the horizon.
+  const top = Math.max(...layers.map(([, g]) => (g.computeBoundingBox(), g.boundingBox.max.y))) * def.scale[1];
+  const tall = Math.acos(PLANET_RADIUS / (PLANET_RADIUS + top));
+  const meshes = patchUp(def, placed).flatMap((patch) => layers.map(([layer, geometry]) => {
+    const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, def), patch.members.length);
+    patch.members.forEach((k, i) => {
+      mesh.setMatrixAt(i, placed[k]);
+      if (layer === 'tint') mesh.setColorAt(i, colors[k]);
+    });
     mesh.castShadow = def.shadow !== false && layer !== 'glow';
     mesh.receiveShadow = layer !== 'glow';
-    mesh.frustumCulled = false;
+    if (patch.middle) {
+      mesh.userData.patch = { ...patch, tall };
+      world.patches.push(mesh);
+    } else {
+      mesh.frustumCulled = false;
+    }
     world.root.add(mesh);
     return mesh;
-  });
+  }));
 
   world.homes.push(...homes);
 
@@ -152,7 +218,7 @@ function ponds() {
 export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 ** 32) } = {}) {
   const rng = createRng(seed);
   const root = new THREE.Group();
-  const world = { root, colliders: [], platforms: [], homes: [], animators: [] };
+  const world = { root, colliders: [], platforms: [], homes: [], animators: [], patches: [] };
 
   const ground = new THREE.Mesh(createPlanetGeometry(groundColor), toon(0xffffff, { vertexColors: true, rim: false }));
   ground.receiveShadow = true;
@@ -161,9 +227,10 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   const tower = jingleTower();
   tower.object.position.copy(pointAt(NORTH, 0));
   root.add(tower.object);
-  world.colliders.push({ dir: NORTH.clone(), r: tower.radius });
+  const room = neighbourhood(world.colliders);
+  room.add({ dir: NORTH.clone(), r: tower.radius });
 
-  for (const def of PROPS) placeProps(world, def, rng);
+  for (const def of PROPS) placeProps(world, def, rng, room);
   const critters = createCritters(world, rng);
   world.pegasus = createPegasus();
   world.hideRng = createRng(hideSeed);
@@ -175,5 +242,6 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     for (const animate of world.animators) animate(t);
     critters(t, dt, player, dark);
   };
+  world.cull = (eye) => cull(world.patches, eye);
   return world;
 }

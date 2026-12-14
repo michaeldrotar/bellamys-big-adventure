@@ -8,8 +8,14 @@ import { PLANET_RADIUS } from './sphere.js';
 // How far up the bell can step onto something without jumping.
 const STEP_UP = 0.3;
 
+// Anything clearly too far off (cos a >= 1 - a²/2) is passed by without working out the cosine.
 export function isBlocked(colliders, dir, radius) {
-  return colliders.some((c) => dir.dot(c.dir) > Math.cos((c.r + radius) / PLANET_RADIUS));
+  for (const c of colliders) {
+    const near = dir.dot(c.dir);
+    const a = (c.r + radius) / PLANET_RADIUS;
+    if (near > 1 - (a * a) / 2 && near > Math.cos(a)) return true;
+  }
+  return false;
 }
 
 const axis = new THREE.Vector3();
