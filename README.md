@@ -14,6 +14,10 @@ of the planet and blending into the next:
 - **Autumn:** orange trees, pumpkins and mushrooms, with leaves falling all around.
 - **Winter:** snowy pines and snowdrops, falling snow, and frozen ponds.
 
+The sun rises and sets on its own as you play: each day lasts four minutes, a little longer than
+the night. At night a sleepy moon comes up, the stars come out and fireflies glow among the
+flowers, but it never gets too dark to play.
+
 ## How to play
 
 | Key | Action |

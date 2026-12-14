@@ -42,11 +42,21 @@ export function balloon() {
     .build();
 }
 
+// A glowing bug.
+function wisp(outer, inner) {
+  return new Kit()
+    .add('glow', sphere(0.22, 10, 8), outer)
+    .add('glow', sphere(0.12, 8, 6), inner, { at: [0, 0.05, 0.08] })
+    .build();
+}
+
+// Swarms that only come out at `night` grow in as it gets dark.
 const SWARMS = [
   { name: 'dinglets', body: dinglet(), count: 70, speed: 2.4, size: [0.8, 1.2], hop: 0.9, mood: 'shy',
     palette: [0xfff1a8, 0xffb3d9, 0xc9b3ff, 0x9fe3ff, 0xa8f0c6] },
   { name: 'butterflies', ...butterfly(), season: ['spring', 'summer'], count: 90, speed: 3, size: [0.8, 1.3], fly: [1.2, 4], flap: [13, 0.9],
     palette: [0xff8fb8, 0xfff08a, 0x9fd8ff, 0xc9a0ff, 0xffb37a] },
+  { name: 'fireflies', body: wisp(0xd8ff6a, 0xfffcc0), night: true, count: 160, speed: 1.2, size: [0.4, 0.7], fly: [0.8, 3.5], shadow: false },
   { name: 'balloons', body: balloon(), count: 28, speed: 0.7, size: [0.9, 1.4], fly: [7, 14],
     palette: [0xff6f91, 0xffe156, 0x5ec8ff, 0xb58cff, 0x7be07b] },
 ];
@@ -107,8 +117,11 @@ function swarm(world, def, rng) {
 
   const { colliders } = world;
   let frame = 0;
-  return (t, dt, player) => {
+  return (t, dt, player, dark) => {
     frame++;
+    const shown = def.night ? dark : 1;
+    group.visible = shown > 0.01;
+    if (!group.visible) return;
     critters.forEach((c, i) => {
       // Critters far from the bell move in occasional bigger steps to save time.
       c.lag += dt;
@@ -154,7 +167,8 @@ function swarm(world, def, rng) {
       }
       pointAt(c.dir, height, position);
       standUp(up, c.heading, quaternion);
-      scale.set(c.size * (2 - squash), c.size * squash, c.size * (2 - squash));
+      const size = c.size * shown;
+      scale.set(size * (2 - squash), size * squash, size * (2 - squash));
       matrix.compose(position, quaternion, scale);
       for (const mesh of bodies) mesh.setMatrixAt(i, matrix);
       if (def.wing) {
@@ -171,10 +185,11 @@ function swarm(world, def, rng) {
   };
 }
 
-// Returns an update function that moves every swarm, with the bell at `player` ({ dir }).
+// Returns an update function that moves every swarm, with the bell at `player` ({ dir }) and it
+// `dark` from 0 by day to 1 at night.
 export function createCritters(world, rng) {
   const updates = SWARMS.map((def) => swarm(world, def, rng));
-  return (t, dt, player) => {
-    for (const update of updates) update(t, dt, player);
+  return (t, dt, player, dark) => {
+    for (const update of updates) update(t, dt, player, dark);
   };
 }

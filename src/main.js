@@ -10,6 +10,7 @@ import { createBell } from './bell.js';
 import { WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
 import { createConfetti } from './confetti.js';
 import { readIntent } from './controls.js';
+import { darkness, sunAt } from './daylight.js';
 import { DOORSTEP, createInterior, doorAhead, furnitureAt, outsideRoom, stayInRoom } from './homes.js';
 import { createHud } from './hud.js';
 import { ringHint, settle } from './hunt.js';
@@ -735,11 +736,15 @@ pointAt(player.dir, player.height, bell.object.position);
 view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
 let last = performance.now();
 let elapsed = 0;
+// Seconds into Jinglewood's day, which starts at sunrise.
+let clock = 0;
 
 function frame(now) {
   const dt = THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05);
   last = now;
   elapsed += dt;
+  clock += dt;
+  const sun = sunAt(clock);
   game.ringCooldown = Math.max(0, game.ringCooldown - dt);
   game.nudgeCooldown = Math.max(0, game.nudgeCooldown - dt);
   game.boost = Math.max(0, game.boost - dt);
@@ -757,7 +762,7 @@ function frame(now) {
   }
   bell.animate({ t: elapsed, dt, speed: player.vel.length(), grounded: player.grounded, vy: player.vy });
 
-  world.update(elapsed, dt, player);
+  world.update(elapsed, dt, player, darkness(sun.height));
   drawFriends.draw(friends, game.started && !game.home ? player : null, elapsed, dt);
   hud.setChoir(friends);
   snore(dt);
@@ -770,7 +775,7 @@ function frame(now) {
   updateWaves(dt);
   updateCompass(dt);
   updateCamera(dt);
-  atmosphere.update({ camera, focus: bell.object.position, up: currentUp(up), north: player.compass, mix: 0, t: elapsed, dt });
+  atmosphere.update({ camera, focus: bell.object.position, up: currentUp(up), north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   composer.render();
   requestAnimationFrame(frame);
 }
