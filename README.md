@@ -19,6 +19,11 @@ Every season has something to play with. Splash in the spring puddles, blow the 
 along. A snowball grows as it rolls, and once it's big enough it turns into a snowman with a
 scarf and a smile. Blown dandelions and scattered leaves grow back after a while.
 
+Hats are hidden around Jinglewood too: a flower crown in spring, a sun hat in summer, an acorn cap
+in autumn and a woolly hat in winter. Walk into one and Bellamy puts it on. Any hat Bellamy had on
+goes to the first friend in line, whose own hat goes to the next, and so on down the line, so
+everyone can have a hat. A hat that's been picked up grows back after a while.
+
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever
 Bellamy comes close. Bump into one or tap it to boop it, and it jiggles and giggles a note, or,

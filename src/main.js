@@ -7,10 +7,11 @@ import './style.css';
 import { createAtmosphere } from './atmosphere.js';
 import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
-import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPLASH, createBits } from './bits.js';
+import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, createBits } from './bits.js';
 import { FLOAT, WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
 import { readIntent } from './controls.js';
 import { darkness, sunAt } from './daylight.js';
+import { hat, passDown } from './hats.js';
 import { DOORSTEP, createInterior, doorAhead, furnitureAt, outsideRoom, stayInRoom } from './homes.js';
 import { createHud } from './hud.js';
 import { ringHint, settle } from './hunt.js';
@@ -536,22 +537,30 @@ function updatePlayer(dt) {
   if (!liquid && !onTop) runThroughFlowers(dt);
 }
 
-// Splashes, fluff, leaves and snowmen from playing about, each with its sound, a burst of bits, and,
-// for splashes, a ring spreading across the water.
-const PLAYED = {
-  splash: { bits: SPLASH, sound: () => audio.splash(), ring: 6 },
-  paddle: { bits: PADDLE, sound: () => audio.splash(0.4), ring: 3 },
-  fluff: { bits: FLUFF, sound: () => audio.fluff() },
-  leaves: { bits: LEAVES, sound: () => audio.rustle() },
-  snowman: { bits: SNOW, sound: () => (audio.pickup(), bell.twirl()) },
-};
 // The bell, as things to play with see it.
 const playing = () => ({ ...player, radius: bell.radius });
 
+// Splashes, fluff, leaves, snowmen and hats from playing about, each with a burst of bits, what
+// happens next, such as a sound, and, for splashes, a ring spreading across the water.
+const PLAYED = {
+  splash: { bits: SPLASH, then: () => audio.splash(), ring: 6 },
+  paddle: { bits: PADDLE, then: () => audio.splash(0.4), ring: 3 },
+  fluff: { bits: FLUFF, then: () => audio.fluff() },
+  leaves: { bits: LEAVES, then: () => audio.rustle() },
+  snowman: { bits: SNOW, then: () => (audio.pickup(), bell.twirl()) },
+  hat: { bits: SPARKLE, then: (kind) => (audio.pickup(), dressUp(kind), bell.twirl()) },
+};
+// Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who
+// hands theirs to the next, and so on down the line.
+function dressUp(kind) {
+  const line = friends.filter((f) => f.state === 'following').sort((a, b) => a.place - b.place);
+  const left = passDown([bell, ...line.map((f) => drawFriends.models[f.index])], hat(kind));
+  left?.traverse((part) => part.geometry?.dispose());
+}
 const above = new THREE.Vector3();
-function played(what, at) {
-  const { bits: style, sound, ring: grow } = PLAYED[what];
-  sound();
+function played(what, at, kind) {
+  const { bits: style, then, ring: grow } = PLAYED[what];
+  then(kind);
   bits.burst(at, above.copy(at).normalize(), style);
   if (grow) addRing(at, { color: 0xeafaff, grow, life: 1, opacity: 0.8 });
 }

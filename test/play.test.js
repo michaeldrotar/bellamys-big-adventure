@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { passDown } from '../src/hats.js';
 import { createRng } from '../src/noise.js';
 import { createPlay } from '../src/play.js';
 import { flatten, stepFrom, tangentAt } from '../src/sphere.js';
@@ -21,5 +22,27 @@ describe('playing in the snow', () => {
     }
     expect(ball.r).toBeGreaterThan(small);
     expect(said).toEqual(['snowman']);
+  });
+});
+
+describe('dressing up', () => {
+  it('puts on the hat the bell walks into', () => {
+    const world = { root: new THREE.Group(), colliders: [] };
+    const play = createPlay(world, createRng(1));
+    // Hats come three of a kind; stand on the first one lying on the ground.
+    const hats = world.root.children.find((mesh) => mesh.count === 3);
+    const dir = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(hats.instanceMatrix.array)).normalize();
+    const bell = { dir, height: groundAt(dir).height, vel: new THREE.Vector3(), radius: 0.9 };
+    const said = [];
+    play.update(0, 0.02, bell, (what, at, kind) => said.push([what, kind]));
+    expect(said).toEqual([['hat', 'flower crown']]);
+  });
+
+  it('hands each hat on down the line to the first without one', () => {
+    const wearer = (hat) => ({ hat, wear(next) { const old = this.hat; this.hat = next; return old; } });
+    const line = [wearer('crown'), wearer('cap'), wearer(null), wearer('woolly')];
+    expect(passDown(line, 'sun hat')).toBeNull();
+    expect(line.map((w) => w.hat)).toEqual(['sun hat', 'crown', 'cap', 'woolly']);
+    expect(passDown(line.slice(0, 3), 'crown')).toBe('cap');
   });
 });

@@ -9,6 +9,7 @@ export const CONFETTI = {
   count: 180, colors: [0xff5d73, 0xff9f45, 0xffe156, 0x7be07b, 0x5ec8ff, 0x7a7cff, 0xc77dff, 0xffffff],
   size: 1, from: 1.5, spread: 12, rise: [8, 17], fall: 14, drag: 0.9, life: 4,
 };
+export const SPARKLE = { ...CONFETTI, count: 60, spread: 8, rise: [5, 10], life: 2.5 };
 export const SPLASH = { count: 30, colors: [0xbfeeff, 0xffffff, 0x9fe8ff], size: 0.55, from: 0.2, spread: 5, rise: [4, 7], fall: 20, drag: 0.5, life: 1.2 };
 export const PADDLE = { ...SPLASH, count: 10, rise: [2.5, 4] };
 export const LEAVES = { count: 40, colors: [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a], size: 1, from: 0.3, spread: 6, rise: [5, 9], fall: 5, drag: 2.2, life: 3 };

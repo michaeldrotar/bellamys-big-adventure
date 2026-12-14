@@ -91,6 +91,7 @@ export function createBell({ color } = {}) {
   let blink = 2;
   // How much of a twirl is left to spin, from 1 down to 0.
   let spin = 0;
+  let hat = null;
 
   return {
     object: root,
@@ -106,6 +107,16 @@ export function createBell({ color } = {}) {
     twirl() {
       spin = 1;
       joy = 1;
+    },
+    // Put on a `hat` that sits on the bell's crown, in place of its loop, or take it off with none.
+    // Returns the hat it had on.
+    wear(next) {
+      const old = hat;
+      if (hat) body.remove(hat);
+      hat = next;
+      loop.visible = !hat;
+      if (hat) body.add(hat);
+      return old;
     },
     // `asleep`, it breathes slowly and snores with its eyes shut. `swimming`, it bobs and paddles
     // its feet; `sliding`, it leans back and holds its feet still.

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { HATS } from './hats.js';
 import { toon, toonGradient } from './materials.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
@@ -9,9 +10,10 @@ import { PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, tangent
 import { groundAt } from './terrain.js';
 
 // Things to play with in every season: puddles to splash in (spring), dandelions to blow (summer),
-// leaf piles to kick up (autumn), and snowballs to roll until they're big enough to make into a
-// snowman (winter). Whatever happens is told to `on(what, at)`: a `splash` when the bell lands in
-// a puddle and a `paddle` as it runs through, `fluff`, `leaves`, or a `snowman`.
+// leaf piles to kick up (autumn), snowballs to roll until they're big enough to make into a
+// snowman (winter), and a hat to find in each. Whatever happens is told to `on(what, at, kind)`:
+// a `splash` when the bell lands in a puddle and a `paddle` as it runs through, `fluff`, `leaves`,
+// a `snowman`, or a `hat` of some kind.
 
 // Seconds before a blown dandelion or a kicked-up pile of leaves grows back.
 const REGROW = 20;
@@ -96,8 +98,8 @@ function leafPile() {
 }
 
 // Toys that pop when the bell runs into them, `reach` round, or rings near them, if a ring reaches
-// them `ringReach` away, and grow back a while later.
-function poppers(world, rng, { season, count, build, size, reach, ringReach = 0, palette, what }) {
+// them `ringReach` away, and grow back a while later. `alive` ones bob about.
+function poppers(world, rng, { season, count, build, size, reach, ringReach = 0, palette, alive = false, what, kind }) {
   const { stay, pop, lift } = build();
   const toys = Array.from({ length: count }, () => {
     const dir = spotIn(world, rng, season, 1);
@@ -105,7 +107,7 @@ function poppers(world, rng, { season, count, build, size, reach, ringReach = 0,
     return { dir, size: s, turn: standUp(dir, tangentAt(dir, rng() * Math.PI * 2)), ground: groundAt(dir).height, popped: -Infinity, shown: 1 };
   });
   const instanced = (layers) => Object.entries(layers).map(([layer, geometry]) => {
-    const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer), count);
+    const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, { alive }), count);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     if (layer === 'tint') toys.forEach((_, i) => mesh.setColorAt(i, new THREE.Color(rng.pick(palette))));
@@ -126,7 +128,7 @@ function poppers(world, rng, { season, count, build, size, reach, ringReach = 0,
 
   const popIt = (toy, t, on) => {
     toy.popped = t;
-    on(what, pointAt(toy.dir, toy.ground + lift * toy.size, point));
+    on(what, pointAt(toy.dir, toy.ground + Math.max(0, lift) * toy.size, point), kind);
   };
   const grown = (toy, t) => THREE.MathUtils.clamp(t - toy.popped - REGROW, 0, 1);
   return {
@@ -254,12 +256,17 @@ export function createPlay(world, rng) {
     season: 'autumn', count: 40, build: leafPile, size: [0.9, 1.4], reach: 0.8, palette: [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a], what: 'leaves',
   });
   const rolling = snowballs(world, rng, 14);
+  // Hats lie on the ground, bobbing, made to sit on a bell.
+  const hats = HATS.map(({ kind, season, build }) => poppers(world, rng, {
+    season, count: 3, build: () => ({ pop: build(), lift: -1.5 }), size: [1.2, 1.2], reach: 0.6, alive: true, what: 'hat', kind,
+  }));
   return {
     update(t, dt, bell, on) {
       splashing(t, dt, bell, on);
       dandelions.update(t, dt, bell, on);
       leaves.update(t, dt, bell, on);
       rolling.update(t);
+      for (const hat of hats) hat.update(t, dt, bell, on);
     },
     shove(t, bell, on) {
       rolling.shove(t, bell, on);
