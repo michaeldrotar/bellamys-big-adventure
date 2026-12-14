@@ -20,8 +20,8 @@ const mesh = (geometry, material, { cast = false, scale, at, rot } = {}) => {
   return m;
 };
 
-// Bellamy: a little golden bell who toddles about on two tiny feet, wearing a halo. Its bell
-// friends are made the same way, each its own `color`.
+// Bellamy: a little golden bell who toddles about on two tiny feet. Its bell friends are made the
+// same way, each its own `color`.
 export function createBell({ color } = {}) {
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -55,16 +55,6 @@ export function createBell({ color } = {}) {
   const loop = mesh(new THREE.TorusGeometry(0.16, 0.06, 10, 24), gold, { at: new THREE.Vector3(0, LIP + BODY_HEIGHT + 0.12, 0) });
   body.add(loop);
 
-  // A ribbon bow on the loop.
-  const ribbon = toon(0xff6fae);
-  const bow = new THREE.Group();
-  for (const side of [-1, 1]) {
-    bow.add(mesh(new THREE.ConeGeometry(0.16, 0.34, 12), ribbon, { at: new THREE.Vector3(side * 0.2, 0, 0), rot: [0, 0, side * Math.PI / 2] }));
-  }
-  bow.add(mesh(new THREE.SphereGeometry(0.08, 10, 8), ribbon));
-  bow.position.set(0, LIP + BODY_HEIGHT + 0.02, 0.12);
-  body.add(bow);
-
   const ink = toon(0x2b1a2f);
   const face = new THREE.Group();
   const openEyes = [];
@@ -93,10 +83,6 @@ export function createBell({ color } = {}) {
   gasp.add(mesh(new THREE.SphereGeometry(0.05, 8, 6), toon(0xff6f91), { at: new THREE.Vector3(0, -0.04, 0.05), scale: [1, 0.6, 0.5] }));
   face.add(smile, gasp);
   body.add(face);
-
-  const halo = mesh(new THREE.TorusGeometry(0.42, 0.06, 10, 32), glow(0xfff3a0, { intensity: 1.8 }), { rot: [Math.PI / 2, 0, 0] });
-  halo.position.y = 2.5;
-  body.add(halo);
 
   let phase = 0;
   let squash = 0;
@@ -135,7 +121,6 @@ export function createBell({ color } = {}) {
         foot.position.z = 0.12 + step * 0.22;
         foot.position.y = 0.12 + Math.max(0, step) * 0.12 + (grounded ? 0 : -0.05);
       });
-      halo.position.y = 2.5 + Math.sin(t * 2) * 0.06;
 
       const airborne = surprised || (!grounded && Math.abs(vy) > 4);
       smile.visible = !airborne && !asleep;
