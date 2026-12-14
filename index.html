@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+    <title>Bellamy's Big Adventure</title>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="flash"></div>
+
+    <div class="hud top-right">
+      <span id="choir" class="pill"></span>
+    </div>
+    <div id="toast" class="hud pill"></div>
+    <div id="compass" class="hud">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L34 31 L20 24 L6 31 Z" /></svg>
+      <img id="compass-picture" class="pill" alt="" />
+    </div>
+
+    <div class="hud controls pill">
+      <span><kbd>W</kbd><kbd>S</kbd> hop <kbd>A</kbd><kbd>D</kbd> turn <kbd>Q</kbd><kbd>E</kbd> step</span>
+      <span><kbd>Space</kbd> jump</span>
+      <span>drag to look</span>
+    </div>
+    <div class="hud buttons">
+      <button id="ring-btn" class="pill" aria-label="Ring"><span class="icon">🔔</span><span class="label">Ring</span><kbd>R</kbd></button>
+      <button id="mute-btn" class="pill" aria-label="Mute"><span class="icon">🔊</span><kbd>M</kbd></button>
+      <button id="restart-btn" class="pill" aria-label="Play again" hidden><span class="icon">🔁</span></button>
+      <button id="jump-btn" class="pill touch-only" aria-label="Jump"><span class="icon">⤴️</span></button>
+    </div>
+    <div id="stick" class="hud touch-only"><span id="stick-knob"></span></div>
+
+    <section id="start" class="overlay">
+      <div class="card">
+        <h1>Bellamy's Big Adventure</h1>
+        <div class="story">
+          <img class="portrait" data-portrait="friend" alt="a sleepy bell">
+          <span class="story-arrow" aria-hidden="true">➜</span>
+          <img class="portrait" data-portrait="tower" alt="the Jingle Tower">
+        </div>
+        <p class="say">Wake the bells and bring them home!</p>
+        <div class="how">
+          <figure><span class="key">🔔</span><figcaption>Ring</figcaption></figure>
+          <figure><span class="key">👆</span><figcaption>Go</figcaption></figure>
+          <figure><span class="key"><svg class="arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L34 31 L20 24 L6 31 Z" /></svg></span><figcaption>Follow</figcaption></figure>
+        </div>
+        <button id="start-btn" class="pill big">▶ Play</button>
+      </div>
+    </section>
+
+    <section id="win" class="overlay" hidden>
+      <div class="card">
+        <h1>🎶 Hooray!</h1>
+        <img class="portrait big" data-portrait="pegasus" alt="The one and only Pegasus" />
+        <button id="keep-btn" class="pill big nudge">🎶 Play the bells</button>
+        <button id="again-btn" class="pill big">🔁 Play again</button>
+      </div>
+    </section>
+
+    <section id="turn-phone" class="overlay" aria-label="Turn your phone sideways"><span>📱</span></section>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,221 @@
+import * as THREE from 'three';
+import { RIM, softDot } from './materials.js';
+
+// Sky, light, fog, glow and drifting particles, blended from day (0) to night (1). Motes are the
+// sparkles or starlight that drift about, rising at `rise`.
+const PALETTES = Object.fromEntries(Object.entries({
+  day: {
+    top: 0x6ec1ff, horizon: 0xffd6ec, bottom: 0xfff4fb, fog: 0xffe6f4, rim: 0xffffff,
+    hemiSky: 0xffffff, hemiGround: 0xb5e3ff, hemi: 1.3, sun: 0xfff2d6, sunPower: 2.0, rimPower: 0.25, bloom: 0.35,
+    mote: [1.3, 1.3, 1.3], rise: 0.25,
+  },
+  night: {
+    top: 0x0e1450, horizon: 0x5a48b0, bottom: 0x1a1f5a, fog: 0x2e2c78, rim: 0x9fb8ff,
+    hemiSky: 0xb8c4ff, hemiGround: 0x4a4a9a, hemi: 1.6, sun: 0xd8e0ff, sunPower: 1.4, rimPower: 0.45, bloom: 0.55,
+    mote: [1.3, 1.5, 2.2], rise: 0.2,
+  },
+}).map(([name, p]) => [name, Object.fromEntries(Object.entries(p).map(([k, v]) => [
+  k, Array.isArray(v) ? new THREE.Color(...v) : v > 50 ? new THREE.Color(v) : v,
+]))]));
+
+// The sky's gradient follows the bell's own "up", since up changes as it walks around the planet.
+function skyDome() {
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      up: { value: new THREE.Vector3(0, 1, 0) },
+      top: { value: new THREE.Color() },
+      horizon: { value: new THREE.Color() },
+      bottom: { value: new THREE.Color() },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 up;
+      uniform vec3 top;
+      uniform vec3 horizon;
+      uniform vec3 bottom;
+      varying vec3 vDir;
+      void main() {
+        float h = dot(normalize(vDir), up);
+        vec3 color = h > 0.0 ? mix(horizon, top, pow(h, 0.55)) : mix(horizon, bottom, pow(-h, 0.4));
+        gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+      }`,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), material);
+  dome.renderOrder = -1;
+  dome.frustumCulled = false;
+  return dome;
+}
+
+function smileySun() {
+  const sun = new THREE.Group();
+  const face = new THREE.MeshBasicMaterial({ color: 0x4a2a10, fog: false });
+  const bright = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), fog: false });
+  sun.add(new THREE.Mesh(new THREE.SphereGeometry(16, 24, 16), bright(0xffe98a, 1.4)));
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(1.8, 12, 8), face);
+    eye.scale.set(1, 1.5, 0.5);
+    eye.position.set(side * 5, 4, 15);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(2, 12, 8), bright(0xff9fb8, 1));
+    cheek.scale.set(1.3, 0.8, 0.3);
+    cheek.position.set(side * 9, -1, 13.5);
+    sun.add(eye, cheek);
+  }
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(6, 0.9, 8, 24, Math.PI), face);
+  smile.rotation.z = Math.PI;
+  smile.position.set(0, -1, 15);
+  sun.add(smile);
+  const rays = new THREE.Group();
+  const rayMaterial = bright(0xffd34d, 1.2);
+  for (let i = 0; i < 12; i++) {
+    const ray = new THREE.Mesh(new THREE.ConeGeometry(2.4, 7, 6), rayMaterial);
+    const a = (i / 12) * Math.PI * 2;
+    ray.position.set(Math.cos(a) * 21, Math.sin(a) * 21, 0);
+    ray.rotation.z = a - Math.PI / 2;
+    rays.add(ray);
+  }
+  sun.add(rays);
+  sun.userData.rays = rays;
+  return sun;
+}
+
+// Pastel planets hanging in Jinglewood's sky. They stay put while the bell walks, so they
+// wheel overhead as it goes around the world.
+function skyPlanets() {
+  const group = new THREE.Group();
+  const specs = [
+    [[-0.6, 0.7, -0.4], 22, 0xffb3d9, 0xfff1a8],
+    [[0.7, -0.2, 0.7], 30, 0x9fe3ff, 0xc9b3ff],
+    [[-0.3, -0.8, 0.5], 18, 0xa8f0c6, 0xffffff],
+    [[0.4, 0.3, 0.85], 14, 0xffcf9e, 0xffb3d9],
+  ];
+  for (const [dir, size, body, ring] of specs) {
+    const planet = new THREE.Group();
+    planet.add(new THREE.Mesh(new THREE.SphereGeometry(size, 32, 20), new THREE.MeshBasicMaterial({ color: body, fog: false })));
+    const band = new THREE.Mesh(new THREE.TorusGeometry(size * 1.6, size * 0.12, 6, 48), new THREE.MeshBasicMaterial({ color: ring, fog: false }));
+    band.rotation.x = 1.2;
+    planet.add(band);
+    planet.position.set(...dir).normalize().multiplyScalar(620);
+    group.add(planet);
+  }
+  return group;
+}
+
+// Motes kept in a box around the bell.
+function drifters(count, color, amount) {
+  const box = new THREE.Vector3(80, 34, 80);
+  const offsets = new Float32Array(count * 3);
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const pastel = [0xffffff, 0xffc4e1, 0xfff1a8, 0xc9b3ff, 0x9fe3ff].map((c) => new THREE.Color(c));
+  for (let i = 0; i < count; i++) {
+    offsets.set([Math.random() * box.x, Math.random() * box.y, Math.random() * box.z], i * 3);
+    const c = pastel[i % pastel.length];
+    colors.set([c.r, c.g, c.b], i * 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const material = new THREE.PointsMaterial({
+    size: 0.45, map: softDot(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  const wrap = (v, size) => ((v % size) + size) % size;
+  points.userData.update = ({ focus, up, forward, right, mix, t, dt }) => {
+    const rise = amount('rise', mix);
+    for (let i = 0; i < count; i++) {
+      const k = i * 3;
+      offsets[k] += Math.sin(t * 0.7 + i) * dt * 0.6;
+      offsets[k + 1] += rise * dt * (0.5 + (i % 7) / 7);
+      const x = wrap(offsets[k], box.x) - box.x / 2;
+      const y = wrap(offsets[k + 1], box.y) - 6;
+      const z = wrap(offsets[k + 2], box.z) - box.z / 2;
+      positions[k] = focus.x + right.x * x + up.x * y + forward.x * z;
+      positions[k + 1] = focus.y + right.y * x + up.y * y + forward.y * z;
+      positions[k + 2] = focus.z + right.z * x + up.z * y + forward.z * z;
+    }
+    geometry.attributes.position.needsUpdate = true;
+    color('mote', mix, material.color);
+  };
+  return points;
+}
+
+export function createAtmosphere(scene, bloom) {
+  const [outer, inner] = [PALETTES.day, PALETTES.night];
+  const color = (key, mix, out) => out.copy(outer[key]).lerp(inner[key], mix);
+  const amount = (key, mix) => THREE.MathUtils.lerp(outer[key], inner[key], mix);
+  const dome = skyDome();
+  const sun = smileySun();
+  const planets = skyPlanets();
+  const particles = drifters(800, color, amount);
+  scene.add(dome, sun, planets, particles);
+
+  const hemi = new THREE.HemisphereLight();
+  const light = new THREE.DirectionalLight();
+  light.castShadow = true;
+  light.shadow.mapSize.set(2048, 2048);
+  const cam = light.shadow.camera;
+  cam.left = cam.bottom = -34;
+  cam.right = cam.top = 34;
+  cam.near = 1;
+  cam.far = 160;
+  light.shadow.bias = -0.001;
+  light.shadow.normalBias = 0.08;
+  scene.add(hemi, light, light.target);
+  scene.fog = new THREE.Fog(0xffffff, 45, 170);
+
+  const tmp = new THREE.Color();
+  const sunDir = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  return {
+    // `up` is the bell's up; `north` is a direction along the ground that travels with it,
+    // so the sun keeps the same place in the bell's sky wherever it wanders.
+    update({ camera, focus, up, north, mix, t, dt }) {
+      dome.position.copy(camera.position);
+      const u = dome.material.uniforms;
+      u.up.value.copy(up);
+      color('top', mix, u.top.value);
+      color('horizon', mix, u.horizon.value);
+      color('bottom', mix, u.bottom.value);
+      color('fog', mix, scene.fog.color);
+      scene.fog.near = THREE.MathUtils.lerp(45, 35, mix);
+      scene.fog.far = THREE.MathUtils.lerp(170, 120, mix);
+      color('rim', mix, RIM.color.value);
+      RIM.strength.value = amount('rimPower', mix);
+      bloom.strength = amount('bloom', mix);
+
+      hemi.color.copy(color('hemiSky', mix, tmp));
+      hemi.groundColor.copy(color('hemiGround', mix, tmp));
+      hemi.intensity = amount('hemi', mix);
+      hemi.position.copy(up);
+
+      // The sun hangs off to one side.
+      right.crossVectors(north, up);
+      sunDir.copy(up).multiplyScalar(0.78).addScaledVector(north, 0.5).addScaledVector(right, 0.38).normalize();
+      sunDir.lerp(up, mix).normalize();
+      light.color.copy(color('sun', mix, tmp));
+      light.intensity = amount('sunPower', mix);
+      light.target.position.copy(focus);
+      light.position.copy(focus).addScaledVector(sunDir, 70);
+      light.shadow.camera.up.copy(north);
+
+      sun.visible = mix < 0.98;
+      sun.scale.setScalar(Math.max(0.001, 1 - mix));
+      sun.position.copy(camera.position).addScaledVector(sunDir, 400);
+      sun.lookAt(camera.position);
+      sun.userData.rays.rotation.z = t * 0.2;
+      planets.visible = mix < 0.5;
+      planets.position.copy(camera.position);
+      particles.userData.update({ focus, up, forward: north, right, mix, t, dt });
+    },
+  };
+}

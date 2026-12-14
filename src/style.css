@@ -1,0 +1,488 @@
+:root {
+  --ink: #3a2147;
+  --paper: #fffaf3;
+  --accent: #ff8fb8;
+  --accent-2: #9f7aff;
+  --glow: #fff3a0;
+  font-family: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Quicksand, Nunito, system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#game {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+  cursor: grab;
+}
+
+#game:active {
+  cursor: grabbing;
+}
+
+.hud {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.pill {
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  border: 3px solid var(--accent);
+  border-radius: 999px;
+  padding: 0.45em 1em;
+  font-weight: 700;
+  color: var(--ink);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--accent-2) 70%, transparent);
+  transition: background 0.6s, border-color 0.6s, color 0.6s;
+}
+
+#choir {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+#choir i {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--note);
+  border-radius: 50%;
+}
+
+#choir i.following {
+  background: color-mix(in srgb, var(--note) 45%, transparent);
+}
+
+#choir i.home {
+  background: var(--note);
+  animation: pop 0.4s ease-out;
+}
+
+@keyframes pop {
+  50% {
+    transform: scale(1.5);
+  }
+}
+
+.top-right {
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 10px;
+}
+
+#toast {
+  top: 72px;
+  left: 50%;
+  transform: translate(-50%, -10px);
+  max-width: min(90vw, 560px);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+  border-radius: 22px;
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+#compass {
+  top: 140px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+#compass.show {
+  opacity: 1;
+}
+
+#compass svg {
+  width: 64px;
+  height: 64px;
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 0 var(--accent-2));
+}
+
+#compass-picture {
+  width: 52px;
+  height: 52px;
+  padding: 2px;
+  object-fit: contain;
+  background: radial-gradient(circle, #fff3fa 0%, #ffd6ec 60%, #cfe6ff 100%);
+}
+
+.controls {
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  gap: 14px;
+  font-size: 0.85rem;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.35em;
+  margin: 0 1px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.8em;
+  text-align: center;
+}
+
+.buttons {
+  bottom: 16px;
+  right: 16px;
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+button.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+button.pill:hover {
+  transform: translateY(-2px);
+}
+
+button.pill:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+#flash {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle, #fff 0%, var(--glow) 100%);
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  padding: 12px;
+  overflow-y: auto;
+  background: radial-gradient(circle at 50% 30%, #ffd6ecdd, #7cc8ffdd);
+}
+
+/* Centred, but still scrollable from the top when it doesn't fit. */
+.overlay > * {
+  margin: auto;
+}
+
+/* Hidden stays hidden, whatever display a rule gives it. */
+[hidden] {
+  display: none !important;
+}
+
+.card {
+  width: min(92vw, 520px);
+  padding: 28px 32px;
+  border-radius: 32px;
+  background: #fffaf3;
+  color: #3a2147;
+  border: 4px solid #ff8fb8;
+  box-shadow: 0 10px 0 #9f7aff;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.card h1 {
+  margin: 0;
+  font-size: 3rem;
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, #ff5d73, #ff9f45, #ffe156, #7be07b, #5ec8ff, #7a7cff, #c77dff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.big {
+  font-size: 1.3rem;
+  margin-top: 8px;
+}
+
+/* ---------- pictures ---------- */
+
+/* Each picture sits on a soft round backdrop so a white Pegasus still stands out. */
+.portrait {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3fa 0%, #ffd6ec 55%, #cfe6ff 100%);
+}
+
+.portrait.big {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin: 0 auto;
+}
+
+.story {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.story-arrow {
+  font-size: 2.4rem;
+  color: #ff8fb8;
+}
+
+.say {
+  margin: 4px 0 12px;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+/* How to play, as the buttons themselves. */
+.how {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+
+.how figure {
+  margin: 0;
+  font-weight: 800;
+}
+
+.how .key {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 4px;
+  border: 3px solid #ff8fb8;
+  border-radius: 50%;
+  font-size: 2rem;
+  box-shadow: 0 4px 0 #9f7aff;
+}
+
+.how .arrow {
+  width: 40px;
+  height: 40px;
+  fill: #ff8fb8;
+}
+
+/* The button to press next bounces and glows. */
+button.nudge {
+  animation: nudge 0.9s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  50% {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 6px var(--glow), 0 4px 0 var(--accent-2);
+  }
+}
+
+@media (max-width: 1180px) {
+  .controls {
+    display: none;
+  }
+}
+
+/* ---------- touch screens ---------- */
+
+body:not(.touch) .touch-only {
+  display: none;
+}
+
+body.touch .controls,
+body.touch kbd,
+body.touch .buttons .label {
+  display: none;
+}
+
+#stick {
+  left: calc(28px + env(safe-area-inset-left));
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  width: 140px;
+  height: 140px;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper) 40%, transparent);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#stick-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 4px 0 var(--accent-2);
+}
+
+/* Big round buttons under the right thumb, with jump the biggest. */
+body.touch .buttons {
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-areas: 'restart mute' 'ring jump';
+  gap: 12px;
+  place-items: center;
+  touch-action: none;
+}
+
+body.touch .buttons .pill {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  font-size: 1.8rem;
+}
+
+body.touch #mute-btn,
+body.touch #restart-btn {
+  width: 48px;
+  height: 48px;
+  font-size: 1.3rem;
+}
+
+body.touch #jump-btn {
+  width: 84px;
+  height: 84px;
+  font-size: 2.4rem;
+}
+
+#mute-btn { grid-area: mute; }
+#restart-btn { grid-area: restart; }
+#ring-btn { grid-area: ring; }
+#jump-btn { grid-area: jump; }
+
+/* Phones play sideways: held upright, a picture asks to turn it. */
+#turn-phone {
+  display: none;
+  z-index: 6;
+  font-size: 6rem;
+  background: radial-gradient(circle at 50% 30%, #ffd6ec, #7cc8ff);
+}
+
+#turn-phone span {
+  animation: turn-phone 2s ease-in-out infinite;
+}
+
+@keyframes turn-phone {
+  0%, 30% {
+    transform: rotate(0);
+  }
+  60%, 100% {
+    transform: rotate(-90deg);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+  body.touch #turn-phone {
+    display: flex;
+  }
+}
+
+/* Short screens, like a phone held sideways. */
+@media (max-height: 520px) {
+  .top-right {
+    top: 8px;
+    gap: 6px;
+    font-size: 0.8rem;
+  }
+
+  .top-right {
+    right: calc(8px + env(safe-area-inset-right));
+  }
+
+  .pill {
+    border-width: 2px;
+    padding: 0.3em 0.8em;
+  }
+
+  #toast {
+    top: 8px;
+    max-width: max(240px, calc(100vw - 440px));
+    font-size: 0.85rem;
+  }
+
+  #compass {
+    top: 70px;
+  }
+
+  #compass svg {
+    width: 44px;
+    height: 44px;
+  }
+
+  #compass-picture {
+    width: 40px;
+    height: 40px;
+  }
+
+  .portrait {
+    width: 84px;
+    height: 84px;
+  }
+
+  .portrait.big {
+    width: 120px;
+    height: 120px;
+  }
+
+  .card {
+    width: min(92vw, 680px);
+    padding: 14px 22px;
+    font-size: 0.85rem;
+    line-height: 1.35;
+  }
+
+  .card h1 {
+    font-size: 2rem;
+  }
+}

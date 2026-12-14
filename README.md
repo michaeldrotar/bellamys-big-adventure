@@ -1,0 +1,63 @@
+<img src="assets/icon.svg" width="64" height="64" alt="">
+
+# Bellamy's Big Adventure
+
+A 3D browser game for kids who can't read yet. Bellamy is a little golden bell on a little round
+planet called Jinglewood, full of rainbows, bell houses and critters. Run in any direction and
+you'll loop right around.
+
+## How to play
+
+| Key | Action |
+| --- | --- |
+| <kbd>W</kbd> <kbd>S</kbd> / up and down arrows | Hop forward and back |
+| <kbd>A</kbd> <kbd>D</kbd> / left and right arrows | Turn |
+| <kbd>Q</kbd> <kbd>E</kbd> | Step sideways |
+| <kbd>Space</kbd> | Jump |
+| <kbd>R</kbd> | Ring and listen |
+| <kbd>M</kbd> | Mute |
+| Drag / scroll | Look around / zoom |
+| Tap or click the ground | Go there |
+| Tap or click a bell friend at home, or <kbd>1</kbd>–<kbd>7</kbd> | Ring its note |
+
+On a phone or tablet, move with the thumbstick, drag anywhere else to look around, and tap the
+round buttons to jump and ring. Phones play sideways.
+
+The camera always follows behind Bellamy, swinging back round after you look about.
+
+Walk into a bell house's door to go inside. Every home has a bouncy bed. Walk back out the door
+to leave.
+
+Pictures do the talking, and the button to press next bounces. There's no clock and nothing to
+lose.
+
+It's morning, but Bellamy's seven bell friends have overslept. Each is its own colour and rings
+its own note, and they're snoozing all around the Jingle Tower. You can hear them snore, louder
+as you get close and from their side. Ring as often as you like. Next to a sleeping friend, a
+ring wakes it up, and it hops along behind Bellamy in a line. Anywhere else, ringing shows how
+warm you are, from 🔥 to ❄️, and an arrow points to the nearest friend still asleep, or, with
+none left, home to the tower.
+
+Lead your friends to the Jingle Tower and they go home, each ringing its note. A dot for each
+friend, in its colour, fills in as it comes home. At home the friends sing *Frère Jacques*
+together, each ringing only its own notes, so the tune fills in as more of them come home: just a
+few dings at first, the whole song with all seven. It's loudest by the tower. Tap a friend at
+home to ring its note along with them.
+
+Once all seven are home, the Pegasus flies down to see them and the friends sing the song as a
+round, each voice coming in after the last. Then play the bells yourself: once you stop, the
+choir sings your tune back to you. 🔁 starts over.
+
+Golden floating bells drift low over Jinglewood: jump up and catch one, and a rainbow shines up
+from the nearest friend still asleep.
+
+## Run it
+
+```sh
+npm install
+npm run dev    # play at http://localhost:5173
+npm test       # run the tests
+npm run build  # build dist/bellamys-big-adventure.html
+```
+
+The built file holds the whole game. Open it in a browser to play, no server needed.

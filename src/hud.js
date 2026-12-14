@@ -1,0 +1,83 @@
+const $ = (id) => document.getElementById(id);
+
+// Set a button's picture.
+function setButton(id, icon) {
+  $(id).querySelector('.icon').textContent = icon;
+}
+
+export function createHud() {
+  const toastEl = $('toast');
+  const flashEl = $('flash');
+  const compass = $('compass');
+  const needle = compass.querySelector('svg');
+  const compassPicture = $('compass-picture');
+  let portraits = {};
+  let toastTimer = 0;
+
+  return {
+    // A dot for each bell friend in its own colour: empty while it sleeps, faint while it follows
+    // the bell, and full once it's home.
+    setChoir(friends) {
+      const choir = $('choir');
+      if (choir.children.length !== friends.length) {
+        choir.replaceChildren(...friends.map((friend) => Object.assign(document.createElement('i'), { style: `--note: #${friend.color.toString(16).padStart(6, '0')}` })));
+      }
+      friends.forEach((friend, i) => {
+        if (choir.children[i].className !== friend.state) choir.children[i].className = friend.state;
+      });
+    },
+    // Fill in every picture of a character on the page.
+    showPortraits(pictures) {
+      portraits = pictures;
+      for (const img of document.querySelectorAll('img[data-portrait]')) {
+        if (portraits[img.dataset.portrait]) img.src = portraits[img.dataset.portrait];
+      }
+    },
+    // Point the on-screen arrow at the `kind` of thing being tracked, with its picture beneath;
+    // 0 is straight ahead, positive turns clockwise.
+    pointCompass(angle, kind) {
+      compass.classList.toggle('show', angle !== null);
+      if (angle === null) return;
+      needle.style.transform = `rotate(${angle}rad)`;
+      if (compassPicture.alt === kind) return;
+      compassPicture.alt = kind;
+      if (portraits[kind]) compassPicture.src = portraits[kind];
+    },
+    // Make the button to press next bounce, or none.
+    nudge(id) {
+      for (const button of document.querySelectorAll('.buttons .nudge')) button.classList.remove('nudge');
+      if (id) $(id).classList.add('nudge');
+    },
+    toast(text, seconds = 3) {
+      toastEl.textContent = text;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), seconds * 1000);
+    },
+    flash(amount) {
+      flashEl.style.opacity = amount.toFixed(3);
+    },
+    setMuted(muted) {
+      setButton('mute-btn', muted ? '🔇' : '🔊');
+    },
+    onButton(id, handler) {
+      $(id).addEventListener('click', (event) => {
+        event.currentTarget.blur();
+        handler();
+      });
+    },
+    // A button to start over, for little ringers playing on after everyone's home.
+    showRestart(show) {
+      $('restart-btn').hidden = !show;
+    },
+    hideStart() {
+      $('start').hidden = true;
+    },
+    showWin() {
+      $('win').hidden = false;
+    },
+    hideWin() {
+      $('win').hidden = true;
+    },
+  };
+}
