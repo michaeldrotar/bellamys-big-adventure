@@ -56,7 +56,9 @@ hanging under it, a sunflower taller than a house in summer, a great broad oak i
 winter a tall snowy pine with a star on top and fairy lights that twinkle. Each season has a
 cluster of something too: a winding walk under arches of flowers in spring, a circle of smiling
 standing stones round a flat one to hop up on in summer, a fairy ring of giant toadstools with
-sparkles floating inside it in autumn, and a grove of giant candy canes in winter.
+sparkles floating inside it in autumn, and a grove of giant candy canes in winter. Winter has a
+little village as well: a ring of bell houses all looking in at a golden fountain on a round
+square.
 
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever

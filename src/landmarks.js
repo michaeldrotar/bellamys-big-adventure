@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { layout } from './clearing.js';
+import { glow } from './materials.js';
 import { BLOSSOM, FALL, GOLD, Kit, PROPS, WHITE, bellGeometry, cylinder, model, smiley, sphere, surfaceZ, torus } from './props.js';
 import { flatten } from './sphere.js';
 import { groundAt } from './terrain.js';
 import { standCopies, standOne } from './world.js';
 
 // Things to find your way by, each in a clearing of its own, the same in every game: a giant tree in
-// every season, big enough to be seen from far off, and a cluster of something in every season.
+// every season, big enough to be seen from far off, a cluster of something in every season, and a
+// little village of bell houses round a fountain.
 
 const BARK = 0xc98f6b;
 const LEAF = 0x5fbf6a;
@@ -232,6 +234,40 @@ function flowerArches(world, ground) {
   standAt(world, ground, ARCH, [-6, -3, 0, 3, 6].map((z) => ({ x: wind(z), z, yaw: Math.atan(0.56 * Math.cos(z * 0.35)), size: 1.25 })));
 }
 
+// A fountain: a gold bell, mouth up, spilling water all round into a basin.
+const FOUNTAIN = { reach: 2.5, bowl: 3.9, lip: 0.95, spill: 1.9, rim: 0.8, streams: 8, drops: 4, fall: 0.9 };
+function fountain(world, ground) {
+  const { bowl, lip, rim } = FOUNTAIN;
+  const kit = new Kit();
+  kit.add('base', cylinder(FOUNTAIN.reach - 0.2, FOUNTAIN.reach, rim, 36), 0xe9dcff, { at: [0, rim / 2, 0] });
+  kit.add('base', torus(FOUNTAIN.reach - 0.2, 0.18, Math.PI * 2, 40), WHITE, { at: [0, rim, 0], rot: [Math.PI / 2, 0, 0] });
+  kit.add('glow', cylinder(FOUNTAIN.reach - 0.35, FOUNTAIN.reach - 0.35, 0.1, 36), 0x9fe8ff, { at: [0, rim - 0.05, 0] });
+  kit.add('base', cylinder(0.3, 0.45, bowl - 0.9 - rim, 14), 0xe9dcff, { at: [0, (bowl - 0.9 + rim) / 2, 0] });
+  kit.add('base', bellGeometry(lip, 0.9, 24), GOLD, { at: [0, bowl, 0], rot: [Math.PI, 0, 0] });
+  kit.add('glow', cylinder(lip - 0.08, lip - 0.08, 0.08, 24), 0x9fe8ff, { at: [0, bowl - 0.1, 0] });
+  const middle = new THREE.Group().add(model(kit.build(), { see: true }));
+  world.root.add(ground.put(middle, 0, 0, -0.1));
+  world.colliders.push({ dir: ground.dirAt(0, 0), r: FOUNTAIN.reach });
+  const drop = new THREE.SphereGeometry(0.12, 8, 6);
+  const drops = Array.from({ length: FOUNTAIN.streams * FOUNTAIN.drops }, () => middle.add(new THREE.Mesh(drop, glow(0xbff4ff, { intensity: 1.2 }))).children.at(-1));
+  return (t) => drops.forEach((d, i) => {
+    const a = (Math.floor(i / FOUNTAIN.drops) / FOUNTAIN.streams) * Math.PI * 2;
+    const k = (t / FOUNTAIN.fall + (i % FOUNTAIN.drops) / FOUNTAIN.drops) % 1;
+    const out = lip + (FOUNTAIN.spill - lip) * k;
+    d.position.set(Math.cos(a) * out, bowl + 1.2 * k - (bowl - rim + 1.2) * k * k, Math.sin(a) * out);
+  });
+}
+
+// A ring of bell houses all looking in at a fountain on a round square, with lamps between them.
+function village(world, ground) {
+  world.root.add(ground.decal(new THREE.CircleGeometry(6.5, 48).rotateX(-Math.PI / 2), 0xe9dcff));
+  const houses = facingIn(6, 10);
+  standAt(world, ground, prop('house'), houses.filter((_, i) => i % 3));
+  standAt(world, ground, prop('topsy house'), houses.filter((_, i) => !(i % 3)));
+  standAt(world, ground, prop('lamp'), facingIn(6, 7, Math.PI / 6));
+  return fountain(world, ground);
+}
+
 // A landmark in `season`, a clearing `r` round with nothing growing in it out to `bare`, where
 // `build(world, ground, site)` stands everything there and returns how it moves, if it does.
 const landmark = (season, r, bare, build) => ({
@@ -253,4 +289,5 @@ export const LANDMARKS = [
   landmark('summer', 9, 6, standingStones),
   landmark('winter', 8, 0, caneGrove),
   landmark('spring', 9, 0, flowerArches),
+  landmark('winter', 13.5, 6.7, village),
 ];
