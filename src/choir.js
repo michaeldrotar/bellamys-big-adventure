@@ -8,8 +8,8 @@ import { NORTH, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, trav
 import { groundAt } from './terrain.js';
 
 // Little ringers' bell friends: seven bells, each with its own colour and its own note of the
-// song, from the big low G to the little high A. They dash off to hide all around the Jingle Tower,
-// potter about at their spots by day and fall asleep there at night. Bump into one, or ring
+// song, from the big low G to the little high A. They dash off to hide, each by a different game or
+// landmark round Jinglewood, potter about at their spots by day and fall asleep there at night. Bump into one, or ring
 // anywhere near it, to find it, awake or asleep, and it hops along behind Bellamy. Once they're all found, lead them to the
 // Jingle Tower and they join the choir there.
 export const NOTES = [
@@ -21,8 +21,6 @@ export const NOTES = [
   { name: 'high G', freq: 783.99, color: 0x5ec8ff },
   { name: 'A', freq: 880, color: 0x7a7cff },
 ];
-// They hide between these angles from the tower, off its plaza but never too far.
-const AROUND_TOWER = [0.35, 1.6];
 // How close a ring has to be to find one, and how close the bell has to come to bump into one.
 export const FIND_REACH = 16;
 export const TOUCH_REACH = 2.5;
@@ -63,22 +61,12 @@ export const found = (friend) => friend.state === 'following' || friend.state ==
 // Whether a friend's asleep where it hides, with it `dark` out, from 0 by day to 1 at night.
 export const asleep = (friend, dark) => friend.state === 'hiding' && dark >= BEDTIME;
 
-function hidingSpot(world, rng, avoid) {
-  let spot;
-  for (let attempt = 0; attempt < 200; attempt++) {
-    spot = findHidingSpot(world, rng, avoid);
-    const angle = spot.dir.angleTo(NORTH);
-    if (angle > AROUND_TOWER[0] && angle < AROUND_TOWER[1]) break;
-  }
-  return spot;
-}
-
 // Hide every friend somewhere new, all away from `avoid`. Each one given where it stands, in
 // `from`, dashes there first.
 export function hideFriends(world, rng, avoid = [], from = []) {
   const taken = [...avoid];
   return NOTES.map((note, index) => {
-    const spot = hidingSpot(world, rng, taken);
+    const spot = findHidingSpot(world, rng, taken);
     taken.push(spot.dir);
     const was = from[index];
     return {

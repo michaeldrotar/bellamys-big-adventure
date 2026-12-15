@@ -1,21 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { FIND_REACH, NOTES, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, hideFriends, wander } from '../src/choir.js';
+import { GAMES } from '../src/games.js';
+import { LANDMARKS } from '../src/landmarks.js';
 import { NORTH, arcBetween, stepFrom, tangentAt } from '../src/sphere.js';
 import { SPAWN, buildWorld } from '../src/world.js';
 
-const world = buildWorld({ seed: 7, hideSeed: 1 });
+const world = buildWorld({ seed: 7, hideSeed: 1, sites: [...GAMES, ...LANDMARKS] });
 // A bell `arc` along the ground from `dir`.
 const near = (dir, arc) => ({ dir: stepFrom(dir, tangentAt(dir, 0), arc) });
 
 describe('bell friends', () => {
-  it('hide around the tower', () => {
+  it('hide each by a different game or landmark', () => {
     const friends = hideFriends(world, world.hideRng, [SPAWN.dir]);
     expect(friends.map((f) => f.name)).toEqual(NOTES.map((n) => n.name));
-    for (const friend of friends) {
-      expect(friend.state).toBe('hiding');
-      expect(friend.dir.angleTo(NORTH)).toBeGreaterThan(0.35);
-      expect(friend.dir.angleTo(NORTH)).toBeLessThan(1.6);
-    }
+    const by = friends.map((friend) => world.sites.find((site) => arcBetween(friend.dir, site.dir) < site.r + 6));
+    expect(friends.every((f) => f.state === 'hiding')).toBe(true);
+    expect(by.every(Boolean)).toBe(true);
+    expect(new Set(by).size).toBe(friends.length);
   });
 
   it('dash off from where they stand to hide at their spots', () => {
