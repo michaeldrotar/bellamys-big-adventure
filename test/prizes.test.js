@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../src/noise.js';
-import { catchPrize, spawnPrizes, stepPrizes } from '../src/prizes.js';
+import { GOLD_APART, PRIZES, catchPrize, spawnPrizes, stepPrizes } from '../src/prizes.js';
+import { arcBetween, stepFrom, tangentAt } from '../src/sphere.js';
 import { groundAt } from '../src/terrain.js';
 
 const under = (prize, hop) => ({ dir: prize.dir.clone(), height: groundAt(prize.dir).height + hop });
@@ -33,6 +34,18 @@ describe('floating bells', () => {
     run(5);
     expect(catchPrize(prizes, under(prize, 0))).toBeNull();
     expect(catchPrize(prizes, under(prize, 1))).toBe(prize);
+  });
+
+  it('keep the golden ones spread apart, drifting away from each other if they come together', () => {
+    const rng = createRng(5);
+    const prizes = spawnPrizes([], rng, PRIZES);
+    const nearest = () => Math.min(...prizes.flatMap((a, i) => prizes.slice(i + 1).map((b) => arcBetween(a.dir, b.dir))));
+    expect(nearest()).toBeGreaterThanOrEqual(GOLD_APART);
+
+    const [first, second] = prizes;
+    stepFrom(first.dir, tangentAt(first.dir, 0), 2, second.dir);
+    for (let t = 0; t < 20; t += 0.05) stepPrizes(prizes, [], 0.05, rng, { dir: first.dir.clone().negate() });
+    expect(nearest()).toBeGreaterThan(GOLD_APART - 1);
   });
 
   it('pop when caught, and float back in somewhere else a while later', () => {

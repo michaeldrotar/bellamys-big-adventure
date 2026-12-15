@@ -28,6 +28,8 @@ const DRIFT = { speed: 1.2, turn: 0.6, swing: 0.4 };
 const FLOAT = { low: 3.2, high: 10, rise: 0.3, ease: 1.2, near: 8, slow: 0.35 };
 // They keep this far from houses and trees, so there's room underneath to jump.
 const CLEARANCE = 2.5;
+// Golden ones keep at least this far apart, so they're spread all over.
+export const GOLD_APART = 30;
 // How close the bell has to get to catch one.
 const CATCH_ACROSS = 2.2;
 const CATCH_BELOW = 2.6;
@@ -40,9 +42,13 @@ const rock = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
 
-function respawn(prize, colliders, rng) {
+// Another golden one too near this one, if it's golden.
+const crowding = (prize, prizes) =>
+  prize.gold && prizes.find((other) => other !== prize && other.gold && !other.gone && arcBetween(other.dir, prize.dir) < GOLD_APART);
+
+function respawn(prize, colliders, rng, prizes) {
   do randomDirection(rng, prize.dir);
-  while (isBlocked(colliders, prize.dir, CLEARANCE));
+  while (isBlocked(colliders, prize.dir, CLEARANCE) || crowding(prize, prizes));
   tangentAt(prize.dir, rng() * Math.PI * 2, prize.heading);
   Object.assign(prize, { age: rng() * 100, lift: rng.range(FLOAT.low, FLOAT.high), gone: 0 });
   prize.height = groundAt(prize.dir).height + prize.lift;
@@ -50,12 +56,14 @@ function respawn(prize, colliders, rng) {
 
 // The first `PRIZES` are golden.
 export function spawnPrizes(colliders, rng, count = PRIZES + BALLOONS) {
-  return Array.from({ length: count }, (_, i) => {
+  const prizes = [];
+  for (let i = 0; i < count; i++) {
     const gold = i < PRIZES;
     const prize = { dir: new THREE.Vector3(), heading: new THREE.Vector3(), gold, color: gold ? GOLD : COLORS[i % COLORS.length] };
-    respawn(prize, colliders, rng);
-    return prize;
-  });
+    respawn(prize, colliders, rng, prizes);
+    prizes.push(prize);
+  }
+  return prizes;
 }
 
 // Drift a floating bell on `dist`, swinging round as it goes and turning back from anything in
@@ -72,15 +80,18 @@ function drift(prize, colliders, dist, dt) {
 }
 
 // Move the floating bells on by `dt` seconds, sinking low near the `bell` ({ dir }), and bring
-// caught ones back somewhere new once they've been gone a while.
+// caught ones back somewhere new once they've been gone a while. A golden one drifting too near
+// another turns away from it.
 export function stepPrizes(prizes, colliders, dt, rng, bell) {
   for (const prize of prizes) {
     if (prize.gone > 0) {
       prize.gone -= dt;
-      if (prize.gone <= 0) respawn(prize, colliders, rng);
+      if (prize.gone <= 0) respawn(prize, colliders, rng, prizes);
       continue;
     }
     prize.age += dt;
+    const crowd = crowding(prize, prizes);
+    if (crowd) flatten(prize.heading.subVectors(prize.dir, crowd.dir), prize.dir).normalize();
     const near = arcBetween(prize.dir, bell.dir) < FLOAT.near;
     drift(prize, colliders, DRIFT.speed * (near ? FLOAT.slow : 1) * dt, dt);
     const wave = 0.5 - 0.5 * Math.cos(prize.age * FLOAT.rise);
