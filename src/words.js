@@ -17,7 +17,6 @@ export const SAY = {
   play: { icon: 'notes', text: 'Tap the bells!' },
   again: { icon: 'sleepy', text: 'Everyone fell asleep again!' },
   prize: { icon: 'rainbow', text: 'Follow the rainbow!' },
-  homeSweetHome: { icon: 'home', text: 'Home sweet home!' },
   // How warm a ring says the bell is, for each thing it can listen for.
   warmth: { friend: WARMTH, tower: WARMTH },
 };

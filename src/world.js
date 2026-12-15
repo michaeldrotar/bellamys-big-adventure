@@ -127,17 +127,16 @@ function cull(patches, eye) {
 }
 
 // Stand copies of a prop all over the planet, or all over its seasons, drawn as a few instanced
-// meshes. Props with a door are homes the bell can walk into, and ones with a `top` low enough to
-// jump onto can be stood on as a `platform` that far round, or bounced on if they're `bouncy`.
-// `alive` ones can be booped, by bumping into them, `at` the spot they stand on, or by tapping
-// them, and every `flower` goes in the flower `bed` for the bell to run through.
+// meshes. Ones with a `top` low enough to jump onto can be stood on as a `platform` that far
+// round, or bounced on if they're `bouncy`. `alive` ones can be booped, by bumping into them, `at`
+// the spot they stand on, or by tapping them, and every `flower` goes in the flower `bed` for the
+// bell to run through.
 function placeProps(world, def, rng, room, bed) {
   const seasons = def.season && [def.season].flat();
   const footprint = def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
   const reach = footprint.length ? Math.max(...footprint.map((c) => Math.hypot(c.x, c.z) + c.r)) : 0.3;
   const placed = [];
   const colors = [];
-  const homes = [];
   for (let i = 0; i < def.count; i++) {
     for (let attempt = 0; attempt < 25; attempt++) {
       do randomDirection(rng, dir);
@@ -161,7 +160,6 @@ function placeProps(world, def, rng, room, bed) {
       placed.push(new THREE.Matrix4().compose(pointAt(dir, height, point), quaternion, scaling.setScalar(size)));
       if (def.flower) bed.add({ dir: dir.clone(), at: point.clone(), touched: -Infinity });
       if (def.palette) colors.push(new THREE.Color(rng.pick(def.palette)));
-      if (def.door) homes.push({ dir: dir.clone(), door: forward.clone(), r: def.radius * size, color: colors.at(-1).getHex() });
       right.crossVectors(forward, up);
       const top = def.top && { top: height + def.top * size };
       for (const c of footprint) {
@@ -199,8 +197,6 @@ function placeProps(world, def, rng, room, bed) {
     return mesh;
   }));
 
-  world.homes.push(...homes);
-
   if (def.altitude) {
     // Clouds drift slowly around the planet.
     const speed = rng.range(0.004, 0.008);
@@ -232,7 +228,7 @@ function ponds() {
 export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 ** 32) } = {}) {
   const rng = createRng(seed);
   const root = new THREE.Group();
-  const world = { root, colliders: [], platforms: [], homes: [], animators: [], patches: [], boopables: [] };
+  const world = { root, colliders: [], platforms: [], animators: [], patches: [], boopables: [] };
 
   const ground = new THREE.Mesh(createPlanetGeometry(groundColor), toon(0xffffff, { vertexColors: true, rim: false }));
   ground.receiveShadow = true;

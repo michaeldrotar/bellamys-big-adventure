@@ -11,7 +11,6 @@
   --ink: #3a2147;
   --paper: #fffaf3;
   --accent-2: #9f7aff;
-  --glow: #fff3a0;
   --lift: 0 10px 24px rgb(58 33 71 / 0.22);
   font-family: Fredoka, ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
 }
@@ -356,15 +355,6 @@ kbd {
   --top: #b8f5b0;
   --bottom: #6fdc72;
   --edge: #3fae4f;
-}
-
-#flash {
-  position: fixed;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle, #fff 0%, var(--glow) 100%);
 }
 
 /* ---------- cards ---------- */

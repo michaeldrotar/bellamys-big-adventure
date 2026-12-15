@@ -37,8 +37,8 @@ export function createAudio() {
   let music = true;
   let noise;
   let wind;
-  // How dark and how wintry it is where the bell is, and whether it's indoors.
-  const mood = { dark: 0, cold: 0, inside: false };
+  // How dark and how wintry it is where the bell is.
+  const mood = { dark: 0, cold: 0 };
 
   // Stereo noise that dies away over `seconds` (or doesn't, with no `fade`).
   function impulse(seconds, fade = 3) {
@@ -99,7 +99,7 @@ export function createAudio() {
   // Crickets and, once in a while, an owl, out in the dark.
   let nextOwl = 0;
   function nightTime() {
-    if (mood.dark < 0.5 || mood.inside) return;
+    if (mood.dark < 0.5) return;
     const quiet = (mood.dark - 0.5) * 2;
     if (Math.random() < 0.3) {
       for (let i = 0; i < 3; i++) {
@@ -218,14 +218,14 @@ export function createAudio() {
     setMusic(on) {
       music = on;
     },
-    // Where the bell is: `dark` from 0 by day to 1 at night, `cold` from 0 to 1 deep in winter,
-    // and whether it's `inside` a home, at `t` seconds in. The wind gusts and dies down.
-    ambience({ dark, cold, inside, t }) {
-      Object.assign(mood, { dark, cold, inside });
+    // Where the bell is: `dark` from 0 by day to 1 at night and `cold` from 0 to 1 deep in winter,
+    // at `t` seconds in. The wind gusts and dies down.
+    ambience({ dark, cold, t }) {
+      Object.assign(mood, { dark, cold });
       if (!ctx) return;
       const gust = 0.5 + 0.5 * Math.sin(t * 0.21) * Math.sin(t * 0.083 + 2);
       const now = ctx.currentTime;
-      wind.gain.gain.setTargetAtTime((0.015 + cold * 0.025) * (0.4 + gust) * (inside ? 0.25 : 1), now, 0.4);
+      wind.gain.gain.setTargetAtTime((0.015 + cold * 0.025) * (0.4 + gust), now, 0.4);
       wind.filter.frequency.setTargetAtTime(280 + gust * 520 + cold * 250, now, 0.4);
     },
     get volume() {
@@ -299,12 +299,6 @@ export function createAudio() {
     pickup() {
       if (!ready()) return;
       [1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => bell(f, { when: i * 0.07, gain: 0.14, decay: 1.4 }));
-    },
-    // A doorbell, going in or out of a home.
-    door() {
-      if (!ready()) return;
-      bell(784, { gain: 0.18, decay: 1.2 });
-      bell(622.25, { when: 0.3, gain: 0.18, decay: 1.6 });
     },
     // A bell friend's own note, `when` seconds from now.
     note(freq, when = 0, gain = 0.22) {

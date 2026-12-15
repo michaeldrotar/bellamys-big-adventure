@@ -75,9 +75,6 @@ Jump onto pebbles, snow lumps and pumpkins to stand on top of them, and land on 
 bounce high into the air with a twirl. Walk into a pond to swim across it, a little slower, and
 slide across winter's frozen ponds.
 
-Walk into a bell house's door to go inside. Every home has a bouncy bed. Walk back out the door
-to leave.
-
 Pictures do the talking, and the button to press next bounces. There's no clock and nothing to
 lose.
 

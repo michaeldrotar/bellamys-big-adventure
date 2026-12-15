@@ -294,7 +294,7 @@ const LEAFY = [0x7fe0b0, 0x5fcf8a, 0xa8f0c6, 0x9fe37a];
 const FALL = [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a];
 const FROSTY = [0xf4f8ff, 0xdfeeff, 0xcfe8f0];
 export const PROPS = [
-  { name: 'house', build: () => bellHouse(false), count: 22, radius: 2.9, scale: [0.9, 1.15], palette: PASTELS, gap: 4, door: true, alive: true },
+  { name: 'house', build: () => bellHouse(false), count: 22, radius: 2.9, scale: [0.9, 1.15], palette: PASTELS, gap: 4, alive: true },
   { name: 'topsy house', build: () => bellHouse(true), count: 12, radius: 2.9, scale: [0.9, 1.1], palette: PASTELS, gap: 4, alive: true },
   { name: 'lamp', build: candyLamp, count: 108, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
   { name: 'cloud', build: cloud, count: 45, scale: [0.8, 1.6], altitude: [20, 32] },

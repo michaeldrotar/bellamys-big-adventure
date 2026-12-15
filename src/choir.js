@@ -28,8 +28,6 @@ const SLOT_REACH = 7;
 // How far apart they hop in a line behind the bell.
 const GAP = 2.8;
 const TRAIL_STEP = 0.4;
-// A jump further than this (through a door, say) starts the trail afresh.
-const TRAIL_BREAK = 3;
 // How deep they float when they swim.
 export const FLOAT = 0.55;
 
@@ -123,12 +121,11 @@ export function createFriendModels(world) {
     return bell;
   });
   // Where the bell has been, newest first, for the friends to follow.
-  let trail = [];
+  const trail = [];
 
   function stepTrail(leader) {
     const step = trail[0] ? arcBetween(trail[0], leader.dir) : Infinity;
     if (step < TRAIL_STEP) return;
-    if (step > TRAIL_BREAK) trail = [];
     trail.unshift(leader.dir.clone());
     trail.length = Math.min(trail.length, Math.ceil((NOTES.length + 1) * GAP / TRAIL_STEP) + 2);
   }

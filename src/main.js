@@ -13,7 +13,6 @@ import { FLOAT, WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestS
 import { readIntent } from './controls.js';
 import { darkness, sunAt } from './daylight.js';
 import { hat, passDown } from './hats.js';
-import { DOORSTEP, createInterior, doorAhead, furnitureAt, outsideRoom, stayInRoom } from './homes.js';
 import { createHud } from './hud.js';
 import { ringHint, settle } from './hunt.js';
 import { ALIVE, SEE, WIND, boop, glow } from './materials.js';
@@ -70,8 +69,7 @@ const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerH
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
 composer.setPixelRatio(renderer.getPixelRatio());
 composer.setSize(window.innerWidth, window.innerHeight);
-const renderPass = new RenderPass(scene, camera);
-composer.addPass(renderPass);
+composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.35, 0.5, 1);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -104,7 +102,6 @@ heard(savedVolume === null ? audio.volume : audio.setVolume(Number(savedVolume))
 const bits = createBits(scene);
 const play = createPlay(world, createRng(5));
 const petals = createPetals(world.root);
-const interior = createInterior();
 hud.showPortraits(drawPortraits());
 const drawPrizes = createPrizeModels(world);
 const prizes = spawnPrizes(world.colliders, world.hideRng);
@@ -129,15 +126,11 @@ const view = { forward: player.heading.clone(), ...CAMERA, reach: CAMERA.distanc
 const game = {
   started: false, won: false,
   ringCooldown: 0, nudgeCooldown: 0, tracking: null, compass: 0,
-  // The home the bell is inside, if any, and a fade between outside and in.
-  home: null, fade: 0,
   // Seconds left of a floating bell's rainbow.
   boost: 0,
   // Whether every friend has been brought home.
   done: false,
 };
-// Where the bell stands in a home's room: x and z across the floor.
-const indoors = new THREE.Vector3();
 const waves = [];
 let friends = [];
 // The sleeping friend the rainbow shines up from.
@@ -172,9 +165,6 @@ function listeningFor() {
 
 // Little ringers can't read yet, so a bouncing button shows them what to press next.
 const cue = (id) => hud.nudge(id);
-
-// Which way is up for the bell right now.
-const currentUp = (out) => (game.home ? out.set(0, 1, 0) : out.copy(player.dir));
 
 /* ---------- input ---------- */
 
@@ -211,7 +201,7 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 canvas.addEventListener('pointermove', (event) => {
   if (event.pointerId !== drag?.id) return;
-  view.forward.applyAxisAngle(currentUp(tmp), -(event.clientX - drag.x) * 0.006);
+  view.forward.applyAxisAngle(player.dir, -(event.clientX - drag.x) * 0.006);
   view.pitch = THREE.MathUtils.clamp(view.pitch + (event.clientY - drag.y) * 0.004, 0.05, 1.25);
   drag.moved += Math.hypot(event.clientX - drag.x, event.clientY - drag.y);
   Object.assign(drag, { x: event.clientX, y: event.clientY });
@@ -246,7 +236,6 @@ window.addEventListener('resize', () => {
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
 // Tap the ground to head there on its own, until a key or the thumbstick takes over. Tap
 // something alive, or a critter, to boop it and head over to it.
@@ -256,20 +245,14 @@ function tap({ clientX, clientY }) {
   raycaster.setFromCamera(pointer, camera);
   if (tapFriend()) return;
   const { ray } = raycaster;
-  let point;
-  if (game.home) {
-    point = ray.intersectPlane(floor, new THREE.Vector3());
-  } else {
-    const ground = groundHit(ray.origin, ray.direction);
-    const dir = tapThing(ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity) ?? ground;
-    point = dir && pointAt(dir, groundAt(dir).height);
-  }
-  if (!point) return;
+  const ground = groundHit(ray.origin, ray.direction);
+  const dir = tapThing(ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity) ?? ground;
+  if (!dir) return;
+  const point = pointAt(dir, groundAt(dir).height);
   goal = { point, best: Infinity, stall: 0, side: 1, skip: 1, landing: null };
-  currentUp(up);
-  standUp(up, player.heading, marker.quaternion).multiply(flat);
-  marker.position.copy(point).addScaledVector(up, 0.15);
-  bell.object.parent.add(marker);
+  standUp(player.dir, player.heading, marker.quaternion).multiply(flat);
+  marker.position.copy(point).addScaledVector(player.dir, 0.15);
+  scene.add(marker);
 }
 
 // Boop the nearest thing a tap hits, if it's in front of the ground `far` away. Returns where it is.
@@ -289,7 +272,6 @@ function tapThing(far) {
 
 // A tap on a bell friend at home plays its note. Returns whether there was one.
 function tapFriend() {
-  if (game.home) return false;
   const models = friends.filter((f) => f.state === 'home').map((f) => drawFriends.models[f.index].object);
   let hit = raycaster.intersectObjects(models, true)[0]?.object;
   while (hit && !models.includes(hit)) hit = hit.parent;
@@ -346,27 +328,25 @@ function headForGoal(dt) {
   marker.scale.setScalar(1 + Math.sin(elapsed * 6) * 0.15);
   tmp.normalize();
   way.copy(tmp);
-  if (!game.home) {
-    if (goal.landing) {
-      landOn(goal.landing);
-      return;
+  if (goal.landing) {
+    landOn(goal.landing);
+    return;
+  }
+  // Whatever's close by that the bell isn't already up on top of.
+  const nearby = world.colliders.filter((c) => c.dir.dot(player.dir) > NEARBY && player.height < (c.top ?? Infinity) - 0.3);
+  const ahead = player.grounded && thingAhead(nearby, player.dir, tmp, bell.radius, 2.2);
+  if (ahead && hoppable(ahead.thing, player.height)) {
+    if (ahead.thing.bouncy || ahead.distance < 1.6) {
+      hop(1);
+      goal.landing = ahead.thing.reach ? ahead.thing : null;
     }
-    // Whatever's close by that the bell isn't already up on top of.
-    const nearby = world.colliders.filter((c) => c.dir.dot(player.dir) > NEARBY && player.height < (c.top ?? Infinity) - 0.3);
-    const ahead = player.grounded && thingAhead(nearby, player.dir, tmp, bell.radius, 2.2);
-    if (ahead && hoppable(ahead.thing, player.height)) {
-      if (ahead.thing.bouncy || ahead.distance < 1.6) {
-        hop(1);
-        goal.landing = ahead.thing.reach ? ahead.thing : null;
-      }
-    } else {
-      goal.side = findWay(nearby, player.dir, tmp, bell.radius, player.height, goal.side, way) || goal.side;
-    }
-    goal.skip -= dt;
-    if (goal.skip <= 0 && player.grounded && !player.liquid && distance > 3) {
-      hop(0.45);
-      goal.skip = 1.2 + Math.random() * 1.6;
-    }
+  } else {
+    goal.side = findWay(nearby, player.dir, tmp, bell.radius, player.height, goal.side, way) || goal.side;
+  }
+  goal.skip -= dt;
+  if (goal.skip <= 0 && player.grounded && !player.liquid && distance > 3) {
+    hop(0.45);
+    goal.skip = 1.2 + Math.random() * 1.6;
   }
   turnToward(player.heading, way, up, 1 - Math.exp(-8 * dt));
   wish.copy(way).multiplyScalar(Math.min(1, distance / 1.5));
@@ -427,12 +407,6 @@ function playAgain() {
 }
 
 function ring() {
-  if (game.home) {
-    // Nothing to hear indoors, but a ring is still fun.
-    audio.ring();
-    bell.ring();
-    return;
-  }
   if (!game.started || game.won || game.ringCooldown > 0) return;
   game.ringCooldown = 1.2;
   audio.ring();
@@ -492,7 +466,7 @@ function callFriends() {
 /* ---------- simulation ---------- */
 
 function updatePlayer(dt) {
-  currentUp(up);
+  up.copy(player.dir);
   const { x, y } = touch.push;
   const intent = readIntent({
     forward: Math.max(held('KeyW', 'ArrowUp'), y),
@@ -521,10 +495,6 @@ function updatePlayer(dt) {
   jumpQueued = false;
   player.vy -= GRAVITY * dt;
   player.height += player.vy * dt;
-  if (game.home) {
-    walkIndoors(dt);
-    return;
-  }
 
   // No walls: walking just carries the bell on around the planet.
   travel(player.dir, step.copy(player.vel).multiplyScalar(dt), [player.vel, player.heading, view.forward, player.compass]);
@@ -534,11 +504,6 @@ function updatePlayer(dt) {
   up.copy(player.dir);
   flatten(player.vel, up);
   for (const v of [player.heading, view.forward, player.compass]) flatten(v, up).normalize();
-  const home = wish.lengthSq() > 0 && doorAhead(world.homes, player.dir, player.heading, bell.radius + 0.4);
-  if (home) {
-    enterHome(home);
-    return;
-  }
 
   // Stand on the ground, on top of something, or float in a pond.
   const ground = groundAt(player.dir);
@@ -640,64 +605,9 @@ function standOn(height) {
   return true;
 }
 
-// Inside a home the floor is flat and the walls are round. The bed is bouncy, and walking back
-// out through the door leaves.
-function walkIndoors(dt) {
-  indoors.addScaledVector(player.vel, dt);
-  if (stayInRoom(indoors)) {
-    leaveHome();
-    return;
-  }
-  const under = furnitureAt(indoors);
-  const falling = player.vy;
-  if (!standOn(under?.top ?? 0) || !under?.bouncy || falling > -4) return;
-  Object.assign(player, { vy: JUMP * 1.3, grounded: false });
-  audio.hop();
-}
-
-function enterHome(home) {
-  game.home = home;
-  indoors.copy(DOORSTEP);
-  interior.paint(home.color);
-  interior.scene.add(bell.object);
-  renderPass.scene = interior.scene;
-  player.heading.set(0, 0, -1);
-  view.forward.set(0, 0, -1);
-  player.vel.set(0, 0, 0);
-  Object.assign(player, { height: 0, vy: 0, grounded: true, liquid: null });
-  passThroughDoor();
-  hud.toast(SAY.homeSweetHome, 3);
-  cue(null);
-}
-
-// Step back out in front of the door, facing away from the house.
-function leaveHome() {
-  const home = game.home;
-  game.home = null;
-  scene.add(bell.object);
-  renderPass.scene = scene;
-  stepFrom(home.dir, home.door, home.r + bell.radius + 0.6, player.dir);
-  flatten(player.heading.copy(home.door), player.dir).normalize();
-  view.forward.copy(player.heading);
-  player.vel.set(0, 0, 0);
-  Object.assign(player, { height: groundAt(player.dir).height, vy: 0, grounded: true });
-  passThroughDoor();
-  cue('ring-btn');
-}
-
-function passThroughDoor() {
-  clearGoal();
-  game.compass = 0;
-  game.fade = 1;
-  audio.door();
-  placeBell();
-  view.target.copy(bell.object.position).addScaledVector(currentUp(up), 1.6);
-}
-
 function placeBell() {
-  if (game.home) bell.object.position.set(indoors.x, player.height, indoors.z);
-  else pointAt(player.dir, player.height, bell.object.position);
-  standUp(currentUp(up), player.heading, bell.object.quaternion);
+  pointAt(player.dir, player.height, bell.object.position);
+  standUp(player.dir, player.heading, bell.object.quaternion);
 }
 
 function celebrate() {
@@ -753,13 +663,13 @@ const WINTER = SEASONS.indexOf('winter');
 // Critters calling out to the bell, from wherever they are.
 const CALL_REACH = 25;
 function critterSays(voice, what, dir) {
-  if (!game.started || game.home) return;
+  if (!game.started) return;
   const { volume, pan } = hearing(dir, CALL_REACH);
   audio.call(voice, what, volume, pan);
 }
 
 function snore(dt) {
-  if (!game.started || game.won || game.home) return;
+  if (!game.started || game.won) return;
   for (const friend of friends) {
     if (friend.state !== 'asleep') continue;
     const distance = arcBetween(friend.dir, player.dir);
@@ -790,7 +700,7 @@ function sing(dt) {
   for (const note of notesBetween(from, song.beat, round ? ROUND_VOICES : 0)) {
     const friend = awake.find((f) => f.name === note.name);
     if (!friend) continue;
-    const loud = game.home ? 0.15 : THREE.MathUtils.clamp(1.2 - arcBetween(player.dir, friend.dir) / 60, 0.2, 1);
+    const loud = THREE.MathUtils.clamp(1.2 - arcBetween(player.dir, friend.dir) / 60, 0.2, 1);
     // Each note goes out one frame late, so it keeps its place within the beat.
     audio.note(friend.freq * (note.voice % 2 ? 2 : 1), (note.at - from) * BEAT, (round ? 0.14 : 0.2) * loud);
     drawFriends.models[friend.index].ring();
@@ -814,9 +724,7 @@ function updateWind(t, dt) {
   flatten(WIND.dir.value.lerp(breeze, 1 - Math.exp(-3 * dt)), player.dir).normalize();
   WIND.strength.value += (BREEZE - WIND.strength.value) * (1 - Math.exp(-4 * dt));
   WIND.time.value += dt * (1.2 + WIND.strength.value * 2);
-  if (!game.home) {
-    petals.update({ t, dt, center: bell.object.position, up: player.dir, wind: WIND.dir.value, strength: WIND.strength.value, season: seasonAt(player.dir) });
-  }
+  petals.update({ t, dt, center: bell.object.position, up: player.dir, wind: WIND.dir.value, strength: WIND.strength.value, season: seasonAt(player.dir) });
 }
 
 // Floating bells drift low over Jinglewood. Jump up to one, and a rainbow shines up from the
@@ -827,7 +735,7 @@ function updatePrizes(t, dt) {
   // Once its friend wakes, the rainbow moves on to the next one asleep.
   if (game.boost > 0 && beamFriend?.state !== 'asleep' && !aimBeam()) game.boost = 0;
   beam.update(t, game.won ? 0 : Math.min(1, game.boost));
-  if (game.home || !game.started || game.won) return;
+  if (!game.started || game.won) return;
   if (!catchPrize(prizes, player)) return;
   game.boost = BOOST_TIME;
   audio.pickup();
@@ -840,22 +748,20 @@ function updatePegasus(t) {
   const pegasus = world.pegasus.object;
   const spot = pegasusTarget();
   if (!spot) return;
-  if (!game.home) {
-    right.crossVectors(player.heading, player.dir);
-    if (game.won) {
-      // Victory lap around the bell.
-      const a = t * 1.4;
-      pegasus.position.copy(bell.object.position)
-        .addScaledVector(player.heading, Math.cos(a) * 4)
-        .addScaledVector(right, Math.sin(a) * 4)
-        .addScaledVector(player.dir, 1.5);
-      tmp.copy(player.heading).multiplyScalar(-Math.sin(a)).addScaledVector(right, Math.cos(a));
-      standUp(player.dir, tmp, pegasus.quaternion);
-    } else if (arcBetween(player.dir, spot.dir) < 14) {
-      // Shyly turn to watch the bell once it gets close.
-      standUp(spot.dir, tmp.subVectors(bell.object.position, pegasus.position), facing);
-      pegasus.quaternion.slerp(facing, 0.05);
-    }
+  right.crossVectors(player.heading, player.dir);
+  if (game.won) {
+    // Victory lap around the bell.
+    const a = t * 1.4;
+    pegasus.position.copy(bell.object.position)
+      .addScaledVector(player.heading, Math.cos(a) * 4)
+      .addScaledVector(right, Math.sin(a) * 4)
+      .addScaledVector(player.dir, 1.5);
+    tmp.copy(player.heading).multiplyScalar(-Math.sin(a)).addScaledVector(right, Math.cos(a));
+    standUp(player.dir, tmp, pegasus.quaternion);
+  } else if (arcBetween(player.dir, spot.dir) < 14) {
+    // Shyly turn to watch the bell once it gets close.
+    standUp(spot.dir, tmp.subVectors(bell.object.position, pegasus.position), facing);
+    pegasus.quaternion.slerp(facing, 0.05);
   }
   world.pegasus.animate(t, { excited: game.won });
 }
@@ -906,7 +812,7 @@ function insideHouse(point) {
 }
 
 function updateCamera(dt) {
-  currentUp(up);
+  up.copy(player.dir);
   // The camera swings back round behind the bell whenever it isn't being dragged, and rises while
   // friends follow the bell, so they don't hide it.
   if (game.started && !drag) {
@@ -920,14 +826,12 @@ function updateCamera(dt) {
   // Jump in closer, or out past a house, straight away when the camera would be inside a wall,
   // and ease back once it's clear.
   back.copy(view.forward).multiplyScalar(-Math.cos(view.pitch)).addScaledVector(up, Math.sin(view.pitch));
-  const room = reach(view.target, back, view.distance, game.home ? outsideRoom : insideHouse);
+  const room = reach(view.target, back, view.distance, insideHouse);
   view.reach = room > view.distance ? room : Math.min(room, THREE.MathUtils.lerp(view.reach, room, 1 - Math.exp(-3 * dt)));
   camera.position.copy(view.target).addScaledVector(back, view.reach);
-  if (!game.home) {
-    // Keep the camera above the ground.
-    const floor = groundAt(tmp.copy(camera.position).normalize()).height + 0.8;
-    if (camera.position.length() < PLANET_RADIUS + floor) camera.position.setLength(PLANET_RADIUS + floor);
-  }
+  // Keep the camera above the ground.
+  const floor = groundAt(tmp.copy(camera.position).normalize()).height + 0.8;
+  if (camera.position.length() < PLANET_RADIUS + floor) camera.position.setLength(PLANET_RADIUS + floor);
   camera.up.copy(up);
   camera.lookAt(view.target);
   // Big things between here and the middle of the bell open up so it can be seen.
@@ -955,15 +859,11 @@ function frame(now) {
 
   if (game.started && !game.won) {
     updatePlayer(dt);
-    if (!game.home) welcomeHome();
+    welcomeHome();
   } else if (!game.started) {
     view.forward.applyAxisAngle(player.dir, dt * 0.08);
   }
   placeBell();
-  if (game.fade > 0) {
-    game.fade = Math.max(0, game.fade - dt * 2.5);
-    hud.flash(game.fade * 0.8);
-  }
   bell.animate({
     t: elapsed,
     dt,
@@ -976,11 +876,11 @@ function frame(now) {
 
   const dark = darkness(sun.height);
   world.update(elapsed, dt, player, dark, critterSays);
-  if (game.started && !game.home) play.update(elapsed, dt, playing(), played);
-  audio.ambience({ dark, cold: seasonWeights(player.dir, weights)[WINTER], inside: Boolean(game.home), t: elapsed });
+  if (game.started) play.update(elapsed, dt, playing(), played);
+  audio.ambience({ dark, cold: seasonWeights(player.dir, weights)[WINTER], t: elapsed });
   ALIVE.time.value = elapsed;
   ALIVE.bell.value.copy(bell.object.position);
-  drawFriends.draw(friends, game.started && !game.home ? player : null, elapsed, dt);
+  drawFriends.draw(friends, game.started ? player : null, elapsed, dt);
   hud.setChoir(friends);
   snore(dt);
   sing(dt);
@@ -992,7 +892,7 @@ function frame(now) {
   updateWaves(dt);
   updateCompass(dt);
   updateCamera(dt);
-  atmosphere.update({ camera, focus: bell.object.position, up: currentUp(up), north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
+  atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   world.cull(camera.position);
   composer.render();
   requestAnimationFrame(frame);

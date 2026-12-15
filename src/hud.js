@@ -9,7 +9,6 @@ export function createHud() {
   const toastEl = $('toast');
   const toastIcon = toastEl.querySelector('svg');
   const toastText = toastEl.querySelector('.text');
-  const flashEl = $('flash');
   const compass = $('compass');
   const needle = compass.querySelector('svg');
   const compassPicture = $('compass-picture');
@@ -58,9 +57,6 @@ export function createHud() {
       toastEl.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastEl.classList.remove('show'), seconds * 1000);
-    },
-    flash(amount) {
-      flashEl.style.opacity = amount.toFixed(3);
     },
     // Show how loud it is, from 0 to 1, on the slider and the speaker.
     setVolume(volume) {
