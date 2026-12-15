@@ -10,8 +10,10 @@ const BELL_PROFILE = [
   [0.69, 0.5], [0.67, 0.67], [0.62, 0.81], [0.51, 0.92], [0.3, 0.985], [0, 1],
 ];
 
-export function bellGeometry(radius = 1, height = 1, segments = 28) {
-  return new THREE.LatheGeometry(BELL_PROFILE.map(([r, y]) => new THREE.Vector2(r * radius, y * height)), segments);
+// A bell seen up close takes a `smooth` curve through that many points of its outline.
+export function bellGeometry(radius = 1, height = 1, segments = 28, smooth = 0) {
+  const points = BELL_PROFILE.map(([r, y]) => new THREE.Vector2(r * radius, y * height));
+  return new THREE.LatheGeometry(smooth ? new THREE.SplineCurve(points).getPoints(smooth) : points, segments);
 }
 
 // Radius of the bell's outer wall at a normalised height t (0 = lip, 1 = crown).

@@ -4,6 +4,11 @@ import { bellGeometry, bellRadiusAt } from './props.js';
 
 const BODY_HEIGHT = 1.6;
 const LIP = 0.32;
+// How much bigger the eyes are than a plain sphere 0.15 across.
+const EYE = 1.13;
+
+// A soft line round something `color`: a darker shade of the same colour.
+const lineFor = (color) => new THREE.Color(color).multiplyScalar(0.42).getHex();
 
 // Point on the bell's face at normalised height t, x across from the centre.
 function onFace(t, x, lift = 0) {
@@ -20,18 +25,43 @@ const mesh = (geometry, material, { cast = false, scale, at, rot } = {}) => {
   return m;
 };
 
-// Bellamy: a little golden bell who toddles about on two tiny feet. Its bell friends are made the
-// same way, each its own `color`.
-export function createBell({ color } = {}) {
+// Bellamy: a little golden bell who toddles about on two tiny feet, swinging two little arms, with
+// cream trim round its rim like the bell houses wear. Its bell friends are made the same way, each
+// its own `color`.
+export function createBell({ color = 0xffcf3d } = {}) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
 
-  const gold = rimmed(new THREE.MeshToonMaterial({ color: color ?? 0xffcf3d, emissive: 0x3a2200, gradientMap: toonGradient() }));
-  const shell = mesh(bellGeometry(1, BODY_HEIGHT, 48), gold, { cast: true });
+  const line = lineFor(color);
+  const gold = rimmed(new THREE.MeshToonMaterial({ color, emissive: 0x3a2200, gradientMap: toonGradient() }));
+  // The body is a touch deeper in colour toward the rim.
+  const geometry = bellGeometry(1, BODY_HEIGHT, 64, 40);
+  const { position } = geometry.attributes;
+  const shade = new Float32Array(position.count * 3).map((_, i) => 0.82 + 0.18 * Math.min(1, position.getY(Math.floor(i / 3)) / BODY_HEIGHT));
+  geometry.setAttribute('color', new THREE.BufferAttribute(shade, 3));
+  const shell = mesh(geometry, rimmed(new THREE.MeshToonMaterial({ color, emissive: 0x3a2200, vertexColors: true, gradientMap: toonGradient() })), { cast: true });
   shell.position.y = LIP;
-  addOutline(shell, 1.05);
+  addOutline(shell, 1.02, line);
   body.add(shell);
+
+  const cream = toon(0xfff3d6);
+  const flat = [Math.PI / 2, 0, 0];
+  body.add(
+    mesh(new THREE.TorusGeometry(bellRadiusAt(0.03) + 0.02, 0.08, 10, 48), cream, { cast: true, at: new THREE.Vector3(0, LIP + 0.03 * BODY_HEIGHT, 0), rot: flat }),
+    mesh(new THREE.TorusGeometry(bellRadiusAt(0.2), 0.04, 8, 48), cream, { at: new THREE.Vector3(0, LIP + 0.2 * BODY_HEIGHT, 0), rot: flat }),
+  );
+
+  // Little arms at its sides, held out a bit, that swing as it walks.
+  const arms = [-1, 1].map((side) => {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * (bellRadiusAt(0.34) - 0.06), LIP + 0.34 * BODY_HEIGHT, 0.06);
+    const arm = mesh(new THREE.SphereGeometry(1, 16, 12), gold, { cast: true, scale: [0.13, 0.17, 0.14], at: new THREE.Vector3(side * 0.03, -0.14, 0) });
+    addOutline(arm, 1.1, line);
+    shoulder.add(arm);
+    body.add(shoulder);
+    return shoulder;
+  });
 
   // Anime-style shine across the upper left of the body.
   const shine = glow(0xffffff, { intensity: 1.4, opacity: 0.85 });
@@ -47,7 +77,7 @@ export function createBell({ color } = {}) {
   const feet = [-1, 1].map((side) => {
     const foot = mesh(new THREE.SphereGeometry(1, 14, 10), toon(0xff9f45), { cast: true, scale: [0.22, 0.13, 0.32] });
     foot.position.set(side * 0.38, 0.12, 0.12);
-    addOutline(foot, 1.12);
+    addOutline(foot, 1.08, lineFor(0xff9f45));
     root.add(foot);
     return foot;
   });
@@ -61,20 +91,20 @@ export function createBell({ color } = {}) {
   const happyEyes = [];
   const sleepyEyes = [];
   for (const side of [-1, 1]) {
-    const eye = mesh(new THREE.SphereGeometry(0.15, 18, 14), ink, { at: onFace(0.5, side * 0.25, -0.03), scale: [1, 1.3, 0.6] });
+    const eye = mesh(new THREE.SphereGeometry(0.15, 18, 14), ink, { at: onFace(0.5, side * 0.27, -0.03), scale: [EYE, 1.3 * EYE, 0.6 * EYE] });
     eye.add(
       mesh(new THREE.SphereGeometry(0.05, 10, 8), glow(0xffffff, { intensity: 1.3 }), { at: new THREE.Vector3(0.04, 0.05, 0.12) }),
       mesh(new THREE.SphereGeometry(0.025, 8, 6), glow(0xffffff, { intensity: 1.3 }), { at: new THREE.Vector3(-0.05, -0.05, 0.12) }),
     );
     openEyes.push(eye);
-    const happy = mesh(new THREE.TorusGeometry(0.11, 0.03, 6, 16, Math.PI), ink, { at: onFace(0.5, side * 0.25, 0) });
+    const happy = mesh(new THREE.TorusGeometry(0.11 * EYE, 0.03, 6, 16, Math.PI), ink, { at: onFace(0.5, side * 0.27, 0) });
     happy.visible = false;
     happyEyes.push(happy);
-    const sleepy = mesh(happy.geometry, ink, { at: onFace(0.47, side * 0.25, 0), rot: [0, 0, Math.PI] });
+    const sleepy = mesh(happy.geometry, ink, { at: onFace(0.47, side * 0.27, 0), rot: [0, 0, Math.PI] });
     sleepy.visible = false;
     sleepyEyes.push(sleepy);
     const cheek = mesh(new THREE.SphereGeometry(0.12, 12, 8), glow(0xff8fb8, { opacity: 0.9 }), {
-      at: onFace(0.36, side * 0.44, -0.03), scale: [1.3, 0.75, 0.4],
+      at: onFace(0.35, side * 0.47, -0.03), scale: [1.3, 0.75, 0.4],
     });
     face.add(eye, happy, sleepy, cheek);
   }
@@ -91,6 +121,8 @@ export function createBell({ color } = {}) {
   let blink = 2;
   // How much of a twirl is left to spin, from 1 down to 0.
   let spin = 0;
+  // How far the arms are raised, from 0 down by its sides to 1 up in the air.
+  let raised = 0;
   let hat = null;
 
   return {
@@ -145,6 +177,13 @@ export function createBell({ color } = {}) {
       });
 
       const airborne = surprised || (!grounded && Math.abs(vy) > 4);
+      // Arms go up in the air and when it's happy, and droop when it's asleep.
+      raised += ((airborne || joy > 0 ? 1 : asleep ? -0.4 : 0) - raised) * (1 - Math.exp(-10 * dt));
+      arms.forEach((arm, i) => {
+        const side = i ? 1 : -1;
+        arm.rotation.x = -Math.sin(phase + i * Math.PI) * (swimming ? 1 : moving) * 0.7;
+        arm.rotation.z = side * (0.75 + raised * (1.3 + Math.sin(t * 18) * 0.2 * Math.min(1, joy * 2)));
+      });
       smile.visible = !airborne && !asleep;
       gasp.visible = airborne || asleep;
       gasp.scale.set(0.9, 1.1, 0.5).multiplyScalar(asleep ? 0.75 + Math.sin(t * 1.6) * 0.25 : 1);
@@ -152,7 +191,7 @@ export function createBell({ color } = {}) {
       const closed = blink < 0.12;
       openEyes.forEach((eye, i) => {
         eye.visible = joy <= 0 && !asleep;
-        eye.scale.y = closed ? 0.15 : 1.3;
+        eye.scale.y = (closed ? 0.15 : 1.3) * EYE;
         happyEyes[i].visible = joy > 0 && !asleep;
         sleepyEyes[i].visible = asleep;
       });

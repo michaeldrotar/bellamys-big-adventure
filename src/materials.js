@@ -216,11 +216,11 @@ export function glow(color, { intensity = 1, opacity = 1, vertexColors = false, 
   });
 }
 
-// Inverted-hull ink line that gives characters a hand-drawn edge.
-export function addOutline(mesh, scale = 1.06) {
+// Inverted-hull line, ink unless it's given a `color`, that gives characters a hand-drawn edge.
+export function addOutline(mesh, scale = 1.06, color = 0x2b1a2f) {
   const shell = new THREE.Mesh(
     mesh.geometry,
-    cached('outline', () => new THREE.MeshBasicMaterial({ color: 0x2b1a2f, side: THREE.BackSide })),
+    cached(`outline:${color}`, () => new THREE.MeshBasicMaterial({ color, side: THREE.BackSide })),
   );
   shell.scale.setScalar(scale);
   mesh.add(shell);
