@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// Bursts of little bits that fly out and fall back: confetti, water drops, leaves, dandelion fluff
-// and snow. A style says how many bits there are, their `colors` and `size`, how far above the
+// Bursts of little bits that fly out and fall back: confetti, water drops, leaves, dandelion fluff,
+// bubbles and snow. A style says how many bits there are, their `colors` and `size`, how far above the
 // ground they start (`from`), how hard they fly out every way (`spread`) and up (`rise`), how fast
 // they `fall` back (or float off, if it's below 0), how much the air slows them (`drag`), and how
 // many seconds they last (`life`).
@@ -14,6 +14,7 @@ export const SPLASH = { count: 30, colors: [0xbfeeff, 0xffffff, 0x9fe8ff], size:
 export const PADDLE = { ...SPLASH, count: 10, rise: [2.5, 4] };
 export const LEAVES = { count: 40, colors: [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a], size: 1, from: 0.3, spread: 6, rise: [5, 9], fall: 5, drag: 2.2, life: 3 };
 export const FLUFF = { count: 30, colors: [0xffffff, 0xfffbe8], size: 0.7, from: 1, spread: 2.5, rise: [1.5, 3], fall: -0.6, drag: 1.2, life: 5 };
+export const SUDS = { ...FLUFF, count: 40, colors: [0xffffff, 0xd6f6ff, 0xffe6f7], from: 0.4, spread: 4, rise: [2, 4], life: 2.5 };
 export const SNOW = { count: 50, colors: [0xffffff, 0xeaf4ff], size: 0.6, from: 1, spread: 7, rise: [3, 7], fall: 12, drag: 1, life: 1.6 };
 
 export function createBits(scene, count = 500) {

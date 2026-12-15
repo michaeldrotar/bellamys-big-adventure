@@ -136,11 +136,11 @@ export function createBell({ color = 0xffcf3d } = {}) {
       wobble = 1;
       joy = 0.9;
     },
-    // Turn all over `color`, lines and all.
-    paint(color) {
-      gold.color.set(color);
-      shell.material.color.set(color);
-      for (const outline of outlines) outline.material = lineMaterial(lineFor(color));
+    // Turn all over `to`, lines and all, or back to its own colour.
+    paint(to = color) {
+      gold.color.set(to);
+      shell.material.color.set(to);
+      for (const outline of outlines) outline.material = lineMaterial(lineFor(to));
     },
     // A happy spin all the way round, high in the air.
     twirl() {

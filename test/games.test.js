@@ -100,11 +100,11 @@ describe('little games', () => {
     expect(said.at(-1)).toBe('press');
   });
 
-  it('turns the bell the colour of each waterfall stream it walks through, once each time', () => {
+  it('paints the bell in each waterfall stream it walks through and washes it off in the pool', () => {
     const { site, said, kinds, run, goTo } = setUp(waterfall);
     const ground = layout(site);
-    // Walking out from under the ledge, through the streams at one end and then the other, and
-    // along under the ledge.
+    // Walking out from under the ledge, through the streams at one end and then the other, along
+    // under the ledge, and on through the sparkling pool.
     const walk = (x0, z0, x1, z1) => {
       for (let f = 0; f <= 1; f += 0.02) {
         goTo(ground.dirAt(x0 + (x1 - x0) * f, z0 + (z1 - z0) * f));
@@ -114,7 +114,8 @@ describe('little games', () => {
     walk(-7.2, -1, -7.2, 5);
     walk(7.2, 5, 7.2, -1);
     walk(-6, 0, 6, 0);
-    expect(said).toEqual(['rainbow', 'rainbow']);
-    expect(kinds.map((kind) => kind.color)).toEqual([RAINBOW[0], RAINBOW.at(-1)]);
+    walk(-15, 4.5, -9, 4.5);
+    expect(said).toEqual(['rainbow', 'rainbow', 'wash']);
+    expect(kinds.map((kind) => kind?.color)).toEqual([RAINBOW[0], RAINBOW.at(-1), undefined]);
   });
 });

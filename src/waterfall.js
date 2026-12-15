@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { layout } from './clearing.js';
-import { ALIVE } from './materials.js';
+import { ALIVE, softDot } from './materials.js';
 import { RAINBOW } from './pegasus.js';
 import { Kit, model, smiley } from './props.js';
 import { pointAt } from './sphere.js';
@@ -8,7 +8,8 @@ import { groundAt } from './terrain.js';
 
 // A rainbow waterfall in a spring meadow: seven streams, one in each colour of the rainbow, pour
 // off a rocky ledge held up on two big rocks and splash down into a pool. Walk through a stream
-// and Bellamy turns its colour, with a chime of its own.
+// and Bellamy turns its colour, with a chime of its own. Wade into the sparkling pool beside the
+// falls and the colour washes off again.
 
 // The streams pour off the ledge's front edge side by side, each `STREAM` wide, wider than
 // Bellamy, and `wide` across in all, from under a ledge `high` up, `thick` and `deep`, held up on a
@@ -24,11 +25,14 @@ const CURTAIN = 1.95;
 const UNDER = 0.6;
 // Each colour's chime, from C up to the C above.
 const CHIMES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 1046.5];
+// The sparkling pool, `r` round at `x`, `z`, ringed with `pebbles`, with `sparks` rising off it.
+const BATH = { x: -11.5, z: 4.5, r: 1.4, pebbles: 16, sparks: 60 };
 
 const ROCK = [0xb7a6d6, 0x9d8cc2];
 const MOSS = 0x8fd16a;
 const POOL = 0x9fe0ff;
 const WHITE = 0xffffff;
+const PEARLS = [WHITE, 0xe8e0ff, 0xd6f6ff];
 
 // The streams, as one sheet of falling water, each in its own colour, with bright streaks running
 // down it.
@@ -107,29 +111,83 @@ function ledge() {
   return kit.build();
 }
 
+// A pool lying over the ground, `wide` by `deep` round x, z, in `water`, with a `rim` round it
+// from `edge[0]` to `edge[1]` of the way out.
+function pond(ground, { x = 0, z, wide, deep, water, rim, edge }) {
+  const ring = (inner, outer) => new THREE.RingGeometry(inner, outer, 48, 4).rotateX(-Math.PI / 2).scale(wide, 1, deep).translate(x, 0, z);
+  return [ground.decal(ring(0, 1), water), ground.decal(ring(...edge), rim, 0.06)];
+}
+
+// Pearly pebbles round the sparkling pool.
+function pebbles() {
+  const kit = new Kit();
+  for (let i = 0; i < BATH.pebbles; i++) {
+    const a = (i / BATH.pebbles) * Math.PI * 2;
+    const at = [Math.cos(a) * (BATH.r + 0.12), 0.05, Math.sin(a) * (BATH.r + 0.12)];
+    kit.add('base', new THREE.SphereGeometry(0.22, 10, 6), PEARLS[i % PEARLS.length], { at, rot: [0, -a, 0], scale: [0.8, 0.6, 1.4] });
+  }
+  return kit.build();
+}
+
+// Sparkles glinting on the sparkling pool and rising off it, each from its own spot at its own
+// pace, twinkling as they go and shrinking away as they rise. Bright enough to glow.
+function sparkles(rng) {
+  const positions = [];
+  const sparks = [];
+  for (let i = 0; i < BATH.sparks; i++) {
+    const a = rng() * Math.PI * 2;
+    const r = Math.sqrt(rng()) * (BATH.r - 0.2);
+    positions.push(Math.cos(a) * r, 0.05, Math.sin(a) * r);
+    sparks.push(rng(), 0.3 + rng() * 0.4);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('spark', new THREE.Float32BufferAttribute(sparks, 2));
+  const shine = new THREE.PointsMaterial({ size: 0.6, map: softDot(), color: new THREE.Color(2.4, 2.3, 1.8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  shine.customProgramCacheKey = () => 'sparkles';
+  shine.onBeforeCompile = (shader) => {
+    shader.uniforms.sparkTime = ALIVE.time;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float sparkTime;\nattribute vec2 spark;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sparkRise = fract(sparkTime * spark.y + spark.x);\ntransformed.y += sparkRise * 1.8;')
+      .replace('gl_PointSize = size;', 'gl_PointSize = size * smoothstep(0.0, 0.05, sparkRise) * (1.0 - sparkRise) * (0.5 + 0.5 * sin(sparkTime * 9.0 + spark.x * 50.0));');
+  };
+  const points = new THREE.Points(geometry, shine);
+  points.frustumCulled = false;
+  return points;
+}
+
 export const waterfall = {
   season: 'spring',
-  r: 12,
-  bare: (d) => d < 10.5,
+  r: 15,
+  bare: (d) => d < 14,
 
-  create(world, site) {
+  create(world, site, rng) {
     const ground = layout(site);
     const falls = new THREE.Group().add(model(ledge(), { see: true }), streams());
     world.root.add(ground.put(falls, 0, 0));
-    const pool = (inner, outer) => new THREE.RingGeometry(inner, outer, 48, 4).rotateX(-Math.PI / 2).scale(FALLS.wide / 2 + 1.4, 1, 1.9).translate(0, 0, CURTAIN);
-    world.root.add(ground.decal(pool(0, 1), POOL), ground.decal(pool(0.96, 1.05), 0x7cc4f0, 0.06));
+    world.root.add(...pond(ground, { z: CURTAIN, wide: FALLS.wide / 2 + 1.4, deep: 1.9, water: POOL, rim: 0x7cc4f0, edge: [0.96, 1.05] }));
     for (const side of [-1, 1]) world.colliders.push({ dir: ground.dirAt(side * FALLS.rocks, 0), r: 1.1 });
+    world.root.add(...pond(ground, { x: BATH.x, z: BATH.z, wide: BATH.r, deep: BATH.r, water: 0x6fd3ff, rim: 0xeafcff, edge: [0.9, 1.02] }));
+    world.root.add(ground.put(new THREE.Group().add(model(pebbles()), sparkles(rng)), BATH.x, BATH.z));
 
-    // Which stream the bell's under, if any, so it changes colour once each time it walks into one.
+    // Which stream the bell's under, if any, so it changes colour once each time it walks into one,
+    // and whether it's in the sparkling pool, so it's washed once each time it wades or hops in.
     const flat = new THREE.Vector2();
+    const bathAt = new THREE.Vector2(BATH.x, BATH.z);
     let under = -1;
+    let bathing = false;
     function update(t, dt, bell, on) {
       ground.xz(bell.dir, flat);
+      const floor = groundAt(bell.dir).height;
       const band = Math.floor((flat.x + FALLS.wide / 2) / STREAM);
-      const inside = Math.abs(flat.y - CURTAIN) < UNDER && band >= 0 && band < RAINBOW.length && bell.height < groundAt(bell.dir).height + FALLS.high;
+      const inside = Math.abs(flat.y - CURTAIN) < UNDER && band >= 0 && band < RAINBOW.length && bell.height < floor + FALLS.high;
       const now = inside ? band : -1;
       if (now >= 0 && now !== under) on('rainbow', pointAt(bell.dir, bell.height + 1, new THREE.Vector3()), { color: RAINBOW[now], freq: CHIMES[now] });
       under = now;
+      const wading = flat.distanceTo(bathAt) < BATH.r && bell.height < floor + 0.5;
+      if (wading && !bathing) on('wash', pointAt(bell.dir, bell.height, new THREE.Vector3()));
+      bathing = wading;
     }
     // A spot to watch from, out in front of the falls.
     return { update, start: ground.dirAt(0, 8) };

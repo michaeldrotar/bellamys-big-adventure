@@ -7,7 +7,7 @@ import './style.css';
 import { createAtmosphere } from './atmosphere.js';
 import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
-import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, createBits } from './bits.js';
+import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, SUDS, createBits } from './bits.js';
 import { reach } from './camera.js';
 import { FIND_REACH, FLOAT, SEND_OFF, TOWER_REACH, bringHome, chimes, createFriendModels, findFriends, found, gathering, hideFriends, nearestHiding } from './choir.js';
 import { readIntent } from './controls.js';
@@ -597,6 +597,13 @@ const PLAYED = {
     audio.splash(0.5);
     audio.note(freq, 0.05, 0.2);
     bits.burst(bell.object.position, dir, { ...SPLASH, colors: [color, color, 0xffffff] });
+  } },
+  // Wading into the sparkling pool beside the falls: the colour washes off in a twirl of bubbles.
+  wash: { bits: SUDS, ring: 3, then: () => {
+    bell.paint();
+    bell.twirl();
+    audio.splash(0.5);
+    [1046.5, 1318.5, 1567.98, 2093].forEach((freq, i) => audio.note(freq, 0.1 + i * 0.07, 0.12));
   } },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who

@@ -48,6 +48,7 @@ nothing to win or lose:
 - **Rainbow waterfall (spring):** seven streams, one in each colour of the rainbow, pour off a
   rocky ledge into a pool. Walk through a stream and Bellamy turns its colour, with a splash and a
   chime of its own, from low C for red up to high C for violet. Walk along the falls for a scale.
+  Wade into the sparkling pool beside the falls and the colour washes off in a twirl of bubbles.
 
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever
