@@ -99,9 +99,10 @@ frozen ponds.
 Pictures do the talking, and the button to press next bounces. There's no clock and nothing to
 lose.
 
-It's morning, but Bellamy's seven bell friends have overslept. Each is its own colour and rings
-its own note, and they're snoozing all around the Jingle Tower. Get close to one and you'll hear
-it snore and whistle, louder the closer you get, from its side. Ring as often as you like. Next
+It's morning, and Bellamy's seven bell friends want to play hide and seek. Each is its own colour
+and rings its own note. They stand in a ring with Bellamy in front of the Jingle Tower, ring their
+notes with a twirl, and dash off one after another to hide all around the tower, where they soon
+fall fast asleep. Get close to one and you'll hear it snore and whistle, louder the closer you get, from its side. Ring as often as you like. Next
 to a sleeping friend, a ring wakes it up, and it hops along behind Bellamy in a line. Anywhere
 else, ringing shows how warm you are, from a flame to a snowflake, and an arrow points to the nearest friend
 still asleep, or, with none left, home to the tower.
@@ -120,8 +121,8 @@ home to ring its note along with them.
 Once all seven are home, everyone cheers: confetti flies, Bellamy and the friends twirl, the
 Pegasus flies down to circle round Bellamy and the friends sing the song as a round, each voice
 coming in after the last. Then play the bells yourself: once you stop, the choir sings your tune
-back to you. Whenever you like, press the hide and seek button and the friends dash off to fall
-asleep somewhere new, hats and all, for another round of finding them.
+back to you. Whenever you like, press the hide and seek button and the friends ring their notes,
+twirl and dash off to fall asleep somewhere new, hats and all, for another round of finding them.
 
 Golden floating bells drift low over Jinglewood: jump up and catch one, and a rainbow shines up
 from the nearest friend still asleep.

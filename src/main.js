@@ -9,7 +9,7 @@ import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, createBits } from './bits.js';
 import { reach } from './camera.js';
-import { FLOAT, TOWER_REACH, WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
+import { FLOAT, SEND_OFF, TOWER_REACH, WAKE_REACH, awake, bringHome, createFriendModels, gathering, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
 import { readIntent } from './controls.js';
 import { darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
@@ -20,7 +20,7 @@ import { ALIVE, SEE, WIND, boop, glow } from './materials.js';
 import { createRng } from './noise.js';
 import { createBeam } from './pegasus.js';
 import { createPetals } from './petals.js';
-import { findWay, hoppable, pastThings, thingAhead } from './pathing.js';
+import { around, findWay, hoppable, pastThings, thingAhead } from './pathing.js';
 import { bumped, moundUnder, platformUnder, pushOut } from './physics.js';
 import { createPlay } from './play.js';
 import { drawPortraits } from './portraits.js';
@@ -315,13 +315,12 @@ function clearGoal() {
 
 // Heading somewhere on its own, the bell finds its way round tall things, hops onto low ones and
 // bounces off mushrooms, and skips along with a little hop now and then.
-const NEARBY = Math.cos(8 / PLANET_RADIUS);
 const way = new THREE.Vector3();
 // What the bell has hopped up to land on, if anything.
 let landing = null;
 
 // Whatever's close by that the bell would bump into and isn't already up on top of.
-const nearby = () => world.colliders.filter((c) => !c.mound && c.dir.dot(player.dir) > NEARBY && player.height < (c.top ?? Infinity) - 0.3);
+const nearby = () => around(world.colliders, player.dir).filter((c) => player.height < (c.top ?? Infinity) - 0.3);
 
 // Hop up onto `thing`, coming down right on top of it if there's room to stand.
 function hopOnto(thing) {
@@ -392,22 +391,40 @@ function landOn(thing) {
   player.vel.copy(wish).multiplyScalar(SPEED);
 }
 
-// The friends fall asleep somewhere new, and the Pegasus stays away until they're all home.
-function hideEverything(bell) {
-  friends = hideFriends(world, world.hideRng, [bell.dir]);
+// The friends dash off from where they stand, `from`, to fall asleep somewhere new, and the Pegasus
+// stays away until they're all home. To start with, they're gathered round Bellamy by the tower.
+function hideEverything(from) {
+  friends = hideFriends(world, world.hideRng, [player.dir], from);
   world.targets = [];
   world.pegasus.object.removeFromParent();
   beamFriend = null;
 }
-hideEverything(SPAWN);
+hideEverything(gathering(player.dir, player.heading));
+
+// The friends twirl one after another, the first `at` seconds from now and the rest `gap` apart.
+function twirlFriends(at, gap) {
+  friends.forEach((f, i) => setTimeout(() => drawFriends.models[f.index].twirl(), (at + i * gap) * 1000));
+}
+
+// Off to play hide and seek: the friends ring their notes and twirl in the order they dash off,
+// while a picture says so for this many seconds.
+const SEE_OFF = 4;
+function seeOff() {
+  friends.forEach((f, i) => audio.note(f.freq, 0.3 + i * SEND_OFF.gap));
+  twirlFriends(0.3, SEND_OFF.gap);
+  hud.toast(SAY.seek, SEE_OFF);
+}
 
 function start() {
   if (game.started) return;
   game.started = true;
   audio.start();
   hud.hideStart();
-  hud.toast(SAY.start, 7);
-  cue('ring-btn');
+  seeOff();
+  setTimeout(() => {
+    hud.toast(SAY.start, 7);
+    cue('ring-btn');
+  }, SEE_OFF * 1000);
 }
 
 // Once everyone's home and the cheering's over, the friends can dash off and fall asleep somewhere
@@ -418,8 +435,8 @@ function hideAndSeek() {
   Object.assign(game, { done: false, boost: 0 });
   Object.assign(song, { beat: 0, part: 'loop' });
   echo = { notes: [], wait: 0 };
-  hideEverything(player);
-  hud.toast(SAY.seek, 4);
+  hideEverything(friends);
+  seeOff();
   cue('ring-btn');
 }
 
@@ -661,7 +678,7 @@ function celebrate() {
   audio.fanfare();
   bell.twirl();
   for (let i = 0; i < 4; i++) setTimeout(() => bits.burst(bell.object.position, player.dir, CONFETTI), i * 900);
-  friends.forEach((f, i) => setTimeout(() => drawFriends.models[f.index].twirl(), 500 + i * 200));
+  twirlFriends(0.5, 0.2);
   hud.toast(SAY.won, YAY);
   cue(null);
   setTimeout(() => {
@@ -742,12 +759,12 @@ function snore(dt) {
 function sing(dt) {
   const from = song.beat;
   song.beat += dt / BEAT;
-  const awake = friends.filter((f) => f.state === 'following' || f.state === 'home');
-  audio.setMusic(!awake.length || song.part === 'done');
+  const singing = friends.filter(awake);
+  audio.setMusic(!singing.length || song.part === 'done');
   if (song.part === 'done') return;
   const round = song.part === 'round';
   for (const note of notesBetween(from, song.beat, round ? ROUND_VOICES : 0)) {
-    const friend = awake.find((f) => f.name === note.name);
+    const friend = singing.find((f) => f.name === note.name);
     if (!friend) continue;
     const loud = THREE.MathUtils.clamp(1.2 - arcBetween(player.dir, friend.dir) / 60, 0.2, 1);
     // Each note goes out one frame late, so it keeps its place within the beat.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NOTES, TOWER_REACH, WAKE_REACH, bringHome, hideFriends, wakeFriends } from '../src/choir.js';
-import { NORTH, stepFrom, tangentAt } from '../src/sphere.js';
+import { NOTES, TOWER_REACH, WAKE_REACH, bringHome, dashOff, gathering, hideFriends, wakeFriends } from '../src/choir.js';
+import { NORTH, arcBetween, stepFrom, tangentAt } from '../src/sphere.js';
 import { SPAWN, buildWorld } from '../src/world.js';
 
 const world = buildWorld({ seed: 7, hideSeed: 1 });
@@ -16,6 +16,19 @@ describe('bell friends', () => {
       expect(friend.dir.angleTo(NORTH)).toBeGreaterThan(0.35);
       expect(friend.dir.angleTo(NORTH)).toBeLessThan(1.6);
     }
+  });
+
+  it('dash off from where they stand to fall asleep at their spots', () => {
+    const from = gathering(SPAWN.dir, tangentAt(SPAWN.dir, 0));
+    const [first, second] = hideFriends(world, world.hideRng, [SPAWN.dir], from);
+    expect(first).toMatchObject({ state: 'hiding', dir: from[0].dir });
+    // Followed all the way, it runs along toward its spot.
+    const left = arcBetween(first.dir, first.spot.dir);
+    for (let t = 0; t < 3.4; t += 0.05) dashOff(first, world.colliders, first, 0.05);
+    expect(arcBetween(first.dir, first.spot.dir)).toBeLessThan(left - 15);
+    // Left behind, it's soon there.
+    for (let t = 0; t < 10; t += 0.05) dashOff(second, world.colliders, SPAWN, 0.05);
+    expect(second).toMatchObject({ state: 'asleep', dir: second.spot.dir });
   });
 
   it('wake up to a ring nearby, and line up behind the bell in turn', () => {

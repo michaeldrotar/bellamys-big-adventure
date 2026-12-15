@@ -11,12 +11,17 @@ export const HOP_HEIGHT = 1.7;
 const LOOK = 3;
 const STEP = 0.4;
 const TURNS = [0, 0.4, 0.8, 1.2, 1.6, 2];
+// How far round about to look for anything in the way.
+const AROUND = Math.cos(8 / PLANET_RADIUS);
 // How far past something standing in the way a goal can be moved, a step at a time.
 const PAST = 0.5;
 const PAST_STEPS = 40;
 
 const probe = new THREE.Vector3();
 const along = new THREE.Vector3();
+
+// Whatever's close by `dir` that something could bump into, leaving out mounds to walk over.
+export const around = (colliders, dir) => colliders.filter((c) => !c.mound && c.dir.dot(dir) > AROUND);
 
 // Whether a thing is low enough to hop onto from ground `ground` high.
 export const hoppable = (thing, ground) => thing.top !== undefined && thing.top - ground < HOP_HEIGHT;
