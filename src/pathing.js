@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { PLANET_RADIUS, stepFrom } from './sphere.js';
+import { bumped } from './physics.js';
+import { PLANET_RADIUS, flatten, stepFrom } from './sphere.js';
 
 // Finding the way when the bell heads somewhere on its own: hopping onto or over low things and
 // turning to go round anything taller.
@@ -10,8 +11,12 @@ export const HOP_HEIGHT = 1.7;
 const LOOK = 3;
 const STEP = 0.4;
 const TURNS = [0, 0.4, 0.8, 1.2, 1.6, 2];
+// How far past something standing in the way a goal can be moved, a step at a time.
+const PAST = 0.5;
+const PAST_STEPS = 40;
 
 const probe = new THREE.Vector3();
+const along = new THREE.Vector3();
 
 // Whether a thing is low enough to hop onto from ground `ground` high.
 export const hoppable = (thing, ground) => thing.top !== undefined && thing.top - ground < HOP_HEIGHT;
@@ -41,4 +46,14 @@ export function findWay(colliders, dir, toward, radius, ground, side, out) {
   }
   out.copy(toward);
   return 0;
+}
+
+// Moves `dir` on along `toward` till a bell `radius` wide has room there, clear of anything
+// standing in the way. Returns `dir`.
+export function pastThings(colliders, dir, toward, radius) {
+  for (let n = 0; n < PAST_STEPS && bumped(colliders, dir, radius); n++) {
+    flatten(along.copy(toward), dir).normalize();
+    stepFrom(dir, along, PAST, dir);
+  }
+  return dir;
 }

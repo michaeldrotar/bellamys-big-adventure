@@ -20,7 +20,7 @@ import { ALIVE, SEE, WIND, boop, glow } from './materials.js';
 import { createRng } from './noise.js';
 import { createBeam } from './pegasus.js';
 import { createPetals } from './petals.js';
-import { findWay, hoppable, thingAhead } from './pathing.js';
+import { findWay, hoppable, pastThings, thingAhead } from './pathing.js';
 import { bumped, moundUnder, platformUnder, pushOut } from './physics.js';
 import { createPlay } from './play.js';
 import { drawPortraits } from './portraits.js';
@@ -237,8 +237,13 @@ window.addEventListener('resize', () => {
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
-// Tap the ground to head there on its own, until a key or the thumbstick takes over. Tap
-// something alive, or a critter, to boop it and head over to it.
+// How far a tap up in the sky sends the bell.
+const SKY_STEP = 15;
+const along = new THREE.Vector3();
+
+// Tap the ground to head there on its own, until a key or the thumbstick takes over: right through
+// anything in the way to the ground behind it, or a good way off toward a tap up in the sky, and
+// on past anything standing there. Tap something alive, or a critter, to boop it on the way.
 function tap({ clientX, clientY }) {
   if (!game.started || game.won) return;
   pointer.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
@@ -246,8 +251,9 @@ function tap({ clientX, clientY }) {
   if (tapFriend()) return;
   const { ray } = raycaster;
   const ground = groundHit(ray.origin, ray.direction);
-  const dir = tapThing(ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity) ?? ground;
-  if (!dir) return;
+  tapThing(ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity);
+  flatten(along.copy(ray.direction), player.dir).normalize();
+  const dir = pastThings(world.colliders, ground ?? stepFrom(player.dir, along, SKY_STEP), along, bell.radius);
   const point = pointAt(dir, groundAt(dir).height);
   goal = { point, best: Infinity, stall: 0, side: 1, skip: 1 };
   standUp(player.dir, player.heading, marker.quaternion).multiply(flat);
@@ -255,19 +261,17 @@ function tap({ clientX, clientY }) {
   scene.add(marker);
 }
 
-// Boop the nearest thing a tap hits, if it's in front of the ground `far` away. Returns where it is.
+// Boop the nearest thing a tap hits, if it's in front of the ground `far` away.
 function tapThing(far) {
   const hit = raycaster.intersectObjects(world.boopables, false).find((h) => h.distance < far + 1);
-  if (!hit) return null;
+  if (!hit) return;
   const { at, voice, giggle } = hit.object.userData.boop(hit.instanceId);
-  const dir = at.clone().normalize();
   if (voice) {
-    critterSays(voice, 'giggle', dir);
+    critterSays(voice, 'giggle', at.clone().normalize());
   } else {
     boop(at);
     audio.boop(hit.object.geometry.boundingSphere.radius / 1.5, giggle);
   }
-  return dir;
 }
 
 // A tap on a bell friend at home plays its note. Returns whether there was one.

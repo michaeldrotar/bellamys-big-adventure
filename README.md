@@ -74,7 +74,8 @@ call out at night.
 | <kbd>Enter</kbd> | Hide and seek, once everyone's home |
 | Drag / scroll | Look around / zoom |
 | Tap or click the ground | Go there |
-| Tap or click a house, tree or critter | Boop it, and go there |
+| Tap or click a house, tree or critter | Boop it, and go on past it |
+| Tap or click the sky | Go a good way that way |
 | Tap or click a bell friend at home, or <kbd>1</kbd>–<kbd>7</kbd> | Ring its note |
 
 On a phone or tablet, move with the thumbstick, drag anywhere else to look around, and tap the
