@@ -51,9 +51,11 @@ const ROUND_REST = 4;
 // A little ringer's own tune is sung back to them this long after they stop playing.
 const ECHO_WAIT = 1.5;
 const ECHO_NOTES = 16;
-// A press that barely moves and lets go quickly is a tap, not a drag.
+// A press that barely moves and lets go quickly is a tap, not a drag. Dragging turns the bell this
+// far for each pixel across.
 const TAP_SLOP = 12;
 const TAP_TIME = 0.4;
+const DRAG_TURN = 0.006;
 
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -185,7 +187,8 @@ window.addEventListener('keyup', (event) => keys.delete(event.code));
 window.addEventListener('blur', () => keys.clear());
 const touch = createTouchControls({ onJump: () => (jumpQueued = true) });
 
-// One finger (or the mouse) drags the view around, and a tap says where to go.
+// One finger (or the mouse) drags across to turn the bell, with the view swinging round behind it,
+// and a tap says where to go.
 let drag = null;
 canvas.addEventListener('pointerdown', (event) => {
   if (drag) return;
@@ -194,10 +197,13 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 canvas.addEventListener('pointermove', (event) => {
   if (event.pointerId !== drag?.id) return;
-  view.forward.applyAxisAngle(player.dir, -(event.clientX - drag.x) * 0.006);
-  view.pitch = THREE.MathUtils.clamp(view.pitch + (event.clientY - drag.y) * 0.004, 0.05, 1.25);
-  drag.moved += Math.hypot(event.clientX - drag.x, event.clientY - drag.y);
+  const across = event.clientX - drag.x;
+  drag.moved += Math.hypot(across, event.clientY - drag.y);
   Object.assign(drag, { x: event.clientX, y: event.clientY });
+  if (drag.moved < TAP_SLOP) return;
+  clearGoal();
+  player.heading.applyAxisAngle(player.dir, -across * DRAG_TURN);
+  view.forward.applyAxisAngle(player.dir, -across * DRAG_TURN);
 });
 const endDrag = (event) => {
   if (event.pointerId !== drag?.id) return;
