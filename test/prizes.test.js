@@ -1,7 +1,8 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../src/noise.js';
-import { GOLD_APART, PRIZES, catchPrize, spawnPrizes, stepPrizes } from '../src/prizes.js';
-import { arcBetween, stepFrom, tangentAt } from '../src/sphere.js';
+import { GOLD_APART, PRIZES, catchPrize, grabPrize, spawnPrizes, stepPrizes } from '../src/prizes.js';
+import { arcBetween, pointAt, stepFrom, tangentAt } from '../src/sphere.js';
 import { groundAt } from '../src/terrain.js';
 
 const under = (prize, hop) => ({ dir: prize.dir.clone(), height: groundAt(prize.dir).height + hop });
@@ -34,6 +35,19 @@ describe('floating bells', () => {
     run(5);
     expect(catchPrize(prizes, under(prize, 0))).toBeNull();
     expect(catchPrize(prizes, under(prize, 1))).toBe(prize);
+  });
+
+  it('come down to the bell to be caught without a hop, grabbed by the string from afar', () => {
+    const rng = createRng(3);
+    const prizes = spawnPrizes([], rng, 1);
+    const [prize] = prizes;
+    const bell = under({ dir: stepFrom(prize.dir, tangentAt(prize.dir, 0), 30) }, 0);
+    const eye = pointAt(bell.dir, bell.height + 3);
+    const tap = (lift) => new THREE.Ray(eye, pointAt(prize.dir, prize.height + lift).sub(eye).normalize());
+    expect(grabPrize(prizes, tap(8))).toBeNull();
+    expect(grabPrize(prizes, tap(-2))).toBe(prize);
+    for (let t = 0; t < 4; t += 0.05) stepPrizes(prizes, [], 0.05, rng, bell);
+    expect(catchPrize(prizes, bell)).toBe(prize);
   });
 
   it('keep the golden ones spread apart, drifting away from each other if they come together', () => {

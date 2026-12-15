@@ -86,6 +86,7 @@ call out at night.
 | Tap or click the ground | Go there, or a good way that way if it's close |
 | Tap or click a house, tree or critter | Boop it, and go on past it |
 | Tap or click the sky | Go a good way that way |
+| Tap or click a floating bell or its string | Pull it down to Bellamy and pop it |
 | Tap or click a bell friend at home, or <kbd>1</kbd>–<kbd>7</kbd> | Ring its note |
 
 On a phone or tablet, move with the thumbstick, drag anywhere else to turn, and tap the round
@@ -132,10 +133,10 @@ Whenever you like, press the hide and seek button and the friends ring their not
 off to hide somewhere new, hats and all, for another round of finding them.
 
 Floating bells drift all over Jinglewood, rising and sinking, swinging side to side and looping
-round, and they sink down low when Bellamy comes near. Jump up and catch one, and it pops in a
-burst of its colour. Catch a golden one, with a star on top, and a rainbow shines up from the
-nearest friend still hiding, bending over toward Bellamy high in the sky when it's too far off to
-see.
+round, and they sink down low when Bellamy comes near. Jump up and catch one, or tap one or its
+string from anywhere to pull it down to Bellamy, and it pops in a burst of its colour. Catch a
+golden one, with a star on top, and a rainbow shines up from the nearest friend still hiding,
+bending over toward Bellamy high in the sky when it's too far off to see.
 
 ## Run it
 

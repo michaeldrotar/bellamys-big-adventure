@@ -24,7 +24,7 @@ import { around, findWay, hoppable, pastThings, thingAhead } from './pathing.js'
 import { bumped, moundUnder, platformUnder, pushOut } from './physics.js';
 import { createPlay } from './play.js';
 import { drawPortraits } from './portraits.js';
-import { BOOST_TIME, catchPrize, createPrizeModels, spawnPrizes, stepPrizes } from './prizes.js';
+import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, spawnPrizes, stepPrizes } from './prizes.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { BEAT, notesBetween, roundBeats } from './song.js';
 import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
@@ -241,15 +241,16 @@ const along = new THREE.Vector3();
 // Tap the ground to head that way on its own, until a key, the thumbstick or a drag takes over:
 // right through anything in the way to the ground behind it, and a good way on toward a tap close
 // by or up in the sky, and on past anything standing there. Tap something alive, or a critter, to
-// boop it on the way.
+// boop it on the way. Tap a floating bell, or its string, to pull it down instead.
 function tap({ clientX, clientY }) {
   if (!game.started || game.won) return;
   pointer.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
-  if (tapFriend()) return;
   const { ray } = raycaster;
   const ground = groundHit(ray.origin, ray.direction);
-  tapThing(ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity);
+  const far = ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity;
+  if (tapFriend() || pullPrize(far)) return;
+  tapThing(far);
   // How far off the tap is, or none for the sky; right by the bell, it goes the way the tap faces.
   const away = ground ? arcBetween(ground, player.dir) : 0;
   flatten(away > 1 ? along.subVectors(ground, player.dir) : along.copy(ray.direction), player.dir).normalize();
@@ -281,6 +282,14 @@ function tapFriend() {
   while (hit && !models.includes(hit)) hit = hit.parent;
   if (!hit) return false;
   playFriend(friends.find((f) => drawFriends.models[f.index].object === hit));
+  return true;
+}
+
+// A tap on a floating bell, or its string, in front of the ground `far` away, pulls it down to the
+// bell. Returns whether there was one.
+function pullPrize(far) {
+  if (!grabPrize(prizes, raycaster.ray, far)) return false;
+  audio.swish(0.6);
   return true;
 }
 
@@ -810,9 +819,9 @@ function updateWind(t, dt) {
   petals.update({ t, dt, center: bell.object.position, up: player.dir, wind: WIND.dir.value, strength: WIND.strength.value, season: seasonAt(player.dir) });
 }
 
-// Floating bells drift all over Jinglewood, sinking low as Bellamy comes near. Jump up to one and
-// it pops in a burst of its colour, or, for a golden one, a rainbow shines up from the nearest
-// friend still hiding.
+// Floating bells drift all over Jinglewood, sinking low as Bellamy comes near. Jump up to one, or
+// pull one down by its string, and it pops in a burst of its colour, or, for a golden one, a
+// rainbow shines up from the nearest friend still hiding.
 function updatePrizes(t, dt) {
   stepPrizes(prizes, world.colliders, dt, world.hideRng, player);
   drawPrizes(prizes, t);

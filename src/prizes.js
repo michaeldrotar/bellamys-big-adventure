@@ -9,8 +9,8 @@ import { groundAt } from './terrain.js';
 // Floating bells: bell balloons drifting all over Jinglewood, lots of golden ones with a glowing
 // star on top and about as many again in every colour. Each wanders about, swinging side to side
 // and looping round, rising and sinking as it goes, and sinks down low and slows when the bell
-// comes near, so a little hop reaches its string. A caught one pops, and another floats in
-// somewhere else a while later.
+// comes near, so a little hop reaches its string. Or grab one by its string, from afar, to pull it
+// down to the bell. A caught one pops, and another floats in somewhere else a while later.
 
 // How many are golden, and how many more there are in every colour.
 export const PRIZES = 24;
@@ -30,6 +30,12 @@ const FLOAT = { low: 3.2, high: 10, rise: 0.3, ease: 1.2, near: 8, slow: 0.35 };
 const CLEARANCE = 2.5;
 // Golden ones keep at least this far apart, so they're spread all over.
 export const GOLD_APART = 30;
+// A tap grabs one if it's within `miss` of its body or string, or a `share` of how far off it is if
+// that's more, the string hanging `string` below its mouth and the body coming up `top` above it.
+const GRAB = { miss: 1, share: 0.05, top: 1.5, string: 2.6 };
+// Pulled by its string, one comes along to the bell this fast, sinking down to `low` over its last
+// stretch.
+const PULL = { speed: 14, low: 1.5, sink: 0.4 };
 // How close the bell has to get to catch one.
 const CATCH_ACROSS = 2.2;
 const CATCH_BELOW = 2.6;
@@ -37,6 +43,9 @@ const SIZE = 1.2;
 
 const step = new THREE.Vector3();
 const before = new THREE.Vector3();
+const top = new THREE.Vector3();
+const bottom = new THREE.Vector3();
+const onRay = new THREE.Vector3();
 const spin = new THREE.Quaternion();
 const rock = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0);
@@ -50,7 +59,7 @@ function respawn(prize, colliders, rng, prizes) {
   do randomDirection(rng, prize.dir);
   while (isBlocked(colliders, prize.dir, CLEARANCE) || crowding(prize, prizes));
   tangentAt(prize.dir, rng() * Math.PI * 2, prize.heading);
-  Object.assign(prize, { age: rng() * 100, lift: rng.range(FLOAT.low, FLOAT.high), gone: 0 });
+  Object.assign(prize, { age: rng() * 100, lift: rng.range(FLOAT.low, FLOAT.high), gone: 0, pulled: false });
   prize.height = groundAt(prize.dir).height + prize.lift;
 }
 
@@ -79,9 +88,31 @@ function drift(prize, colliders, dist, dt) {
   flatten(prize.heading, prize.dir).normalize();
 }
 
-// Move the floating bells on by `dt` seconds, sinking low near the `bell` ({ dir }), and bring
-// caught ones back somewhere new once they've been gone a while. A golden one drifting too near
-// another turns away from it.
+// A floating bell drifts about, rising and sinking, but sinks low and slows near the `bell`
+// ({ dir }). A golden one drifting too near another turns away from it.
+function roam(prize, prizes, colliders, bell, dt) {
+  const crowd = crowding(prize, prizes);
+  if (crowd) flatten(prize.heading.subVectors(prize.dir, crowd.dir), prize.dir).normalize();
+  const near = arcBetween(prize.dir, bell.dir) < FLOAT.near;
+  drift(prize, colliders, DRIFT.speed * (near ? FLOAT.slow : 1) * dt, dt);
+  const wave = 0.5 - 0.5 * Math.cos(prize.age * FLOAT.rise);
+  const lift = near ? FLOAT.low : FLOAT.low + (FLOAT.high - FLOAT.low) * wave;
+  prize.lift += (lift - prize.lift) * (1 - Math.exp(-FLOAT.ease * dt));
+}
+
+// A floating bell pulled by its string comes along to the bell, sinking as it gets there.
+function pull(prize, bell, dt) {
+  const left = arcBetween(prize.dir, bell.dir);
+  const move = Math.min(left, PULL.speed * dt);
+  if (move > 0.01) {
+    flatten(prize.heading.subVectors(bell.dir, prize.dir), prize.dir).normalize();
+    travel(prize.dir, step.copy(prize.heading).multiplyScalar(move), [prize.heading]);
+  }
+  prize.lift = Math.min(prize.lift, PULL.low + (left - move) * PULL.sink);
+}
+
+// Move the floating bells on by `dt` seconds, roaming about or pulled along to the `bell`
+// ({ dir }), and bring caught ones back somewhere new once they've been gone a while.
 export function stepPrizes(prizes, colliders, dt, rng, bell) {
   for (const prize of prizes) {
     if (prize.gone > 0) {
@@ -90,13 +121,8 @@ export function stepPrizes(prizes, colliders, dt, rng, bell) {
       continue;
     }
     prize.age += dt;
-    const crowd = crowding(prize, prizes);
-    if (crowd) flatten(prize.heading.subVectors(prize.dir, crowd.dir), prize.dir).normalize();
-    const near = arcBetween(prize.dir, bell.dir) < FLOAT.near;
-    drift(prize, colliders, DRIFT.speed * (near ? FLOAT.slow : 1) * dt, dt);
-    const wave = 0.5 - 0.5 * Math.cos(prize.age * FLOAT.rise);
-    const lift = near ? FLOAT.low : FLOAT.low + (FLOAT.high - FLOAT.low) * wave;
-    prize.lift += (lift - prize.lift) * (1 - Math.exp(-FLOAT.ease * dt));
+    if (prize.pulled) pull(prize, bell, dt);
+    else roam(prize, prizes, colliders, bell, dt);
     prize.height = groundAt(prize.dir).height + prize.lift;
   }
 }
@@ -106,6 +132,23 @@ export function catchPrize(prizes, bell) {
   const prize = prizes.find((p) => !p.gone && arcBetween(p.dir, bell.dir) < CATCH_ACROSS && p.height - bell.height < CATCH_BELOW);
   if (prize) prize.gone = RESPAWN_TIME;
   return prize ?? null;
+}
+
+// Grab the floating bell nearest along `ray`, by its body or its string, if it's no further along
+// than `far`, to pull it down to the bell. Returns it, if any.
+export function grabPrize(prizes, ray, far = Infinity) {
+  let grabbed = null;
+  let nearest = far;
+  for (const prize of prizes) {
+    if (prize.gone) continue;
+    pointAt(prize.dir, prize.height + GRAB.top, top);
+    pointAt(prize.dir, prize.height - GRAB.string, bottom);
+    const miss = Math.sqrt(ray.distanceSqToSegment(top, bottom, onRay));
+    const along = ray.origin.distanceTo(onRay);
+    if (along < nearest && miss < Math.max(GRAB.miss, along * GRAB.share)) [grabbed, nearest] = [prize, along];
+  }
+  if (grabbed) grabbed.pulled = true;
+  return grabbed;
 }
 
 // The glowing star on top of a golden one.
