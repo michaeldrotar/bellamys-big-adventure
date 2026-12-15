@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { layout } from './clearing.js';
-import { glow } from './materials.js';
+import { WIND, glow } from './materials.js';
 import { BLOSSOM, FALL, GOLD, Kit, PROPS, WHITE, bellGeometry, cylinder, model, smiley, sphere, surfaceZ, torus } from './props.js';
-import { flatten } from './sphere.js';
-import { groundAt } from './terrain.js';
+import { flatten, stepFrom, tangentAt } from './sphere.js';
+import { WATER_LEVEL, groundAt, heightAt } from './terrain.js';
 import { standCopies, standOne } from './world.js';
 
 // Things to find your way by, each in a clearing of its own, the same in every game: a giant tree in
-// every season, big enough to be seen from far off, a cluster of something in every season, and a
-// little village of bell houses round a fountain.
+// every season, big enough to be seen from far off, a cluster of something in every season, a
+// little village of bell houses round a fountain, a windmill on a hill and a lighthouse by a pond.
 
 const BARK = 0xc98f6b;
 const LEAF = 0x5fbf6a;
@@ -268,15 +268,87 @@ function village(world, ground) {
   return fountain(world, ground);
 }
 
+// A windmill with a pinwheel for sails, which spin faster the harder the wind blows.
+const SAILS = [0xff8fb8, 0xffe156, 0x7be07b, 0x5ec8ff];
+const MILL = { high: 6, hub: 6.2, front: 1.75 };
+function windmill(world, ground) {
+  const kit = new Kit();
+  kit.add('base', cylinder(1.35, 2, MILL.high, 16), 0xfff1d6, { at: [0, MILL.high / 2, 0] });
+  kit.add('base', new THREE.ConeGeometry(1.8, 2.4, 16), 0xff8fb8, { at: [0, MILL.high + 1.2, 0] });
+  kit.add('base', torus(1.4, 0.16, Math.PI * 2, 32), WHITE, { at: [0, MILL.high, 0], rot: [Math.PI / 2, 0, 0] });
+  kit.add('base', new THREE.CapsuleGeometry(0.5, 0.7, 6, 12), 0x8a4f7d, { at: [0, 1.1, 1.98], scale: [1, 1, 0.4] });
+  kit.add('glow', cylinder(0.38, 0.38, 0.12, 16), 0xfff0b0, { at: [0, 4.2, 1.6], rot: [Math.PI / 2 - 0.1, 0, 0] });
+  const across = (y) => 2 - (0.65 * y) / MILL.high;
+  smiley(kit, { y: 2.6, depth: (x, y) => Math.sqrt(Math.max(0, across(y) ** 2 - x * x)), size: 0.8 });
+  const mill = model(kit.build(), { see: true });
+  const pinwheel = new Kit();
+  SAILS.forEach((color, i) => {
+    const a = (i / SAILS.length) * Math.PI * 2;
+    const out = 1.7;
+    pinwheel.add('base', sphere(1, 14, 8), color, { at: [Math.cos(a) * out, Math.sin(a) * out, 0], rot: [0.5, 0, a + 0.35], order: 'ZYX', scale: [1.9, 0.85, 0.08] });
+  });
+  pinwheel.add('base', sphere(0.4, 12, 8), GOLD);
+  const sails = model(pinwheel.build());
+  sails.position.set(0, MILL.hub, MILL.front);
+  mill.add(sails);
+  world.root.add(ground.put(new THREE.Group().add(mill), 0, 0, -0.2));
+  world.colliders.push({ dir: ground.dirAt(0, 0), r: 2 });
+  return (t, dt) => (sails.rotation.z -= dt * (0.5 + WIND.strength.value * 4));
+}
+
+// A lighthouse striped red and white, with a bell for a roof, sweeping its light round and round.
+const LIGHTHOUSE = { bands: 5, band: 1.8, foot: 1.7, top: 1.1, lamp: 9.9 };
+function lighthouse(world, ground) {
+  const { bands, band, foot, top, lamp } = LIGHTHOUSE;
+  const across = (y) => foot + ((top - foot) * y) / (bands * band);
+  const kit = new Kit();
+  kit.add('base', cylinder(foot + 0.5, foot + 0.7, 0.6, 24), 0xe9dcff, { at: [0, 0.3, 0] });
+  for (let i = 0; i < bands; i++) {
+    kit.add('base', cylinder(across((i + 1) * band), across(i * band), band, 24), i % 2 ? WHITE : 0xff5d73, { at: [0, (i + 0.5) * band, 0] });
+  }
+  kit.add('base', new THREE.CapsuleGeometry(0.45, 0.6, 6, 12), 0x8a4f7d, { at: [0, 1.1, across(1.1) - 0.05], scale: [1, 1, 0.4] });
+  smiley(kit, { y: 3, depth: (x, y) => Math.sqrt(Math.max(0, across(y) ** 2 - x * x)), size: 0.75 });
+  kit.add('base', cylinder(top + 0.5, top + 0.3, 0.3, 24), WHITE, { at: [0, lamp - 0.85, 0] });
+  kit.add('base', torus(top + 0.45, 0.07, Math.PI * 2, 32), 0xff5d73, { at: [0, lamp - 0.2, 0], rot: [Math.PI / 2, 0, 0] });
+  kit.add('glow', cylinder(top - 0.2, top - 0.2, 1.3, 16), 0xfff6c0, { at: [0, lamp, 0] });
+  kit.add('base', bellGeometry(top + 0.15, 1.5, 24), GOLD, { at: [0, lamp + 0.6, 0] });
+  kit.add('base', torus(0.25, 0.08), GOLD, { at: [0, lamp + 2.25, 0] });
+  const tower = model(kit.build(), { see: true });
+  // The light: a long soft cone out from the lamp, turning slowly.
+  const cone = new THREE.ConeGeometry(1.6, 14, 20, 1, true).translate(0, -7, 0).rotateZ(Math.PI / 2);
+  const beam = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({
+    color: 0xfff6c0, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  }));
+  beam.position.y = lamp;
+  tower.add(beam);
+  world.root.add(ground.put(new THREE.Group().add(tower), 0, 0, -0.2));
+  world.colliders.push({ dir: ground.dirAt(0, 0), r: foot + 0.6 });
+  return (t) => (beam.rotation.y = t * 0.8);
+}
+
+// How much of the ground round `dir`, from just outside a clearing `r` round to twice as far, is
+// under water, from 0 to 1.
+function wetAround(dir, r) {
+  let wet = 0;
+  for (let k = 0; k < 24; k++) {
+    for (let ring = 1; ring <= 4; ring++) {
+      if (heightAt(stepFrom(dir, tangentAt(dir, (k / 24) * Math.PI * 2), r * (1 + ring / 4) + 1)) < WATER_LEVEL) wet++;
+    }
+  }
+  return wet / 96;
+}
+
 // A landmark in `season`, a clearing `r` round with nothing growing in it out to `bare`, where
-// `build(world, ground, site)` stands everything there and returns how it moves, if it does.
-const landmark = (season, r, bare, build) => ({
+// `build(world, ground, site)` stands everything there and returns how it moves, if it does. It
+// may `rate` the spots it could go, as a clearing does.
+const landmark = (season, r, bare, build, rate) => ({
   season,
   r,
   bare: (d) => d < bare,
+  rate,
   create(world, site) {
     const move = build(world, layout(site), site);
-    return { update: (t) => move?.(t) };
+    return { update: (t, dt) => move?.(t, dt) };
   },
 });
 
@@ -290,4 +362,8 @@ export const LANDMARKS = [
   landmark('winter', 8, 0, caneGrove),
   landmark('spring', 9, 0, flowerArches),
   landmark('winter', 13.5, 6.7, village),
+  // Up on a hill: the higher the better, so long as the top's flat enough.
+  landmark('spring', 4.5, 2.5, windmill, (dir, bumps) => bumps - 1.5 * heightAt(dir)),
+  // Right by a pond, the bigger the better.
+  landmark('summer', 4, 2.6, lighthouse, (dir, bumps) => bumps - 4 * wetAround(dir, 4)),
 ];

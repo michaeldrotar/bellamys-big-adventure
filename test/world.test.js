@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { pickClearings } from '../src/clearing.js';
 import { GAMES, createGames } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
 import { createRng } from '../src/noise.js';
 import { seasonAt } from '../src/seasons.js';
 import { PLANET_RADIUS, arcBetween } from '../src/sphere.js';
-import { buildWorld } from '../src/world.js';
+import { heightAt } from '../src/terrain.js';
+import { SPAWN, buildWorld } from '../src/world.js';
 
 describe('Jinglewood', () => {
   const sites = [...GAMES, ...LANDMARKS];
@@ -25,6 +27,13 @@ describe('Jinglewood', () => {
   it('keeps a clearing for each game and landmark in its season, with nothing standing in it', () => {
     expect(world.sites.map((site) => seasonAt(site.dir))).toEqual(sites.map((site) => site.season));
     for (const site of world.sites) expect(world.colliders.filter((c) => arcBetween(c.dir, site.dir) < site.r + c.r)).toEqual([]);
+  });
+
+  it('puts a clearing where its site likes best', () => {
+    const site = { season: 'spring', r: 4 };
+    const [flat] = pickClearings([site], createRng(1), SPAWN.dir);
+    const [hill] = pickClearings([{ ...site, rate: (dir) => -heightAt(dir) }], createRng(1), SPAWN.dir);
+    expect(heightAt(hill.dir)).toBeGreaterThan(heightAt(flat.dir) + 1);
   });
 
   it('draws the flowers and grass near the camera, but not over the horizon', () => {

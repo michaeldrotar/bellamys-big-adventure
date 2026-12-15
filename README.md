@@ -58,7 +58,9 @@ cluster of something too: a winding walk under arches of flowers in spring, a ci
 standing stones round a flat one to hop up on in summer, a fairy ring of giant toadstools with
 sparkles floating inside it in autumn, and a grove of giant candy canes in winter. Winter has a
 little village as well: a ring of bell houses all looking in at a golden fountain on a round
-square.
+square. Up on a spring hilltop a windmill turns a pinwheel for sails, spinning faster when the
+wind blows, and by a summer pond stands a red and white lighthouse with a golden bell for a roof,
+sweeping its light round and round.
 
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever

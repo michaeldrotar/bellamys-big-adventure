@@ -46,8 +46,9 @@ function bumpiness(dir, { season, r }) {
   return high - low;
 }
 
-// Pick a clearing for each site, in its season on dry ground, the flattest of a few tries, away
-// from the tower, `start` and each other.
+// Pick a clearing for each site, in its season on dry ground, away from the tower, `start` and each
+// other: the flattest of a few tries, or the best by the site's own `rate(dir, bumps)`, lowest
+// first, which turns down a spot by giving null.
 export function pickClearings(sites, rng, start) {
   const picked = [];
   for (const site of sites) {
@@ -57,9 +58,10 @@ export function pickClearings(sites, rng, start) {
       if (arcBetween(dir, NORTH) < 20 + site.r || arcBetween(dir, start) < site.r + 8) continue;
       if (picked.some((p) => arcBetween(dir, p.dir) < p.r + site.r + 6)) continue;
       const bumps = bumpiness(dir, site);
-      if (bumps === null) continue;
+      const score = bumps === null || !site.rate ? bumps : site.rate(dir, bumps);
+      if (score === null) continue;
       found++;
-      if (!best || bumps < best.bumps) best = { dir, bumps };
+      if (!best || score < best.score) best = { dir, score };
     }
     picked.push({ ...site, dir: best.dir });
   }
