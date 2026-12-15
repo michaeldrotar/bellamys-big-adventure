@@ -19,10 +19,11 @@ Every season has something to play with. Splash in the spring puddles, blow the 
 along. A snowball grows as it rolls, and once it's big enough it turns into a snowman with a
 scarf and a smile. Blown dandelions and scattered leaves grow back after a while.
 
-Hats are hidden around Jinglewood too: a flower crown in spring, a sun hat in summer, an acorn cap
-in autumn and a woolly hat in winter. Walk into one and Bellamy puts it on. Any hat Bellamy had on
-goes to the first friend in line, whose own hat goes to the next, and so on down the line, so
-everyone can have a hat. A hat that's been picked up grows back after a while.
+Hats are hidden all around Jinglewood too: a flower crown or bunny ears in spring, a sun hat or a
+propeller cap in summer, an acorn cap or a starry wizard hat in autumn, and a woolly hat or a top
+hat in winter. Walk into one and Bellamy puts it on. Any hat Bellamy had on goes to the first
+friend in line, whose own hat goes to the next, and so on down the line, so everyone can have a
+hat. A hat that's been picked up grows back after a while.
 
 Little games are tucked away in clearings all around Jinglewood, waiting to be stumbled on, with
 nothing to win or lose:

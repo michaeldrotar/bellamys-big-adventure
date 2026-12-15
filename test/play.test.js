@@ -29,8 +29,8 @@ describe('dressing up', () => {
   it('puts on the hat the bell walks into', () => {
     const world = { root: new THREE.Group(), colliders: [] };
     const play = createPlay(world, createRng(1));
-    // Hats come three of a kind; stand on the first one lying on the ground.
-    const hats = world.root.children.find((mesh) => mesh.count === 3);
+    // Hats come six of a kind; stand on the first one lying on the ground.
+    const hats = world.root.children.find((mesh) => mesh.count === 6);
     const dir = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(hats.instanceMatrix.array)).normalize();
     const bell = { dir, height: groundAt(dir).height, vel: new THREE.Vector3(), radius: 0.9 };
     const said = [];

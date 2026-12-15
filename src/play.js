@@ -253,7 +253,7 @@ export function createPlay(world, rng) {
   const rolling = snowballs(world, rng, 14);
   // Hats lie on the ground, bobbing, made to sit on a bell.
   const hats = HATS.map(({ kind, season, build }) => poppers(world, rng, {
-    season, count: 3, build: () => ({ pop: build(), lift: -1.5 }), size: [1.2, 1.2], reach: 0.6, alive: true, what: 'hat', kind,
+    season, count: 6, build: () => ({ pop: build(), lift: -1.5 }), size: [1.2, 1.2], reach: 0.6, alive: true, what: 'hat', kind,
   }));
   return {
     update(t, dt, bell, on) {
