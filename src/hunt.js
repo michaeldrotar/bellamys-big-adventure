@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { keptClear } from './clearing.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
-import { pointAt, standUp, tangentAt } from './sphere.js';
 import { WATER_LEVEL, heightAt } from './terrain.js';
 
 // Finding things around the planet: where something can hide.
@@ -10,8 +9,6 @@ import { WATER_LEVEL, heightAt } from './terrain.js';
 const CLEARANCE = 3;
 // The least angle around the planet between any two things hidden, and between them and the bell.
 const SPREAD = 0.5;
-
-const forward = new THREE.Vector3();
 
 // A dry, uncluttered spot, well away from every direction in `avoid`.
 export function findHidingSpot(world, rng, avoid = []) {
@@ -25,11 +22,4 @@ export function findHidingSpot(world, rng, avoid = []) {
     return { dir, height: land };
   }
   throw new Error('nowhere left to hide');
-}
-
-// Stand a hidden thing's object at its spot, turned by `yaw`.
-export function settle(world, target, yaw = 0) {
-  world.root.add(target.object);
-  pointAt(target.dir, target.height, target.object.position);
-  standUp(target.dir, tangentAt(target.dir, yaw, forward), target.object.quaternion);
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { addOutline, glow, softDot, toon } from './materials.js';
+import { addSnooze } from './snooze.js';
 import { tangentAt } from './sphere.js';
 
 export const RAINBOW = [0xff5d73, 0xff9f45, 0xffe156, 0x7be07b, 0x5ec8ff, 0x7a7cff, 0xc77dff];
@@ -135,6 +136,9 @@ export function createBeam() {
 }
 
 // The one and only Pegasus: a small white winged horse with a big chibi head and a rainbow mane.
+// Asleep, it lies down with its legs tucked in, its wings folded and its eyes shut, breathing
+// slowly; awake, it flies up `FLY_HIGH` over where it stands, flapping its wings.
+const FLY_HIGH = 7.8;
 export function createPegasus() {
   const root = new THREE.Group();
   root.userData.kind = 'pegasus';
@@ -162,6 +166,7 @@ export function createPegasus() {
   const snout = part(sphere, toon(0xffe0ec), [0.36, 0.3, 0.36]);
   snout.position.set(0, -0.15, 0.5);
   head.add(skull, snout);
+  const eyes = [];
   for (const side of [-1, 1]) {
     const eye = part(new THREE.SphereGeometry(0.15, 14, 10), toon(0x2b1a2f), [1, 1.3, 0.6]);
     eye.position.set(side * 0.28, 0.08, 0.4);
@@ -176,6 +181,7 @@ export function createPegasus() {
     const nostril = part(new THREE.SphereGeometry(0.035, 6, 4), toon(0x8a4f7d));
     nostril.position.set(side * 0.12, -0.12, 0.84);
     head.add(eye, cheek, ear, nostril);
+    eyes.push(eye);
   }
   body.add(head);
 
@@ -231,15 +237,22 @@ export function createPegasus() {
   sparkles.frustumCulled = false;
   body.add(sparkles);
 
+  const snooze = addSnooze(body, [0.3, 3.6, 1.5], { size: 1.4 });
+
   return {
     object: root,
-    animate(t, { excited = false } = {}) {
-      const speed = excited ? 14 : 6;
-      body.position.y = 0.8 + Math.sin(t * 2) * 0.3;
-      for (const { group, side } of wings) group.rotation.z = side * (Math.sin(t * speed) * 0.6 + 0.25);
-      tail.rotation.y = Math.sin(t * 3) * 0.4;
-      head.rotation.x = 0.3 + Math.sin(t * 1.3) * 0.08;
-      legs.forEach((hip, i) => (hip.rotation.x = Math.sin(t * 3 + i * 1.7) * 0.25));
+    // From asleep (`awake` 0), through opening its eyes, to up and flying (1).
+    animate(t, awake) {
+      const eyesOpen = THREE.MathUtils.smoothstep(awake, 0, 0.15);
+      const up = THREE.MathUtils.smoothstep(awake, 0.15, 1);
+      const lerp = (asleep, flying) => THREE.MathUtils.lerp(asleep, flying, up);
+      body.position.y = lerp(-0.95 + Math.sin(t * 1.2) * 0.03, FLY_HIGH + Math.sin(t * 0.8) + Math.sin(t * 2) * 0.3);
+      for (const { group, side } of wings) group.rotation.set(0, side * lerp(1.3, 0), side * lerp(-0.15, Math.sin(t * 9) * 0.6 + 0.25));
+      tail.rotation.y = Math.sin(t * lerp(0.8, 3)) * lerp(0.1, 0.4);
+      head.rotation.x = lerp(0.75, 0.3 + Math.sin(t * 1.3) * 0.08);
+      legs.forEach((hip, i) => (hip.rotation.x = lerp(-1.4, Math.sin(t * 3 + i * 1.7) * 0.25)));
+      for (const eye of eyes) eye.scale.y = THREE.MathUtils.lerp(0.12, 1.3, eyesOpen);
+      snooze(t, awake === 0);
       for (let i = 0; i < sparkleCount; i++) {
         const a = t * 0.6 + i * 2.4;
         const r = 1.6 + Math.sin(t + i) * 0.5;

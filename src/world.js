@@ -3,7 +3,6 @@ import { keptClear, pickClearings } from './clearing.js';
 import { createCritters } from './critters.js';
 import { toon, toonGradient } from './materials.js';
 import { createRng, fbm, randomDirection, smoothstep } from './noise.js';
-import { createPegasus } from './pegasus.js';
 import { MOUND, isBlocked } from './physics.js';
 import { PROPS, jingleTower, layerMaterial } from './props.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
@@ -267,7 +266,6 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   // The flowers within `reach` of `dir`.
   world.flowersNear = (d, reach) => bed.around(d).filter((f) => f.dir.angleTo(d) * PLANET_RADIUS < reach);
   const critters = createCritters(world, rng);
-  world.pegasus = createPegasus();
   world.hideRng = createRng(hideSeed);
 
   root.traverse((object) => {

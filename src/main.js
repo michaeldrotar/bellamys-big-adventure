@@ -15,10 +15,9 @@ import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
 import { createHud } from './hud.js';
-import { settle } from './hunt.js';
 import { ALIVE, SEE, WIND, boop, glow } from './materials.js';
 import { createRng } from './noise.js';
-import { createBeam } from './pegasus.js';
+import { createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
 import { around, findWay, hoppable, pastThings, thingAhead } from './pathing.js';
 import { bumped, moundUnder, platformUnder, pushOut } from './physics.js';
@@ -27,7 +26,7 @@ import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, spawnPrizes, stepPrizes } from './prizes.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { BEAT, notesBetween, roundBeats } from './song.js';
-import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
+import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, travel, turnToward } from './sphere.js';
 import { groundAt, groundHit } from './terrain.js';
 import { createTouchControls } from './touch.js';
 import { breezeAt } from './wind.js';
@@ -112,6 +111,8 @@ const drawPrizes = createPrizeModels(world, prizes);
 const drawFriends = createFriendModels(world);
 const beam = createBeam();
 scene.add(beam.object);
+const pegasus = createPegasus();
+scene.add(pegasus.object);
 
 const towardNorth = (dir) => flatten(NORTH.clone(), dir).normalize();
 const player = {
@@ -154,10 +155,7 @@ const up = new THREE.Vector3();
 const right = new THREE.Vector3();
 const wish = new THREE.Vector3();
 const step = new THREE.Vector3();
-const facing = new THREE.Quaternion();
 const flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
-
-const pegasusTarget = () => world.targets.at(-1);
 
 // Little ringers can't read yet, so a bouncing button shows them what to press next.
 const cue = (id) => hud.nudge(id);
@@ -407,12 +405,10 @@ function landOn(thing) {
   player.vel.copy(wish).multiplyScalar(SPEED);
 }
 
-// The friends dash off from where they stand, `from`, to hide somewhere new, and the Pegasus
-// stays away until they're all home. To start with, they're gathered round Bellamy by the tower.
+// The friends dash off from where they stand, `from`, to hide somewhere new. To start with,
+// they're gathered round Bellamy by the tower.
 function hideEverything(from) {
   friends = hideFriends(world, world.hideRng, [player.dir], from);
-  world.targets = [];
-  world.pegasus.object.removeFromParent();
   beamFriend = null;
 }
 hideEverything(gathering(player.dir, player.heading));
@@ -710,8 +706,8 @@ function placeBell() {
   standUp(player.dir, player.heading, bell.object.quaternion);
 }
 
-// Yay, everyone's home! Confetti flies and Bellamy and the friends twirl while the Pegasus flies
-// round, and then it's time to play the bells, or to play hide and seek.
+// Yay, everyone's home! Confetti flies and Bellamy and the friends twirl while the Pegasus wakes up,
+// and then it's time to play the bells, or to play hide and seek.
 const YAY = 5;
 function celebrate() {
   game.won = true;
@@ -732,8 +728,7 @@ function celebrate() {
 }
 
 // Friends following the bell go home once it brings every one of them to the tower, each ringing
-// its note, and the Pegasus flies down to see them. Bringing some while others still hide, the
-// bell's told to go and find the rest.
+// its note. Bringing some while others still hide, the bell's told to go and find the rest.
 let atTower = false;
 function welcomeHome() {
   const arriving = bringHome(friends, player);
@@ -746,14 +741,10 @@ function welcomeHome() {
   if (!arriving.length) return;
   arriving.forEach((f, i) => audio.note(f.freq, 0.5 + i * 0.25));
   hud.toast(SAY.home, 3);
-  const pegasus = { kind: 'pegasus', dir: PEGASUS_HOME, height: groundAt(PEGASUS_HOME).height, object: world.pegasus.object };
-  world.targets = [pegasus];
-  settle(world, pegasus);
   Object.assign(song, { beat: 0, part: 'round' });
   game.done = true;
   celebrate();
 }
-const PEGASUS_HOME = stepFrom(NORTH, new THREE.Vector3(0, 0, 1), 12);
 
 // How loud something at `dir` is to the bell, fading out `reach` away, and how far to the left (-1)
 // or right (1) of the camera it is.
@@ -845,26 +836,41 @@ function updatePrizes(t, dt) {
   aimBeam();
 }
 
-function updatePegasus(t) {
-  const pegasus = world.pegasus.object;
-  const spot = pegasusTarget();
-  if (!spot) return;
-  right.crossVectors(player.heading, player.dir);
-  if (game.won) {
-    // Victory lap around the bell.
-    const a = t * 1.4;
-    pegasus.position.copy(bell.object.position)
-      .addScaledVector(player.heading, Math.cos(a) * 4)
-      .addScaledVector(right, Math.sin(a) * 4)
-      .addScaledVector(player.dir, 1.5);
-    tmp.copy(player.heading).multiplyScalar(-Math.sin(a)).addScaledVector(right, Math.cos(a));
-    standUp(player.dir, tmp, pegasus.quaternion);
-  } else if (arcBetween(player.dir, spot.dir) < 14) {
-    // Shyly turn to watch the bell once it gets close.
-    standUp(spot.dir, tmp.subVectors(bell.object.position, pegasus.position), facing);
-    pegasus.quaternion.slerp(facing, 0.05);
+// The Pegasus lives at the Jingle Tower, asleep on the plaza `reach` from the tower's middle till
+// the friends are home, lying there `size` across and `tall`, too big to walk through or hop onto.
+// While they sing it wakes up, taking `wake` seconds, and flies round and round the tower this
+// fast. Once they run off to hide again, it flies on round to its bed and goes back to sleep.
+const PEGASUS = { yaw: Math.PI / 4, reach: 10, size: 1.7, tall: 2.6, speed: 0.45, wake: 2 };
+const flight = { awake: 0, round: 0 };
+const flyDir = new THREE.Vector3();
+const flyAhead = new THREE.Vector3();
+// Where the Pegasus is once it's flown `round` the tower from its bed.
+const roundTower = (round, out) => stepFrom(NORTH, tangentAt(NORTH, PEGASUS.yaw - round, tmp), PEGASUS.reach, out);
+// Asleep in its bed, it's in the way. Up and awake, it's gone from there.
+const bed = { dir: roundTower(0, new THREE.Vector3()), r: PEGASUS.size };
+const bedGround = groundAt(bed.dir).height;
+world.colliders.push(bed);
+function updatePegasus(t, dt) {
+  const loop = Math.PI * 2;
+  if (song.part === 'round') {
+    flight.awake = Math.min(1, flight.awake + dt / PEGASUS.wake);
+    flight.round += PEGASUS.speed * flight.awake * dt;
+  } else {
+    // How much further round it has to fly to get back to its bed.
+    const left = Math.ceil((flight.round - 0.01) / loop) * loop - flight.round;
+    if (left > 0.5) {
+      flight.round += PEGASUS.speed * dt;
+    } else {
+      flight.round += left * (1 - Math.exp(-PEGASUS.speed * 2 * dt));
+      flight.awake = Math.max(0, flight.awake - dt / PEGASUS.wake);
+    }
   }
-  world.pegasus.animate(t, { excited: game.won });
+  bed.top = bedGround + (flight.awake ? 0 : PEGASUS.tall);
+  roundTower(flight.round, flyDir);
+  pointAt(flyDir, groundAt(flyDir).height, pegasus.object.position);
+  // It faces on round the tower, the way it flies.
+  standUp(flyDir, roundTower(flight.round + 0.1, flyAhead).sub(flyDir), pegasus.object.quaternion);
+  pegasus.animate(t, flight.awake);
 }
 
 function updateWaves(dt) {
@@ -976,7 +982,7 @@ function frame(now) {
   nudgeNear();
   sing(dt);
   singBack(dt);
-  updatePegasus(elapsed);
+  updatePegasus(elapsed, dt);
   updatePrizes(elapsed, dt);
   updateWind(elapsed, dt);
   bits.update(dt);

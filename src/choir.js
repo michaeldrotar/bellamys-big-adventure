@@ -3,6 +3,7 @@ import { createBell } from './bell.js';
 import { findHidingSpot } from './hunt.js';
 import { around, findWay } from './pathing.js';
 import { moundUnder, pushOut } from './physics.js';
+import { addSnooze } from './snooze.js';
 import { NORTH, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, travel, turnToward } from './sphere.js';
 import { groundAt } from './terrain.js';
 
@@ -186,39 +187,15 @@ const slots = NOTES.map((_, i) => {
   return { dir: stepFrom(NORTH, out, SLOT_REACH), out };
 });
 
-// A soft "z" to float up from a sleeper.
-function snoozeTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const g = canvas.getContext('2d');
-  g.font = '900 52px ui-rounded, system-ui, sans-serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.lineWidth = 8;
-  g.strokeStyle = '#5a4fc8';
-  g.strokeText('z', 32, 34);
-  g.fillStyle = '#ffffff';
-  g.fillText('z', 32, 34);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
 // One bell model for each friend, and a draw function that stands each where it is, with it
 // `dark` out: dashing off to hide once `leader` (the bell, while it's out and about) is, pottering
 // about where it hides or asleep there, hopping along the line behind the bell, or at home.
 export function createFriendModels(world) {
-  const snooze = new THREE.SpriteMaterial({ map: snoozeTexture(), transparent: true, depthWrite: false });
   const models = NOTES.map((note, i) => {
     const bell = createBell({ color: note.color });
     // Lower notes ring from bigger bells, none bigger than Bellamy.
     bell.object.scale.setScalar(0.95 - i * 0.035);
-    bell.zs = [0, 1, 2].map((k) => {
-      const z = new THREE.Sprite(snooze.clone());
-      z.userData.phase = k / 3;
-      bell.object.add(z);
-      return z;
-    });
+    bell.snooze = addSnooze(bell.object, [0, 2.3, 0], { sway: i });
     world.root.add(bell.object);
     return bell;
   });
@@ -275,14 +252,7 @@ export function createFriendModels(world) {
         pointAt(friend.dir, Math.max(ground.height - (swimming ? FLOAT : 0), over), bell.object.position);
         standUp(friend.dir, friend.heading, bell.object.quaternion);
         bell.animate({ t, dt, speed: dt > 0 ? moved / dt : 0, grounded: true, vy: 0, asleep: sleeping, swimming });
-        for (const z of bell.zs) {
-          z.visible = sleeping;
-          if (!sleeping) continue;
-          const k = (t * 0.35 + z.userData.phase) % 1;
-          z.position.set(0.5 + Math.sin(k * 6 + friend.index) * 0.3 + k * 0.6, 2.3 + k * 1.8, 0);
-          z.scale.setScalar(0.35 + k * 0.45);
-          z.material.opacity = Math.sin(k * Math.PI);
-        }
+        bell.snooze(t, sleeping);
       }
     },
   };

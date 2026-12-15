@@ -124,13 +124,15 @@ ringing its note. Bring them any sooner and a picture says there are still more 
 bell for each friend, in its colour, is pale while it hides, brightens as it follows and fills in
 as it comes home. Tap a friend at home to ring its note.
 
-Once all seven are home, everyone cheers: confetti flies, Bellamy and the friends twirl, the
-Pegasus flies down to circle round Bellamy and the friends sing *Frère Jacques* as a round, each
-friend ringing only its own notes and each voice coming in after the last. They keep singing it,
-over and over, and you only hear them near the tower. Play the bells yourself and they stop to
-listen: once you stop, the choir sings your tune back to you, then starts the song again.
-Whenever you like, press the hide and seek button and the friends ring their notes, twirl and dash
-off to hide somewhere new, hats and all, for another round of finding them.
+Once all seven are home, everyone cheers: confetti flies, Bellamy and the friends twirl and the
+friends sing *Frère Jacques* as a round, each friend ringing only its own notes and each voice
+coming in after the last. They keep singing it, over and over, and you only hear them near the
+tower. Play the bells yourself and they stop to listen: once you stop, the choir sings your tune
+back to you, then starts the song again. The Pegasus, fast asleep on the plaza by the tower till
+then, wakes up and flies round and round the tower while they sing. Whenever you like, press the
+hide and seek button and the friends ring their notes, twirl and dash off to hide somewhere new,
+hats and all, for another round of finding them, and the Pegasus flies back round to its spot and
+goes back to sleep.
 
 Floating bells drift all over Jinglewood, rising and sinking, swinging side to side and looping
 round, and they sink down low when Bellamy comes near. Jump up and catch one, or tap one or its
