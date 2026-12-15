@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { keptClear, pickClearings } from './clearing.js';
 import { createCritters } from './critters.js';
 import { toon, toonGradient } from './materials.js';
 import { createRng, fbm, randomDirection, smoothstep } from './noise.js';
@@ -130,11 +131,21 @@ function cull(patches, eye) {
 // meshes. Ones with a `top` low enough to jump onto can be stood on as a `platform` that far
 // round, or bounced on if they're `bouncy`, and the smallest of them are mounds to walk over.
 // `alive` ones can be booped, by bumping into them, `at` the spot they stand on, or by tapping
-// them, and every `flower` goes in the flower `bed` for the bell to run through.
+// them, and every `flower` goes in the flower `bed` for the bell to run through. Big things, and
+// anything to bump into, keep right out of the games' clearings, however far they spread; little
+// plants only keep off their bare ground.
 function placeProps(world, def, rng, room, bed) {
   const seasons = def.season && [def.season].flat();
   const footprint = def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
   const reach = footprint.length ? Math.max(...footprint.map((c) => Math.hypot(c.x, c.z) + c.r)) : 0.3;
+  const layers = Object.entries(def.build());
+  // How far out to the side it spreads.
+  const spread = Math.max(...layers.map(([, g]) => {
+    g.computeBoundingBox();
+    const { min, max } = g.boundingBox;
+    return Math.max(-min.x, max.x, -min.z, max.z);
+  }));
+  const big = footprint.length > 0 || def.alive;
   const placed = [];
   const colors = [];
   for (let i = 0; i < def.count; i++) {
@@ -149,6 +160,7 @@ function placeProps(world, def, rng, room, bed) {
       } else {
         if (arcBetween(dir, NORTH) < 14 + reach * size) continue;
         if (arcBetween(dir, SPAWN.dir) < reach * size + 4) continue;
+        if (keptClear(world.sites, dir, spread * size, big)) continue;
         const ground = groundAt(dir);
         if (ground.liquid) continue;
         if (isBlocked(room.around(dir), dir, reach * size + (def.gap ?? 1.5))) continue;
@@ -174,9 +186,8 @@ function placeProps(world, def, rng, room, bed) {
     }
   }
 
-  const layers = Object.entries(def.build());
   // How far round from its foot the top of the tallest copy can still be seen over the horizon.
-  const top = Math.max(...layers.map(([, g]) => (g.computeBoundingBox(), g.boundingBox.max.y))) * def.scale[1];
+  const top = Math.max(...layers.map(([, g]) => g.boundingBox.max.y)) * def.scale[1];
   const tall = Math.acos(PLANET_RADIUS / (PLANET_RADIUS + top));
   const meshes = patchUp(def, placed).flatMap((patch) => layers.map(([layer, geometry]) => {
     const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, def), patch.members.length);
@@ -227,11 +238,15 @@ function ponds() {
   return mesh;
 }
 
-// The layout is the same every time; where the bell friends fall asleep is not.
-export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 ** 32) } = {}) {
+// The layout is the same every time; where the bell friends fall asleep is not. A clearing is kept
+// for each of the `sites` to play games in.
+export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 ** 32), sites = [] } = {}) {
   const rng = createRng(seed);
   const root = new THREE.Group();
-  const world = { root, colliders: [], platforms: [], animators: [], patches: [], boopables: [] };
+  const world = {
+    root, colliders: [], platforms: [], animators: [], patches: [], boopables: [],
+    sites: pickClearings(sites, createRng(seed + 1), SPAWN.dir),
+  };
 
   const ground = new THREE.Mesh(createPlanetGeometry(groundColor), toon(0xffffff, { vertexColors: true, rim: false }));
   ground.receiveShadow = true;

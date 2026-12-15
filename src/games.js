@@ -1,0 +1,20 @@
+import { race } from './race.js';
+
+// Little games to stumble on round Jinglewood, each in a clearing of its own. Nothing is scored.
+// Whatever happens is told to `on(what, at, kind)`, as with everything else to play with.
+export const GAMES = [race];
+
+// Set up every game in the clearing the world kept for it. Returns `update(t, dt, bell, on)`,
+// with the bell's { dir, height, vel, grounded, radius }.
+export function createGames(world, rng) {
+  const games = world.sites.map((site) => site.create(world, site, rng));
+  let wasGrounded = true;
+  return {
+    update(t, dt, bell, on) {
+      // Whether the bell's just come down from a jump.
+      const landing = { ...bell, landed: bell.grounded && !wasGrounded };
+      wasGrounded = bell.grounded;
+      for (const game of games) game.update(t, dt, landing, on);
+    },
+  };
+}

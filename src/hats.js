@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Kit, layerMaterial } from './props.js';
+import { Kit, model } from './props.js';
 
 // Hats for Bellamy to find and wear, one kind for each season, made to sit on the crown of a
 // bell standing at the origin.
@@ -71,12 +71,4 @@ export function passDown(wearers, next) {
 }
 
 // A hat of this `kind` to wear.
-export function hat(kind) {
-  const group = new THREE.Group();
-  for (const [layer, geometry] of Object.entries(HATS.find((h) => h.kind === kind).build())) {
-    const mesh = new THREE.Mesh(geometry, layerMaterial(layer));
-    mesh.castShadow = true;
-    group.add(mesh);
-  }
-  return group;
-}
+export const hat = (kind) => model(HATS.find((h) => h.kind === kind).build());

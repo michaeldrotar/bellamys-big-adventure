@@ -53,7 +53,7 @@ const faceOn = (kit, at, r, size, scale = [1, 1, 1]) =>
     depth: (x, y) => at[2] + scale[2] * r * Math.sqrt(Math.max(0, 1 - (x / (r * scale[0])) ** 2 - ((y - at[1]) / (r * scale[1])) ** 2)),
   });
 
-function bunny() {
+export function bunny() {
   const kit = new Kit();
   kit.add('tint', sphere(0.38, 14, 10), 0xffffff, { at: [0, 0.38, -0.08], scale: [1, 0.95, 1.15] });
   kit.add('tint', sphere(0.3, 14, 10), 0xffffff, { at: [0, 0.8, 0.18] });

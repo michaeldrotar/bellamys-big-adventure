@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { keptClear } from './clearing.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
 import { pointAt, standUp, tangentAt } from './sphere.js';
@@ -19,7 +20,7 @@ export function findHidingSpot(world, rng, avoid = []) {
     randomDirection(rng, dir);
     const land = heightAt(dir);
     if (land < WATER_LEVEL + 0.4) continue;
-    if (isBlocked(world.colliders, dir, CLEARANCE)) continue;
+    if (isBlocked(world.colliders, dir, CLEARANCE) || keptClear(world.sites, dir, CLEARANCE)) continue;
     if (avoid.some((other) => other.angleTo(dir) < SPREAD)) continue;
     return { dir, height: land };
   }

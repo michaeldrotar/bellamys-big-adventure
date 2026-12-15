@@ -87,6 +87,17 @@ export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, aliv
     ? glow(WHITE, { vertexColors: true, intensity, sway, alive, see })
     : toon(WHITE, { vertexColors: true, sway, alive, see });
 
+// One of something built from a kit's layers, standing on its own.
+export function model(layers, options) {
+  const group = new THREE.Group();
+  for (const [layer, geometry] of Object.entries(layers)) {
+    const mesh = new THREE.Mesh(geometry, layerMaterial(layer, options));
+    mesh.castShadow = layer !== 'glow';
+    group.add(mesh);
+  }
+  return group;
+}
+
 const INK = 0x2b1a2f;
 const BLUSH = 0xff8fb8;
 

@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { keptClear } from './clearing.js';
 import { HATS } from './hats.js';
 import { toon, toonGradient } from './materials.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
-import { Kit, layerMaterial, smiley } from './props.js';
+import { Kit, layerMaterial, model, smiley } from './props.js';
 import { seasonAt } from './seasons.js';
 import { PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt } from './sphere.js';
 import { groundAt } from './terrain.js';
@@ -30,10 +31,10 @@ const matrix = new THREE.Matrix4();
 const turn = new THREE.Quaternion();
 const scale = new THREE.Vector3();
 
-// A clear spot on dry ground in `season`, with room `clearance` round it.
+// A clear spot on dry ground in `season`, out of the games' clearings, with room `clearance` round it.
 function spotIn(world, rng, season, clearance, out = new THREE.Vector3()) {
   do randomDirection(rng, out);
-  while (seasonAt(out) !== season || groundAt(out).liquid || isBlocked(world.colliders, out, clearance));
+  while (seasonAt(out) !== season || groundAt(out).liquid || isBlocked(world.colliders, out, clearance) || keptClear(world.sites, out, clearance));
   return out;
 }
 
@@ -161,13 +162,7 @@ function snowman(scarf) {
   kit.add('base', new THREE.TorusGeometry(0.5, 0.11, 8, 20), scarf, { at: [0, 3.12, 0], rot: [Math.PI / 2, 0, 0] });
   for (const s of [-1, 1]) kit.add('base', new THREE.CylinderGeometry(0.035, 0.045, 0.95, 5), 0x8a5a3a, { at: [s * 0.95, 2.65, 0], rot: [0, 0, s * 1.1] });
   for (const y of [2.25, 2.6]) kit.add('base', sphere(0.06, 6, 4), 0x2b1a2f, { at: [0, y, Math.sqrt(0.72 ** 2 - (y - 2.45) ** 2)] });
-  const group = new THREE.Group();
-  for (const [layer, geometry] of Object.entries(kit.build())) {
-    const mesh = new THREE.Mesh(geometry, layerMaterial(layer, { see: true }));
-    mesh.castShadow = true;
-    group.add(mesh);
-  }
-  return group;
+  return model(kit.build(), { see: true });
 }
 
 const SCARVES = [0xff6f91, 0x5ec8ff, 0xffe156, 0xb58cff, 0x7be07b];

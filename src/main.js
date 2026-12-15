@@ -12,6 +12,7 @@ import { reach } from './camera.js';
 import { FLOAT, TOWER_REACH, WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
 import { readIntent } from './controls.js';
 import { darkness, sunAt } from './daylight.js';
+import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
 import { createHud } from './hud.js';
 import { ringHint, settle } from './hunt.js';
@@ -74,7 +75,7 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.in
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-const world = buildWorld();
+const world = buildWorld({ sites: GAMES });
 scene.add(world.root);
 const atmosphere = createAtmosphere(scene, bloom);
 const bell = createBell();
@@ -101,6 +102,7 @@ const savedVolume = (() => {
 heard(savedVolume === null ? audio.volume : audio.setVolume(Number(savedVolume)));
 const bits = createBits(scene);
 const play = createPlay(world, createRng(5));
+const games = createGames(world, createRng(6));
 const petals = createPetals(world.root);
 hud.showPortraits(drawPortraits());
 const drawPrizes = createPrizeModels(world);
@@ -539,8 +541,9 @@ function updatePlayer(dt) {
 // The bell, as things to play with see it.
 const playing = () => ({ ...player, radius: bell.radius });
 
-// Splashes, fluff, leaves, snowmen and hats from playing about, each with a burst of bits, what
-// happens next, such as a sound, and, for splashes, a ring spreading across the water.
+// Splashes, fluff, leaves, snowmen and hats from playing about, and everything that happens in
+// the games, each with what happens next, such as a sound, maybe a burst of bits, and, for
+// splashes, a ring spreading across the water.
 const PLAYED = {
   splash: { bits: SPLASH, then: () => audio.splash(), ring: 6 },
   paddle: { bits: PADDLE, then: () => audio.splash(0.4), ring: 3 },
@@ -548,6 +551,10 @@ const PLAYED = {
   leaves: { bits: LEAVES, then: () => audio.rustle() },
   snowman: { bits: SNOW, then: () => (audio.pickup(), bell.twirl()) },
   hat: { bits: SPARKLE, then: (kind) => (audio.pickup(), dressUp(kind), bell.twirl()) },
+  // The rabbit's countdown, and the end of the race.
+  ready: { then: () => audio.note(880, 0, 0.16) },
+  go: { bits: SPARKLE, then: () => audio.note(1318.5, 0, 0.24) },
+  finish: { bits: CONFETTI, then: (_, dir) => (audio.pickup(), critterSays('bunny', 'giggle', dir)) },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who
 // hands theirs to the next, and so on down the line.
@@ -559,8 +566,8 @@ function dressUp(kind) {
 const above = new THREE.Vector3();
 function played(what, at, kind) {
   const { bits: style, then, ring: grow } = PLAYED[what];
-  then(kind);
-  bits.burst(at, above.copy(at).normalize(), style);
+  then(kind, above.copy(at).normalize());
+  if (style) bits.burst(at, above, style);
   if (grow) addRing(at, { color: 0xeafaff, grow, life: 1, opacity: 0.8 });
 }
 
@@ -899,7 +906,10 @@ function frame(now) {
 
   const dark = darkness(sun.height);
   world.update(elapsed, dt, player, dark, critterSays);
-  if (game.started) play.update(elapsed, dt, playing(), played);
+  if (game.started) {
+    play.update(elapsed, dt, playing(), played);
+    games.update(elapsed, dt, playing(), played);
+  }
   audio.ambience({ dark, cold: seasonWeights(player.dir, weights)[WINTER], t: elapsed });
   ALIVE.time.value = elapsed;
   ALIVE.bell.value.copy(bell.object.position);

@@ -1,0 +1,37 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { pickClearings } from '../src/clearing.js';
+import { createRng } from '../src/noise.js';
+import { race } from '../src/race.js';
+import { groundAt } from '../src/terrain.js';
+import { SPAWN } from '../src/world.js';
+
+// A game set up in a clearing of its own, with the bell standing where it starts. `run` plays it
+// for a while, and `said` is everything that happened.
+function setUp(game) {
+  const world = { root: new THREE.Group(), colliders: [], platforms: [] };
+  const [site] = pickClearings([game], createRng(1), SPAWN.dir);
+  const { update, start } = game.create(world, site, createRng(2));
+  const bell = { dir: start.clone(), height: groundAt(start).height, vel: new THREE.Vector3(), grounded: true, landed: false, radius: 0.9 };
+  const said = [];
+  let t = 0;
+  const run = (seconds) => {
+    for (let i = 0; i < seconds * 50; i++) {
+      update((t += 0.02), 0.02, bell, (what) => said.push(what));
+      bell.landed = false;
+    }
+  };
+  const goTo = (dir) => {
+    bell.dir.copy(dir);
+    bell.height = groundAt(dir).height;
+  };
+  return { world, site, start, bell, said, run, goTo };
+}
+
+describe('little games', () => {
+  it('races the rabbit once round the track when the bell comes up to it', () => {
+    const { said, run } = setUp(race);
+    run(12);
+    expect(said).toEqual(['ready', 'ready', 'go', 'finish']);
+  });
+});
