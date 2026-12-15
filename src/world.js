@@ -135,7 +135,7 @@ function cull(patches, eye) {
 // plants only keep off their bare ground. Copies kept `apart` keep that far from each other.
 function placeProps(world, def, rng, room, bed) {
   const seasons = def.season && [def.season].flat();
-  const footprint = def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
+  const footprint = footprintOf(def);
   const reach = footprint.length ? Math.max(...footprint.map((c) => Math.hypot(c.x, c.z) + c.r)) : 0.3;
   const layers = Object.entries(def.build());
   // How far out to the side it spreads.
@@ -170,29 +170,51 @@ function placeProps(world, def, rng, room, bed) {
         height = (footprint.length ? lowestGround(reach * size * 0.7) : ground.height) - (def.sink ?? 0.15) * size;
       }
       tangentAt(up, rng() * Math.PI * 2, forward);
-      standUp(up, forward, quaternion);
-      placed.push(new THREE.Matrix4().compose(pointAt(dir, height, point), quaternion, scaling.setScalar(size)));
+      placed.push(standOne(world, def, room, dir, height, forward, size));
       if (def.apart) spots.push(dir.clone());
       if (def.flower) bed.add({ dir: dir.clone(), at: point.clone(), touched: -Infinity });
       if (def.palette) colors.push(new THREE.Color(rng.pick(def.palette)));
-      right.crossVectors(forward, up);
-      const top = def.top && { top: height + def.top * size };
-      for (const c of footprint) {
-        const at = dir.clone().addScaledVector(right, (c.x * size) / PLANET_RADIUS).addScaledVector(forward, (c.z * size) / PLANET_RADIUS).normalize();
-        room.add({ dir: at, r: c.r * size, ...top, ...(def.alive && { at: point.clone(), booped: -Infinity, giggle: def.giggle !== false }) });
-      }
-      if (def.platform) {
-        const mound = !def.bouncy && (def.top - (def.sink ?? 0.15)) * size <= MOUND;
-        world.platforms.push(Object.assign(world.colliders.at(-1), { reach: def.platform * size, bouncy: Boolean(def.bouncy), mound }));
-      }
       break;
     }
   }
 
+  const meshes = standCopies(world, def, layers, placed, colors);
+  if (def.altitude) {
+    // Clouds drift slowly around the planet.
+    const speed = rng.range(0.004, 0.008);
+    world.animators.push((t) => meshes.forEach((mesh) => (mesh.rotation.y = t * speed)));
+  }
+}
+
+// What a prop bumps into, round its foot.
+const footprintOf = (def) => def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
+
+// Stand a copy of a prop at `dir`, `height` up, facing along `forward` and `size` times as big,
+// putting what it bumps into in the `room`. Returns where it stands.
+export function standOne(world, def, room, dir, height, forward, size) {
+  standUp(dir, forward, quaternion);
+  const placed = new THREE.Matrix4().compose(pointAt(dir, height, point), quaternion, scaling.setScalar(size));
+  right.crossVectors(forward, dir);
+  const top = def.top && { top: height + def.top * size };
+  for (const c of footprintOf(def)) {
+    const at = dir.clone().addScaledVector(right, (c.x * size) / PLANET_RADIUS).addScaledVector(forward, (c.z * size) / PLANET_RADIUS).normalize();
+    room.add({ dir: at, r: c.r * size, ...top, ...(def.alive && { at: point.clone(), booped: -Infinity, giggle: def.giggle !== false }) });
+  }
+  if (def.platform) {
+    const mound = !def.bouncy && (def.top - (def.sink ?? 0.15)) * size <= MOUND;
+    world.platforms.push(Object.assign(world.colliders.at(-1), { reach: def.platform * size, bouncy: Boolean(def.bouncy), mound }));
+  }
+  return placed;
+}
+
+// Draw a prop's `layers` at every one of the `placed` matrices, each tinted its own colour from
+// `colors`, as a few instanced meshes. Alive ones can be booped.
+export function standCopies(world, def, layers, placed, colors) {
   // How far round from its foot the top of the tallest copy can still be seen over the horizon.
-  const top = Math.max(...layers.map(([, g]) => g.boundingBox.max.y)) * def.scale[1];
+  const biggest = placed.reduce((most, m) => Math.max(most, m.getMaxScaleOnAxis()), 0);
+  const top = Math.max(...layers.map(([, g]) => (g.computeBoundingBox(), g.boundingBox.max.y))) * biggest;
   const tall = Math.acos(PLANET_RADIUS / (PLANET_RADIUS + top));
-  const meshes = patchUp(def, placed).flatMap((patch) => layers.map(([layer, geometry]) => {
+  return patchUp(def, placed).flatMap((patch) => layers.map(([layer, geometry]) => {
     const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, def), patch.members.length);
     patch.members.forEach((k, i) => {
       mesh.setMatrixAt(i, placed[k]);
@@ -213,12 +235,6 @@ function placeProps(world, def, rng, room, bed) {
     world.root.add(mesh);
     return mesh;
   }));
-
-  if (def.altitude) {
-    // Clouds drift slowly around the planet.
-    const speed = rng.range(0.004, 0.008);
-    world.animators.push((t) => meshes.forEach((mesh) => (mesh.rotation.y = t * speed)));
-  }
 }
 
 // Ponds: clear water, frozen over in winter.

@@ -53,7 +53,10 @@ nothing to win or lose:
 Landmarks stand in the same places every game, so you can learn your way about Jinglewood. Each
 season has a giant tree you can see from far off: a huge blossom tree in spring with golden bells
 hanging under it, a sunflower taller than a house in summer, a great broad oak in autumn, and in
-winter a tall snowy pine with a star on top and fairy lights that twinkle.
+winter a tall snowy pine with a star on top and fairy lights that twinkle. Each season has a
+cluster of something too: a winding walk under arches of flowers in spring, a circle of smiling
+standing stones round a flat one to hop up on in summer, a fairy ring of giant toadstools with
+sparkles floating inside it in autumn, and a grove of giant candy canes in winter.
 
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever

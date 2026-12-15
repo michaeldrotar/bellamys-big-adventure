@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { GAMES } from '../src/games.js';
+import { GAMES, createGames } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
+import { createRng } from '../src/noise.js';
 import { seasonAt } from '../src/seasons.js';
 import { PLANET_RADIUS, arcBetween } from '../src/sphere.js';
 import { buildWorld } from '../src/world.js';
@@ -32,5 +33,14 @@ describe('Jinglewood', () => {
     const shown = (inView) => world.patches.filter((m) => m.visible && m.userData.patch.middle.y > 0 === inView).length;
     expect(shown(true)).toBeGreaterThan(0);
     expect(shown(false)).toBe(0);
+  });
+
+  it('stands every landmark in its clearing, with big things there to boop', () => {
+    const before = world.colliders.length;
+    const boopable = world.boopables.length;
+    createGames(world, createRng(6));
+    const stood = world.colliders.slice(before);
+    for (const site of world.sites.slice(GAMES.length)) expect(stood.some((c) => arcBetween(c.dir, site.dir) < site.r)).toBe(true);
+    expect(world.boopables.length).toBeGreaterThan(boopable);
   });
 });

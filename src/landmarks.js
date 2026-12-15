@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { layout } from './clearing.js';
-import { BLOSSOM, FALL, GOLD, Kit, WHITE, bellGeometry, cylinder, model, smiley, sphere, surfaceZ, torus } from './props.js';
+import { BLOSSOM, FALL, GOLD, Kit, PROPS, WHITE, bellGeometry, cylinder, model, smiley, sphere, surfaceZ, torus } from './props.js';
+import { flatten } from './sphere.js';
+import { groundAt } from './terrain.js';
+import { standCopies, standOne } from './world.js';
 
 // Things to find your way by, each in a clearing of its own, the same in every game: a giant tree in
-// every season, big enough to be seen from far off.
+// every season, big enough to be seen from far off, and a cluster of something in every season.
 
 const BARK = 0xc98f6b;
 const LEAF = 0x5fbf6a;
@@ -112,34 +115,142 @@ function bigPine() {
   return { tree: kit.build(), strings: strings.map((s) => s.build().glow) };
 }
 
-// A landmark in `season` a clearing `r` round, with a giant tree standing in the middle, bumped
-// into as far round as its trunk. It sways ever so slowly.
-function giant(season, r, trunkReach, build) {
-  return {
-    season,
-    r,
-    bare: (d) => d < trunkReach + 0.5,
-    create(world, site) {
-      const ground = layout(site);
-      const { tree, strings = [] } = build();
-      const sway = model(tree, { see: true });
-      const lights = strings.map((geometry) => new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true })));
-      for (const light of lights) sway.add(light);
-      world.root.add(ground.put(new THREE.Group().add(sway), 0, 0, -0.3));
-      world.colliders.push({ dir: site.dir.clone(), r: trunkReach });
-      return {
-        update(t) {
-          sway.rotation.set(Math.sin(t * 0.4) * 0.008, 0, Math.sin(t * 0.5) * 0.012);
-          lights.forEach((light, i) => light.material.color.setScalar(1.1 + 0.8 * Math.sin(t * 2.4 + i * Math.PI)));
-        },
-      };
-    },
+// A giant tree standing in the middle of a clearing, bumped into as far round as its trunk. It
+// sways ever so slowly.
+const giant = (trunkReach, build) => (world, ground, site) => {
+  const { tree, strings = [] } = build();
+  const sway = model(tree, { see: true });
+  const lights = strings.map((geometry) => new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true })));
+  for (const light of lights) sway.add(light);
+  world.root.add(ground.put(new THREE.Group().add(sway), 0, 0, -0.3));
+  world.colliders.push({ dir: site.dir.clone(), r: trunkReach });
+  return (t) => {
+    sway.rotation.set(Math.sin(t * 0.4) * 0.008, 0, Math.sin(t * 0.5) * 0.012);
+    lights.forEach((light, i) => light.material.color.setScalar(1.1 + 0.8 * Math.sin(t * 2.4 + i * Math.PI)));
+  };
+};
+
+const prop = (name) => PROPS.find((def) => def.name === name);
+
+// Stand copies of a prop like those all over Jinglewood at `spots` in a clearing, each
+// { x, z, yaw, size }, facing along z turned `yaw` round, coloured in turn from its palette.
+function standAt(world, ground, def, spots) {
+  const room = { add: (c) => world.colliders.push(c) };
+  const placed = spots.map(({ x, z, yaw = 0, size = 1 }) => {
+    const dir = ground.dirAt(x, z);
+    const forward = flatten(ground.dirAt(x + Math.sin(yaw), z + Math.cos(yaw)).sub(dir), dir).normalize();
+    return standOne(world, def, room, dir, groundAt(dir).height - (def.sink ?? 0.15) * size, forward, size);
+  });
+  const colors = def.palette ? spots.map((_, i) => new THREE.Color(def.palette[i % def.palette.length])) : [];
+  standCopies(world, def, Object.entries(def.build()), placed, colors);
+}
+
+// `count` spots in a ring `out` from the middle, turned `turn` round, all facing in.
+const facingIn = (count, out, turn = 0) =>
+  Array.from({ length: count }, (_, i) => {
+    const a = (i / count) * Math.PI * 2 + turn;
+    const x = Math.cos(a) * out;
+    const z = Math.sin(a) * out;
+    return { x, z, yaw: Math.atan2(-x, -z) };
+  });
+
+// A fairy ring of giant toadstools, with sparkles floating round inside it.
+function fairyRing(world, ground) {
+  standAt(world, ground, prop('mushroom'), facingIn(10, 7).map((spot, i) => ({ ...spot, size: 2.2 + (i % 3) * 0.25 })));
+  const kit = new Kit();
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.4;
+    const out = 0.8 + (i % 4) * 1.3;
+    kit.add('glow', sphere(0.12, 6, 4), i % 2 ? 0xfff3a0 : 0xffc4e1, { at: [Math.cos(a) * out, 0.7 + (i % 5) * 0.45, Math.sin(a) * out] });
+  }
+  const sparkles = model(kit.build());
+  world.root.add(ground.put(new THREE.Group().add(sparkles), 0, 0));
+  return (t) => {
+    sparkles.rotation.y = t * 0.25;
+    sparkles.position.y = Math.sin(t * 0.9) * 0.25;
   };
 }
 
+// A standing stone with a sleepy smile.
+function standingStone() {
+  const kit = new Kit();
+  kit.add('tint', new THREE.CapsuleGeometry(1, 2.4, 6, 16), WHITE, { at: [0, 1.9, 0], scale: [1, 1, 0.7] });
+  smiley(kit, { y: 2.1, depth: (x) => 0.7 * Math.sqrt(Math.max(0, 1 - x * x)), size: 0.65 });
+  return kit.build();
+}
+const STONE = { build: standingStone, palette: [0xc4b5f5, 0xa8d8f0, 0xf5c4a8, 0xb0e6c8, 0xf5b8d4], radius: 1, alive: true };
+
+// A circle of standing stones round a flat one to hop up on.
+function standingStones(world, ground) {
+  standAt(world, ground, STONE, facingIn(10, 7).map((spot, i) => ({ ...spot, size: 1 + (i % 3) * 0.15 })));
+  standAt(world, ground, prop('pebble'), [{ x: 0, z: 0, size: 1.6 }]);
+}
+
+// A candy cane taller than Bellamy, striped in its own colour.
+function candyCane() {
+  const kit = new Kit();
+  for (let i = 0; i < 8; i++) kit.add(i % 2 ? 'base' : 'tint', cylinder(0.28, 0.28, 0.5, 12), WHITE, { at: [0, 0.25 + i * 0.5, 0] });
+  for (let k = 0; k < 6; k++) kit.add(k % 2 ? 'base' : 'tint', torus(0.8, 0.28, Math.PI / 6, 6), WHITE, { at: [0.8, 4, 0], rot: [0, 0, (k * Math.PI) / 6] });
+  kit.add('tint', cylinder(0.28, 0.28, 0.5, 12), WHITE, { at: [1.6, 3.75, 0] });
+  kit.add('tint', sphere(0.28, 12, 6), WHITE, { at: [1.6, 3.5, 0] });
+  return kit.build();
+}
+const CANE = { build: candyCane, palette: [0xff5d73, 0xff8fb8, 0x7be07b, 0x5ec8ff], radius: 0.3, alive: true, giggle: false };
+
+// A grove of candy canes, every which way.
+function caneGrove(world, ground) {
+  standAt(world, ground, CANE, Array.from({ length: 12 }, (_, i) => {
+    const a = i * 2.4;
+    const out = 1.6 * Math.sqrt(i + 0.5);
+    return { x: Math.cos(a) * out, z: Math.sin(a) * out, yaw: i * 1.7, size: 1.1 + (i % 3) * 0.2 };
+  }));
+}
+
+// An arch of flowers wide and tall enough to walk under, all in its own colour.
+const ARCH_REACH = 2.6;
+function flowerArch() {
+  const kit = new Kit();
+  kit.add('base', torus(ARCH_REACH, 0.2, Math.PI, 28), LEAF);
+  for (let i = 0; i <= 14; i++) {
+    const a = (i / 14) * Math.PI;
+    const side = i % 2 ? 1 : -1;
+    const [x, y] = [Math.cos(a) * ARCH_REACH, Math.sin(a) * ARCH_REACH];
+    kit.add('tint', sphere(0.38, 10, 8), WHITE, { at: [x, y, side * 0.12] });
+    kit.add('base', sphere(0.14, 8, 6), 0xfff08a, { at: [x, y, side * 0.44] });
+    kit.add('base', sphere(1, 6, 4), 0x6fcf7a, { at: [x * 1.12, y * 1.12, -side * 0.1], rot: [0, 0, a], scale: [0.12, 0.3, 0.08] });
+  }
+  return kit.build();
+}
+const ARCH = {
+  build: flowerArch, palette: [0xff8fb8, 0xffe156, 0xc9a0ff, 0xfff4fa, 0xff9f45], alive: true, giggle: false,
+  colliders: [{ x: -ARCH_REACH, z: 0, r: 0.35 }, { x: ARCH_REACH, z: 0, r: 0.35 }],
+};
+
+// A winding garden walk under a row of flower arches.
+function flowerArches(world, ground) {
+  const wind = (z) => Math.sin(z * 0.35) * 1.6;
+  standAt(world, ground, ARCH, [-6, -3, 0, 3, 6].map((z) => ({ x: wind(z), z, yaw: Math.atan(0.56 * Math.cos(z * 0.35)), size: 1.25 })));
+}
+
+// A landmark in `season`, a clearing `r` round with nothing growing in it out to `bare`, where
+// `build(world, ground, site)` stands everything there and returns how it moves, if it does.
+const landmark = (season, r, bare, build) => ({
+  season,
+  r,
+  bare: (d) => d < bare,
+  create(world, site) {
+    const move = build(world, layout(site), site);
+    return { update: (t) => move?.(t) };
+  },
+});
+
 export const LANDMARKS = [
-  giant('spring', 8, 1.6, () => ({ tree: bigBlossom() })),
-  giant('summer', 4.5, 0.6, () => ({ tree: bigSunflower() })),
-  giant('autumn', 9, 2, () => ({ tree: bigOak() })),
-  giant('winter', 7, 1, bigPine),
+  landmark('spring', 8, 2.1, giant(1.6, () => ({ tree: bigBlossom() }))),
+  landmark('summer', 4.5, 1.1, giant(0.6, () => ({ tree: bigSunflower() }))),
+  landmark('autumn', 9, 2.5, giant(2, () => ({ tree: bigOak() }))),
+  landmark('winter', 7, 1.5, giant(1, bigPine)),
+  landmark('autumn', 10.5, 6, fairyRing),
+  landmark('summer', 9, 6, standingStones),
+  landmark('winter', 8, 0, caneGrove),
+  landmark('spring', 9, 0, flowerArches),
 ];
