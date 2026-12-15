@@ -53,6 +53,7 @@ call out at night.
 | <kbd>Space</kbd> | Jump |
 | <kbd>R</kbd> | Ring and listen |
 | <kbd>M</kbd> | Hush, or turn the sound back up |
+| <kbd>Enter</kbd> | Hide and seek, once everyone's home |
 | Drag / scroll | Look around / zoom |
 | Tap or click the ground | Go there |
 | Tap or click a house, tree or critter | Boop it, and go there |
@@ -97,9 +98,11 @@ little bell for each friend, in its colour, dozes while it sleeps, brightens as 
 fills in as it comes home. Friends at home keep singing, loudest by the tower. Tap a friend at
 home to ring its note along with them.
 
-Once all seven are home, the Pegasus flies down to see them and the friends sing the song as a
-round, each voice coming in after the last. Then play the bells yourself: once you stop, the
-choir sings your tune back to you. The round arrow button starts over.
+Once all seven are home, everyone cheers: confetti flies, Bellamy and the friends twirl, the
+Pegasus flies down to circle round Bellamy and the friends sing the song as a round, each voice
+coming in after the last. Then play the bells yourself: once you stop, the choir sings your tune
+back to you. Whenever you like, press the hide and seek button and the friends dash off to fall
+asleep somewhere new, hats and all, for another round of finding them.
 
 Golden floating bells drift low over Jinglewood: jump up and catch one, and a rainbow shines up
 from the nearest friend still asleep.

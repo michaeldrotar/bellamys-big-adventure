@@ -181,7 +181,7 @@ window.addEventListener('keydown', (event) => {
   keys.add(event.code);
   if (event.repeat) return;
   if (event.code === 'Space') jumpQueued = true;
-  if (event.code === 'Enter' && game.won) playAgain();
+  if (event.code === 'Enter') hideAndSeek();
   if (event.code === 'KeyR') ring();
   if (event.code === 'KeyM') heard(audio.toggleMute());
   // Number keys play the bell friends at home, from the big low one up.
@@ -221,9 +221,7 @@ hud.onButton('start-btn', () => start());
 hud.onButton('ring-btn', () => ring());
 hud.onButton('mute-btn', () => heard(audio.toggleMute()));
 hud.onVolume((volume) => heard(audio.setVolume(volume)));
-hud.onButton('again-btn', () => playAgain());
-hud.onButton('restart-btn', () => playAgain());
-hud.onButton('keep-btn', () => keepPlaying());
+hud.onButton('seek-btn', () => hideAndSeek());
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -405,15 +403,16 @@ function start() {
   cue('ring-btn');
 }
 
-function playAgain() {
-  if (!game.won && !game.done) return;
-  hud.hideWin();
-  hud.showRestart(false);
-  Object.assign(game, { won: false, done: false, boost: 0 });
+// Once everyone's home and the cheering's over, the friends can dash off and fall asleep somewhere
+// new, hats and all, for another round of finding them.
+function hideAndSeek() {
+  if (!game.done || game.won) return;
+  hud.showSeek(false);
+  Object.assign(game, { done: false, boost: 0 });
   Object.assign(song, { beat: 0, part: 'loop' });
   echo = { notes: [], wait: 0 };
   hideEverything(player);
-  hud.toast(SAY.again, 4);
+  hud.toast(SAY.seek, 4);
   cue('ring-btn');
 }
 
@@ -624,24 +623,26 @@ function placeBell() {
   standUp(player.dir, player.heading, bell.object.quaternion);
 }
 
+// Yay, everyone's home! Confetti flies and Bellamy and the friends twirl while the Pegasus flies
+// round, and then it's time to play the bells, or to play hide and seek.
+const YAY = 5;
 function celebrate() {
   game.won = true;
   game.compass = 0;
   clearGoal();
   player.vel.set(0, 0, 0);
   audio.fanfare();
-  bits.burst(bell.object.position, player.dir, CONFETTI);
-  hud.toast(SAY.won, 3);
+  bell.twirl();
+  for (let i = 0; i < 4; i++) setTimeout(() => bits.burst(bell.object.position, player.dir, CONFETTI), i * 900);
+  friends.forEach((f, i) => setTimeout(() => drawFriends.models[f.index].twirl(), 500 + i * 200));
+  hud.toast(SAY.won, YAY);
   cue(null);
-  setTimeout(() => hud.showWin(), 1800);
-}
-
-// Carry on once every friend is home, to play the bells.
-function keepPlaying() {
-  hud.hideWin();
-  game.won = false;
-  hud.showRestart(true);
-  hud.toast(SAY.play, 4);
+  setTimeout(() => {
+    game.won = false;
+    hud.toast(SAY.play, 4);
+    hud.showSeek(true);
+    cue('seek-btn');
+  }, YAY * 1000);
 }
 
 // Friends following the bell go home once it brings every one of them to the tower, each ringing

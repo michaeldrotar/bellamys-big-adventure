@@ -75,18 +75,12 @@ export function createHud() {
         handler();
       });
     },
-    // A button to start over, for little ringers playing on after everyone's home.
-    showRestart(show) {
-      $('restart-btn').hidden = !show;
+    // A button for a game of hide and seek, once everyone's home.
+    showSeek(show) {
+      $('seek-btn').hidden = !show;
     },
     hideStart() {
       $('start').hidden = true;
-    },
-    showWin() {
-      $('win').hidden = false;
-    },
-    hideWin() {
-      $('win').hidden = true;
     },
   };
 }

@@ -427,27 +427,15 @@ kbd {
   flex-wrap: wrap;
 }
 
-.card h1 .i {
-  filter: none;
-}
-
 .candy.big {
   font-size: 1.5rem;
   padding: 0.45em 1.4em;
   margin-top: 8px;
 }
 
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 8px;
-}
-
 /* ---------- pictures ---------- */
 
-/* Each picture sits on a soft round backdrop so a white Pegasus still stands out. */
+/* Each picture sits on a soft round backdrop. */
 .portrait {
   width: 120px;
   height: 120px;
@@ -456,37 +444,6 @@ kbd {
   border-radius: 50%;
   background: radial-gradient(circle, #fff3fa 0%, #ffd6ec 55%, #cfe6ff 100%);
   box-shadow: 0 6px 16px rgb(58 33 71 / 0.18);
-}
-
-/* The Pegasus shines out of a slowly turning burst of light, flying gently up and down. */
-@property --shine {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-
-.portrait.big {
-  display: block;
-  width: 180px;
-  height: 180px;
-  margin: 4px auto 8px;
-  background:
-    radial-gradient(circle, #fff3fa 20%, transparent 72%),
-    repeating-conic-gradient(from var(--shine), #fff1a8 0 15deg, #ffd6ec 15deg 30deg);
-  box-shadow: 0 0 0 6px rgb(255 241 168 / 0.6), 0 6px 16px rgb(58 33 71 / 0.18);
-  animation: shine 16s linear infinite, fly 2.4s ease-in-out infinite;
-}
-
-@keyframes shine {
-  to {
-    --shine: 360deg;
-  }
-}
-
-@keyframes fly {
-  50% {
-    translate: 0 -6px;
-  }
 }
 
 .story {
@@ -624,7 +581,7 @@ body.touch .buttons {
   right: calc(16px + env(safe-area-inset-right));
   bottom: calc(16px + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-areas: '. restart' 'ring jump';
+  grid-template-areas: '. seek' 'ring jump';
   gap: 12px;
   place-items: center;
   touch-action: none;
@@ -637,19 +594,13 @@ body.touch .buttons .candy {
   font-size: 1.7rem;
 }
 
-body.touch #restart-btn {
-  width: 48px;
-  height: 48px;
-  font-size: 1.2rem;
-}
-
 body.touch #jump-btn {
   width: 86px;
   height: 86px;
   font-size: 2.2rem;
 }
 
-#restart-btn { grid-area: restart; }
+#seek-btn { grid-area: seek; }
 #ring-btn { grid-area: ring; }
 #jump-btn { grid-area: jump; }
 
@@ -733,11 +684,6 @@ body.touch #jump-btn {
 
   .how {
     margin-bottom: 6px;
-  }
-
-  .portrait.big {
-    width: 120px;
-    height: 120px;
   }
 
   .card {

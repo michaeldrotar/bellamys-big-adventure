@@ -14,9 +14,9 @@ export const SAY = {
   woke: { icon: 'star', text: 'Ding! Awake!' },
   home: { icon: 'notes', text: 'Home!' },
   notYet: { icon: 'sleepy', text: 'Wake them all first!' },
-  won: { icon: 'star', text: 'Everyone is awake!' },
+  won: { icon: 'star', text: 'Yay! Everyone is home!' },
   play: { icon: 'notes', text: 'Tap the bells!' },
-  again: { icon: 'sleepy', text: 'Everyone fell asleep again!' },
+  seek: { icon: 'seek', text: 'Hide and seek! Find them!' },
   prize: { icon: 'rainbow', text: 'Follow the rainbow!' },
   // How warm a ring says the bell is, for each thing it can listen for.
   warmth: { friend: WARMTH, tower: WARMTH },

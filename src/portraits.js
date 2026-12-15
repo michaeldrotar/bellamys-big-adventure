@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import { createBell } from './bell.js';
-import { createPegasus } from './pegasus.js';
 import { jingleTower } from './props.js';
 
 const FIELD_OF_VIEW = 30;
 
-// Pictures of Bellamy, a sleepy bell friend, the Jingle Tower and the Pegasus, drawn
-// from their 3D models, so the cards and HUD can show who's who instead of saying it. Returns
-// image URLs by name, or none if the pictures can't be drawn.
+// Pictures of Bellamy, a sleepy bell friend and the Jingle Tower, drawn from their 3D models, so
+// the cards and HUD can show who's who instead of saying it. Returns image URLs by name, or none if
+// the pictures can't be drawn.
 export function drawPortraits(size = 256) {
   try {
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -41,14 +40,9 @@ export function drawPortraits(size = 256) {
 
     const bell = createBell();
     bell.animate({ t: 0, dt: 0, speed: 0, grounded: true, vy: 0 });
-    const pegasus = createPegasus();
-    pegasus.animate(0.4);
     const friend = createBell({ color: 0x5ec8ff });
     friend.animate({ t: 0, dt: 0, speed: 0, grounded: true, vy: 0, asleep: true });
-    const portraits = {
-      bell: draw(bell.object), friend: draw(friend.object), tower: draw(jingleTower().object),
-      pegasus: draw(pegasus.object),
-    };
+    const portraits = { bell: draw(bell.object), friend: draw(friend.object), tower: draw(jingleTower().object) };
     renderer.dispose();
     renderer.forceContextLoss();
     return portraits;
