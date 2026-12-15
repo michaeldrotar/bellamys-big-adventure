@@ -113,22 +113,18 @@ side. Next to a hiding friend, awake or asleep, a ring finds it, and it hops alo
 Bellamy in a line. With every friend found, the tower answers a ring with a tinkle, louder the
 closer you get.
 
-As soon as a friend is found, it starts ringing its notes of *Frère Jacques*. Each friend rings
-only its own notes, so the tune fills in as more of them are found: just a few dings at first, with
-gaps where the hiding friends' notes go, then the whole song with all seven. Each friend is louder
-the nearer it is.
-
 Once every friend is found, lead them all to the Jingle Tower and they go home together, each
 ringing its note. Bring them any sooner and a picture says there are still more to find. A little
 bell for each friend, in its colour, is pale while it hides, brightens as it follows and fills in
-as it comes home. Friends at home keep singing, loudest by the tower. Tap a friend at
-home to ring its note along with them.
+as it comes home. Tap a friend at home to ring its note.
 
 Once all seven are home, everyone cheers: confetti flies, Bellamy and the friends twirl, the
-Pegasus flies down to circle round Bellamy and the friends sing the song as a round, each voice
-coming in after the last. Then play the bells yourself: once you stop, the choir sings your tune
-back to you. Whenever you like, press the hide and seek button and the friends ring their notes,
-twirl and dash off to hide somewhere new, hats and all, for another round of finding them.
+Pegasus flies down to circle round Bellamy and the friends sing *Frère Jacques* as a round, each
+friend ringing only its own notes and each voice coming in after the last. They keep singing it,
+over and over, and you only hear them near the tower. Play the bells yourself and they stop to
+listen: once you stop, the choir sings your tune back to you, then starts the song again.
+Whenever you like, press the hide and seek button and the friends ring their notes, twirl and dash
+off to hide somewhere new, hats and all, for another round of finding them.
 
 Golden floating bells drift low over Jinglewood: jump up and catch one, and a rainbow shines up
 from the nearest friend still hiding.

@@ -44,8 +44,10 @@ const BOUNCE = 17;
 const SWIM = 0.75;
 // How quickly the bell gets going and slows down on the ground, in the air and on ice.
 const GRIP = { ground: 14, air: 5, ice: 1.1 };
-// Once they're all home, the friends sing their song as a round in this many voices.
+// Once they're all home, the friends sing their song as a round in this many voices, over and
+// over, resting this many seconds in between.
 const ROUND_VOICES = 4;
+const ROUND_REST = 4;
 // A little ringer's own tune is sung back to them this long after they stop playing.
 const ECHO_WAIT = 1.5;
 const ECHO_NOTES = 16;
@@ -135,9 +137,9 @@ const waves = [];
 let friends = [];
 // The hiding friend the rainbow shines up from.
 let beamFriend = null;
-// The friends' song: looping while they gather, then sung as a round once they're all home, and
-// then done, so little ringers can play the bells themselves.
-const song = { beat: 0, part: 'loop' };
+// The friends' song: waiting till they're all home, then sung as a round over and over, stopping
+// to listen while little ringers play the bells themselves.
+const song = { beat: 0, part: 'waiting' };
 // The tune a little ringer has just played on the bells, waiting to be sung back.
 let echo = { notes: [], wait: 0 };
 // Where a tap sent the bell, marked on the ground, while it heads there on its own.
@@ -273,13 +275,15 @@ function tapFriend() {
   return true;
 }
 
-// A bell friend at home rings its note when a little ringer plays it. Once the song's done, the
-// tune they play gets sung back to them.
+// A bell friend at home rings its note when a little ringer plays it, and the choir stops singing
+// to listen. Once they stop, the tune they played gets sung back to them, and then the song starts
+// again.
 function playFriend(friend) {
   if (!game.started || friend?.state !== 'home') return;
   audio.note(friend.freq);
   drawFriends.models[friend.index].ring();
-  if (song.part !== 'done' || echo.notes.length >= ECHO_NOTES) return;
+  hush(ECHO_WAIT + ROUND_REST);
+  if (echo.notes.length >= ECHO_NOTES) return;
   echo.notes.push({ friend, at: elapsed });
   echo.wait = ECHO_WAIT;
 }
@@ -295,7 +299,11 @@ function singBack(dt) {
     audio.note(friend.freq, when, 0.16);
     setTimeout(() => drawFriends.models[friend.index].ring(), when * 1000);
   }
+  hush(0.3 + notes.at(-1).at - notes[0].at + ROUND_REST);
 }
+
+// The choir stops singing for `seconds`, then starts the song again from the top.
+const hush = (seconds) => (song.beat = -seconds / BEAT);
 
 function clearGoal() {
   goal = null;
@@ -422,7 +430,7 @@ function hideAndSeek() {
   if (!game.done || game.won) return;
   hud.showSeek(false);
   Object.assign(game, { done: false, boost: 0 });
-  Object.assign(song, { beat: 0, part: 'loop' });
+  Object.assign(song, { beat: 0, part: 'waiting' });
   echo = { notes: [], wait: 0 };
   hideEverything(friends);
   seeOff();
@@ -729,26 +737,24 @@ function nudgeNear() {
   game.nudgeCooldown = 3;
 }
 
-// Friends sing the song together as soon as they're found, each ringing its own notes, so the
-// tune fills in as more are found, with gaps where the ones still hiding would ring. Each is
-// louder the nearer it is, and the music hushes while they sing. As a round, every other voice
-// sings an octave up.
+// Once they're all home, the friends sing the song as a round, over and over, each ringing its own
+// notes, and every other voice an octave up. It's heard only near the tower, each friend louder the
+// nearer it is and from its side of the screen, and the music hushes while it's heard.
+const SONG_REACH = 40;
 function sing(dt) {
+  const heard = song.part === 'round' ? hearing(NORTH, SONG_REACH).volume : 0;
+  audio.setMusic(heard === 0);
+  if (song.part !== 'round') return;
   const from = song.beat;
   song.beat += dt / BEAT;
-  const singing = friends.filter(found);
-  audio.setMusic(!singing.length || song.part === 'done');
-  if (song.part === 'done') return;
-  const round = song.part === 'round';
-  for (const note of notesBetween(from, song.beat, round ? ROUND_VOICES : 0)) {
-    const friend = singing.find((f) => f.name === note.name);
-    if (!friend) continue;
-    const loud = THREE.MathUtils.clamp(1.2 - arcBetween(player.dir, friend.dir) / 60, 0.2, 1);
+  for (const note of notesBetween(from, song.beat, ROUND_VOICES)) {
+    const friend = friends.find((f) => f.name === note.name);
+    const { volume, pan } = hearing(friend.dir, SONG_REACH);
     // Each note goes out one frame late, so it keeps its place within the beat.
-    audio.note(friend.freq * (note.voice % 2 ? 2 : 1), (note.at - from) * BEAT, (round ? 0.14 : 0.2) * loud);
+    audio.note(friend.freq * (note.voice % 2 ? 2 : 1), (note.at - from) * BEAT, 0.18 * volume, pan);
     drawFriends.models[friend.index].ring();
   }
-  if (round && song.beat >= roundBeats(ROUND_VOICES)) song.part = 'done';
+  if (song.beat >= roundBeats(ROUND_VOICES)) hush(ROUND_REST);
 }
 
 // The rainbow shines up from the nearest friend still hiding. Returns that friend, if any.

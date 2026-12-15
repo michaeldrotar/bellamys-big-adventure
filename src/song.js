@@ -23,21 +23,15 @@ const ROUND_GAP = 8;
 // How many beats a round with `voices` voices lasts, from the first voice's start to the last's end.
 export const roundBeats = (voices) => (voices - 1) * ROUND_GAP + SONG_BEATS;
 
-// The notes due from beat `from` up to beat `to`, each with the beat it's `at` and which voice
-// sings it. With no `voices`, one voice loops the song for ever; as a round, each voice sings it
-// once.
-export function notesBetween(from, to, voices = 0) {
+// The notes due from beat `from` up to beat `to` of the song sung once as a round in `voices`
+// voices, each with the beat it's `at` and which voice sings it.
+export function notesBetween(from, to, voices) {
   const due = [];
-  const sing = (start, voice) => {
+  for (let voice = 0; voice < voices; voice++) {
     for (const note of SONG) {
-      const at = start + note.beat;
+      const at = voice * ROUND_GAP + note.beat;
       if (at >= from && at < to) due.push({ name: note.name, at, voice });
     }
-  };
-  if (voices) {
-    for (let voice = 0; voice < voices; voice++) sing(voice * ROUND_GAP, voice);
-    return due.sort((a, b) => a.at - b.at);
   }
-  for (let loop = Math.floor(from / SONG_BEATS); loop * SONG_BEATS < to; loop++) sing(loop * SONG_BEATS, 0);
-  return due;
+  return due.sort((a, b) => a.at - b.at);
 }
