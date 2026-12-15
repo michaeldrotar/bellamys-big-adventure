@@ -52,7 +52,7 @@ call out at night.
 | <kbd>Q</kbd> <kbd>E</kbd> | Step sideways |
 | <kbd>Space</kbd> | Jump |
 | <kbd>R</kbd> | Ring and listen |
-| <kbd>M</kbd> | Mute |
+| <kbd>M</kbd> | Hush, or turn the sound back up |
 | Drag / scroll | Look around / zoom |
 | Tap or click the ground | Go there |
 | Tap or click a house, tree or critter | Boop it, and go there |
@@ -67,6 +67,9 @@ onto rocks and pumpkins, and bouncing off any mushroom in the way.
 The camera always follows behind Bellamy, swinging back round after you look about. Whenever a
 house, a tree, the tower or something else big comes between them, it opens a soft round window
 so you can still see Bellamy.
+
+The slider in the top corner sets how loud the game is, and the speaker next to it hushes it. The
+game remembers how loud you like it for next time.
 
 Jump onto pebbles, snow lumps and pumpkins to stand on top of them, and land on a mushroom to
 bounce high into the air with a twirl. Walk into a pond to swim across it, a little slower, and

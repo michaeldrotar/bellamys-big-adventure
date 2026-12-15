@@ -83,6 +83,24 @@ const bell = createBell();
 scene.add(bell.object);
 const audio = createAudio();
 const hud = createHud();
+// How loud it is, kept for next time.
+const VOLUME_KEY = 'bellamys-big-adventure:volume';
+function heard(volume) {
+  hud.setVolume(volume);
+  try {
+    localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    // Nowhere to keep it, so it's only for now.
+  }
+}
+const savedVolume = (() => {
+  try {
+    return localStorage.getItem(VOLUME_KEY);
+  } catch {
+    return null;
+  }
+})();
+heard(savedVolume === null ? audio.volume : audio.setVolume(Number(savedVolume)));
 const bits = createBits(scene);
 const play = createPlay(world, createRng(5));
 const petals = createPetals(world.root);
@@ -175,7 +193,7 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Space') jumpQueued = true;
   if (event.code === 'Enter' && game.won) playAgain();
   if (event.code === 'KeyR') ring();
-  if (event.code === 'KeyM') hud.setMuted(audio.toggleMute());
+  if (event.code === 'KeyM') heard(audio.toggleMute());
   // Number keys play the bell friends at home, from the big low one up.
   const key = /^Digit([1-7])$/.exec(event.code);
   if (key) playFriend(friends[key[1] - 1]);
@@ -211,7 +229,8 @@ canvas.addEventListener('wheel', (event) => {
 
 hud.onButton('start-btn', () => start());
 hud.onButton('ring-btn', () => ring());
-hud.onButton('mute-btn', () => hud.setMuted(audio.toggleMute()));
+hud.onButton('mute-btn', () => heard(audio.toggleMute()));
+hud.onVolume((volume) => heard(audio.setVolume(volume)));
 hud.onButton('again-btn', () => playAgain());
 hud.onButton('restart-btn', () => playAgain());
 hud.onButton('keep-btn', () => keepPlaying());

@@ -13,6 +13,7 @@ export function createHud() {
   const compass = $('compass');
   const needle = compass.querySelector('svg');
   const compassPicture = $('compass-picture');
+  const slider = $('volume');
   let portraits = {};
   let toastTimer = 0;
 
@@ -61,8 +62,16 @@ export function createHud() {
     flash(amount) {
       flashEl.style.opacity = amount.toFixed(3);
     },
-    setMuted(muted) {
-      setIcon($('mute-btn'), muted ? 'hush' : 'sound');
+    // Show how loud it is, from 0 to 1, on the slider and the speaker.
+    setVolume(volume) {
+      slider.value = volume;
+      slider.style.setProperty('--fill', `${volume * 100}%`);
+      setIcon($('mute-btn'), volume === 0 ? 'hush' : volume < 0.5 ? 'quiet' : 'sound');
+    },
+    // Hear about the slider being moved, then let go of it so the keys play the game again.
+    onVolume(handler) {
+      slider.addEventListener('input', () => handler(Number(slider.value)));
+      slider.addEventListener('change', () => slider.blur());
     },
     onButton(id, handler) {
       $(id).addEventListener('click', (event) => {

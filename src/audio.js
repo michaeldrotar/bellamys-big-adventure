@@ -11,6 +11,8 @@ const LULLABY = [
 ];
 const CHORD_LENGTH = 9;
 const NIGHT_PITCH = 0.75;
+// How loud everything is with the volume all the way up.
+const LOUDEST = 0.9;
 // Critters' calls: a little glide in pitch through a `wave`, said through a mouth `formant` if
 // they have one, and said more times, higher, the more there is to say.
 const VOICES = {
@@ -27,7 +29,10 @@ export function createAudio() {
   let ctx = null;
   let master;
   let sfx;
-  let muted = false;
+  // How loud it is, from 0 (silent) to 1, and how loud it was before it was last hushed.
+  let volume = 0.88;
+  let unhushed = volume;
+  const level = () => LOUDEST * volume * volume;
   // Whether the music plays: it hushes while the bell friends sing.
   let music = true;
   let noise;
@@ -111,7 +116,7 @@ export function createAudio() {
   function init() {
     ctx = new AudioContext();
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.7;
+    master.gain.value = level();
     master.connect(ctx.destination);
     sfx = ctx.createGain();
     const reverb = ctx.createConvolver();
@@ -196,7 +201,14 @@ export function createAudio() {
     osc.stop(t0 + length + 0.02);
   }
 
-  const ready = () => ctx && !muted;
+  const ready = () => ctx && volume > 0;
+
+  function setVolume(next) {
+    volume = Math.min(1, Math.max(0, next)) || 0;
+    if (volume > 0) unhushed = volume;
+    if (ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.05);
+    return volume;
+  }
 
   return {
     start() {
@@ -216,10 +228,14 @@ export function createAudio() {
       wind.gain.gain.setTargetAtTime((0.015 + cold * 0.025) * (0.4 + gust) * (inside ? 0.25 : 1), now, 0.4);
       wind.filter.frequency.setTargetAtTime(280 + gust * 520 + cold * 250, now, 0.4);
     },
+    get volume() {
+      return volume;
+    },
+    // Set how loud it is, and get back the volume it's set to.
+    setVolume,
+    // Hush, or turn the sound back up to where it was.
     toggleMute() {
-      muted = !muted;
-      if (ctx) master.gain.setTargetAtTime(muted ? 0 : 0.7, ctx.currentTime, 0.05);
-      return muted;
+      return setVolume(volume > 0 ? 0 : unhushed);
     },
     // A hop, softer the smaller it is.
     hop(size = 1) {
