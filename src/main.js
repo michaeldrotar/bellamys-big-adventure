@@ -105,8 +105,8 @@ const play = createPlay(world, createRng(5));
 const games = createGames(world, createRng(6));
 const petals = createPetals(world.root);
 hud.showPortraits(drawPortraits());
-const drawPrizes = createPrizeModels(world);
 const prizes = spawnPrizes(world.colliders, world.hideRng);
+const drawPrizes = createPrizeModels(world, prizes);
 // Bellamy's bell friends, and the floating bells' prize: a rainbow over a hiding one.
 const drawFriends = createFriendModels(world);
 const beam = createBeam();
@@ -792,16 +792,23 @@ function updateWind(t, dt) {
   petals.update({ t, dt, center: bell.object.position, up: player.dir, wind: WIND.dir.value, strength: WIND.strength.value, season: seasonAt(player.dir) });
 }
 
-// Floating bells drift low over Jinglewood. Jump up to one, and a rainbow shines up from the
-// nearest friend still hiding.
+// Floating bells drift all over Jinglewood, sinking low as Bellamy comes near. Jump up to one and
+// it pops in a burst of its colour, or, for a golden one, a rainbow shines up from the nearest
+// friend still hiding.
 function updatePrizes(t, dt) {
-  stepPrizes(prizes, world.colliders, dt, world.hideRng);
+  stepPrizes(prizes, world.colliders, dt, world.hideRng, player);
   drawPrizes(prizes, t);
   // Once its friend's found, the rainbow moves on to the next one hiding.
   if (game.boost > 0 && beamFriend?.state !== 'hiding' && !aimBeam()) game.boost = 0;
   beam.update(t, game.won ? 0 : Math.min(1, game.boost));
   if (!game.started || game.won) return;
-  if (!catchPrize(prizes, player)) return;
+  const prize = catchPrize(prizes, player);
+  if (!prize) return;
+  if (!prize.gold) {
+    audio.boop(1, false);
+    bits.burst(bell.object.position, player.dir, { ...SPARKLE, colors: [prize.color, prize.color, 0xffffff] });
+    return;
+  }
   game.boost = BOOST_TIME;
   audio.pickup();
   bits.burst(bell.object.position, player.dir, CONFETTI);

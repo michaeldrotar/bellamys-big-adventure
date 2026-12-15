@@ -5,23 +5,47 @@ import { groundAt } from '../src/terrain.js';
 
 const under = (prize, hop) => ({ dir: prize.dir.clone(), height: groundAt(prize.dir).height + hop });
 
+// A floating bell, with the bell chasing it about, or staying far off, for a few seconds at a time.
+function setUp() {
+  const rng = createRng(3);
+  const prizes = spawnPrizes([], rng, 1);
+  const [prize] = prizes;
+  const run = (seconds, near = true) => {
+    for (let t = 0; t < seconds; t += 0.05) stepPrizes(prizes, [], 0.05, rng, near ? under(prize, 0) : { dir: prize.dir.clone().negate() });
+  };
+  return { prizes, prize, run };
+}
+
 describe('floating bells', () => {
-  it('are caught by jumping up to one, not by walking underneath', () => {
-    const prizes = spawnPrizes([], createRng(3), 1);
-    expect(catchPrize(prizes, under(prizes[0], 0))).toBeNull();
-    expect(catchPrize(prizes, under(prizes[0], 1.5))).toBe(prizes[0]);
+  it('rise and sink as they drift about while the bell is far off', () => {
+    const { prize, run } = setUp();
+    const lifts = [];
+    for (let i = 0; i < 60; i++) {
+      run(1, false);
+      lifts.push(prize.height - groundAt(prize.dir).height);
+    }
+    expect(Math.min(...lifts)).toBeLessThan(4);
+    expect(Math.max(...lifts)).toBeGreaterThan(8);
+  });
+
+  it('sink low when the bell comes near, to be caught by a hop but not walking underneath', () => {
+    const { prizes, prize, run } = setUp();
+    run(5);
+    expect(catchPrize(prizes, under(prize, 0))).toBeNull();
+    expect(catchPrize(prizes, under(prize, 1))).toBe(prize);
   });
 
   it('pop when caught, and float back in somewhere else a while later', () => {
-    const rng = createRng(3);
-    const prizes = spawnPrizes([], rng, 1);
-    const caughtAt = under(prizes[0], 1.5);
+    const { prizes, prize, run } = setUp();
+    run(5);
+    const caughtAt = under(prize, 1);
     catchPrize(prizes, caughtAt);
     expect(catchPrize(prizes, caughtAt)).toBeNull();
 
-    for (let t = 0; t < 30; t++) stepPrizes(prizes, [], 1, rng);
+    run(30, false);
+    run(5);
 
-    expect(catchPrize(prizes, under(prizes[0], 1.5))).toBe(prizes[0]);
-    expect(prizes[0].dir.angleTo(caughtAt.dir)).toBeGreaterThan(0.1);
+    expect(catchPrize(prizes, under(prize, 1))).toBe(prize);
+    expect(prize.dir.angleTo(caughtAt.dir)).toBeGreaterThan(0.1);
   });
 });

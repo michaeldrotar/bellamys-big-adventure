@@ -149,8 +149,6 @@ const SWARMS = [
   { name: 'butterflies', ...butterfly(), season: ['spring', 'summer'], count: 90, speed: 3, size: [0.8, 1.3], fly: [1.2, 4], flap: [13, 0.9],
     palette: [0xff8fb8, 0xfff08a, 0x9fd8ff, 0xc9a0ff, 0xffb37a] },
   { name: 'fireflies', body: wisp(0xd8ff6a, 0xfffcc0), night: true, count: 160, speed: 1.2, size: [0.4, 0.7], fly: [0.8, 3.5], shadow: false },
-  { name: 'balloons', body: balloon(), count: 28, speed: 0.7, size: [0.9, 1.4], fly: [7, 14],
-    palette: [0xff6f91, 0xffe156, 0x5ec8ff, 0xb58cff, 0x7be07b] },
 ];
 
 const matrix = new THREE.Matrix4();
@@ -265,7 +263,9 @@ const CHATTER_REACH = 18;
 const TURN_SPEED = 4;
 const TWIRL_SPEED = 9;
 
-function instanced(group, layers, count, { colors, shadow, doubleSided = false }) {
+// `count` of something built from a kit's `layers`, drawn together in `group`, each with its tint in
+// its own one of `colors`.
+export function instanced(group, layers, count, { colors, shadow, doubleSided = false }) {
   return Object.entries(layers).map(([layer, geometry]) => {
     const material = doubleSided && layer !== 'glow'
       ? toon(0xffffff, { vertexColors: true, side: THREE.DoubleSide })
