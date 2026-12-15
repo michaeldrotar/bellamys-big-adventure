@@ -163,7 +163,7 @@ function snowman(scarf) {
   for (const y of [2.25, 2.6]) kit.add('base', sphere(0.06, 6, 4), 0x2b1a2f, { at: [0, y, Math.sqrt(0.72 ** 2 - (y - 2.45) ** 2)] });
   const group = new THREE.Group();
   for (const [layer, geometry] of Object.entries(kit.build())) {
-    const mesh = new THREE.Mesh(geometry, layerMaterial(layer));
+    const mesh = new THREE.Mesh(geometry, layerMaterial(layer, { see: true }));
     mesh.castShadow = true;
     group.add(mesh);
   }

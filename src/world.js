@@ -242,7 +242,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   tower.object.position.copy(pointAt(NORTH, 0));
   root.add(tower.object);
   const room = neighbourhood(world.colliders);
-  room.add({ dir: NORTH.clone(), r: tower.radius });
+  room.add({ dir: NORTH.clone(), r: tower.radius, height: tower.height });
 
   const bed = neighbourhood([]);
   for (const def of PROPS) placeProps(world, def, rng, room, bed);

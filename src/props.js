@@ -78,11 +78,12 @@ export class Kit {
 }
 
 // Base and tint layers are lit like everything else; glow layers shine on their own.
-// Swaying ones (trees, flowers and grass in Jinglewood) bend in the wind, and `alive` ones bob about.
-export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, alive = false } = {}) =>
+// Swaying ones (trees, flowers and grass in Jinglewood) bend in the wind, and `alive` ones bob about
+// and, being big, let the bell be seen through them.
+export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, alive = false, see = alive } = {}) =>
   layer === 'glow'
-    ? glow(WHITE, { vertexColors: true, intensity, sway, alive })
-    : toon(WHITE, { vertexColors: true, sway, alive });
+    ? glow(WHITE, { vertexColors: true, intensity, sway, alive, see })
+    : toon(WHITE, { vertexColors: true, sway, alive, see });
 
 const INK = 0x2b1a2f;
 const BLUSH = 0xff8fb8;
@@ -338,10 +339,10 @@ export function jingleTower() {
   const layers = [0xffb3d9, WHITE, 0xc9b3ff, WHITE, 0x9fe3ff];
   layers.forEach((color, i) => {
     const r = 3.6 - i * 0.35;
-    const tier = solid(cylinder(r - 0.2, r, 1.6, 28), toon(color));
+    const tier = solid(cylinder(r - 0.2, r, 1.6, 28), toon(color, { see: true }));
     tier.position.y = 0.8 + i * 1.6;
     tower.add(tier);
-    const trim = solid(torus(r - 0.1, 0.14, Math.PI * 2, 40), toon(GOLD));
+    const trim = solid(torus(r - 0.1, 0.14, Math.PI * 2, 40), toon(GOLD, { see: true }));
     trim.rotation.x = Math.PI / 2;
     trim.position.y = 1.6 + i * 1.6;
     tower.add(trim);
@@ -356,5 +357,5 @@ export function jingleTower() {
   fountain.scale.setScalar(0.42);
   tower.add(fountain);
   tower.userData.animate = (t) => (fountain.rotation.y = t * 0.4);
-  return { object: tower, radius: 4.2 };
+  return { object: tower, radius: 4.2, height: 14 };
 }

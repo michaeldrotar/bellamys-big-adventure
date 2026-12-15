@@ -64,7 +64,9 @@ round buttons to jump and ring. Phones play sideways.
 Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, hopping
 onto rocks and pumpkins, and bouncing off any mushroom in the way.
 
-The camera always follows behind Bellamy, swinging back round after you look about.
+The camera always follows behind Bellamy, swinging back round after you look about. Whenever a
+house, a tree, the tower or something else big comes between them, it opens a soft round window
+so you can still see Bellamy.
 
 Jump onto pebbles, snow lumps and pumpkins to stand on top of them, and land on a mushroom to
 bounce high into the air with a twirl. Walk into a pond to swim across it, a little slower, and

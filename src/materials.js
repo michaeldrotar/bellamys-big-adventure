@@ -137,7 +137,36 @@ function addLife(shader) {
   );
 }
 
-// Chain a vertex change onto a material's own, under its own program name.
+// Big things open a soft round window wherever they come between the camera and the bell, about
+// the bell's size on screen, so it's never lost behind a house or a tree. `at` is the middle of the
+// bell; anything within `gap` of it in front stays.
+export const SEE = { at: { value: new THREE.Vector3(0, 1e6, 0) }, radius: 1.7, gap: 1.3 };
+
+function addWindow(shader) {
+  shader.uniforms.seeAt = SEE.at;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 seeView;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nseeView = mvPosition.xyz;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec3 seeAt;\nvarying vec3 seeView;')
+    .replace(
+      '#include <clipping_planes_fragment>',
+      `#include <clipping_planes_fragment>
+      vec3 seeBell = (viewMatrix * vec4(seeAt, 1.0)).xyz;
+      float seeFar = length(seeBell);
+      vec3 seeWay = seeBell / seeFar;
+      float seeAlong = dot(seeView, seeWay);
+      if (seeAlong > 0.0 && seeAlong < seeFar - ${SEE.gap.toFixed(2)}) {
+        // How far this is from the line to the bell, as if it were as far away as the bell, so the
+        // window is the same size on screen however near it is. Its edge is speckled soft.
+        float seeOff = length(seeView - seeWay * seeAlong) * seeFar / seeAlong;
+        float seeSpeckle = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        if (seeOff < ${SEE.radius.toFixed(2)} * (0.75 + 0.25 * seeSpeckle)) discard;
+      }`,
+    );
+}
+
+// Chain a shader change onto a material's own, under its own program name.
 function extend(material, name, change) {
   const before = material.onBeforeCompile;
   const key = `${material.customProgramCacheKey()}+${name}`;
@@ -155,33 +184,35 @@ const cached = (key, make) => {
   return cache.get(key);
 };
 
-// Instanced things can `sway` in the wind and be `alive`.
-function moving(material, { sway, alive }) {
+// Instanced things can `sway` in the wind and be `alive`, and big things let the bell be `seen`
+// through them.
+function moving(material, { sway, alive, see }) {
   if (sway) extend(material, 'sway', addSway);
   if (alive) extend(material, 'alive', addLife);
+  if (see) extend(material, 'see', addWindow);
   return material;
 }
 
 export function toon(
-  color, { vertexColors = false, emissive = 0x000000, side = THREE.FrontSide, rim = true, opacity = 1, sway = false, alive = false } = {},
+  color, { vertexColors = false, emissive = 0x000000, side = THREE.FrontSide, rim = true, opacity = 1, sway = false, alive = false, see = false } = {},
 ) {
-  return cached(`toon:${color}:${vertexColors}:${emissive}:${side}:${rim}:${opacity}:${sway}:${alive}`, () => {
+  return cached(`toon:${color}:${vertexColors}:${emissive}:${side}:${rim}:${opacity}:${sway}:${alive}:${see}`, () => {
     const material = new THREE.MeshToonMaterial({
       color, vertexColors, emissive, side, opacity, transparent: opacity < 1, gradientMap: toonGradient(),
     });
     material.customProgramCacheKey = () => 'toon';
     if (rim) rimmed(material);
-    return moving(material, { sway, alive });
+    return moving(material, { sway, alive, see });
   });
 }
 
 // Unlit and brighter than white, so the bloom pass makes it glow.
-export function glow(color, { intensity = 1, opacity = 1, vertexColors = false, sway = false, alive = false } = {}) {
-  return cached(`glow:${color}:${intensity}:${opacity}:${vertexColors}:${sway}:${alive}`, () => {
+export function glow(color, { intensity = 1, opacity = 1, vertexColors = false, sway = false, alive = false, see = false } = {}) {
+  return cached(`glow:${color}:${intensity}:${opacity}:${vertexColors}:${sway}:${alive}:${see}`, () => {
     const material = new THREE.MeshBasicMaterial({ vertexColors, transparent: opacity < 1, opacity });
     material.customProgramCacheKey = () => 'glow';
     material.color.set(color).multiplyScalar(intensity);
-    return moving(material, { sway, alive });
+    return moving(material, { sway, alive, see });
   });
 }
 

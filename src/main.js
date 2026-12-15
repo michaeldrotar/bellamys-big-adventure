@@ -8,6 +8,7 @@ import { createAtmosphere } from './atmosphere.js';
 import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, createBits } from './bits.js';
+import { reach } from './camera.js';
 import { FLOAT, WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
 import { readIntent } from './controls.js';
 import { darkness, sunAt } from './daylight.js';
@@ -15,7 +16,7 @@ import { hat, passDown } from './hats.js';
 import { DOORSTEP, createInterior, doorAhead, furnitureAt, outsideRoom, stayInRoom } from './homes.js';
 import { createHud } from './hud.js';
 import { ringHint, settle } from './hunt.js';
-import { ALIVE, WIND, boop, glow } from './materials.js';
+import { ALIVE, SEE, WIND, boop, glow } from './materials.js';
 import { createRng } from './noise.js';
 import { createBeam } from './pegasus.js';
 import { createPetals } from './petals.js';
@@ -872,27 +873,17 @@ function updateWaves(dt) {
   }
 }
 
-// Houses big enough to hide the bell from the camera: where they stand, and how wide.
-const bulky = world.colliders.filter((c) => c.r >= 2).map((c) => ({ dir: c.dir, cos: Math.cos(c.r / PLANET_RADIUS) }));
+// Houses big enough for the camera to end up inside: where they stand, how wide, and how tall.
 const HOUSE_HEIGHT = 6;
-const probe = new THREE.Vector3();
+const bulky = world.colliders.filter((c) => c.r >= 2).map((c) => ({ dir: c.dir, cos: Math.cos(c.r / PLANET_RADIUS), height: c.height ?? HOUSE_HEIGHT }));
 const probeDir = new THREE.Vector3();
 const back = new THREE.Vector3();
 
 function insideHouse(point) {
   const r = point.length();
-  if (r - PLANET_RADIUS > HOUSE_HEIGHT) return false;
+  const above = r - PLANET_RADIUS;
   probeDir.copy(point).divideScalar(r);
-  return bulky.some((house) => probeDir.dot(house.dir) > house.cos);
-}
-
-// How far the camera can back away from `from` along `direction` before it would end up behind
-// a wall, so nothing comes between it and the bell.
-function reach(from, direction, distance, blocked) {
-  for (let s = 1; s < distance; s += 0.5) {
-    if (blocked(probe.copy(from).addScaledVector(direction, s))) return Math.max(1, s - 0.5);
-  }
-  return distance;
+  return bulky.some((house) => above < house.height && probeDir.dot(house.dir) > house.cos);
 }
 
 function updateCamera(dt) {
@@ -907,10 +898,11 @@ function updateCamera(dt) {
   flatten(view.forward, up).normalize();
   tmp.copy(bell.object.position).addScaledVector(up, 1.6);
   view.target.lerp(tmp, 1 - Math.exp(-10 * dt));
-  // Come in closer straight away when a wall's in the way, and ease back out once it's clear.
+  // Jump in closer, or out past a house, straight away when the camera would be inside a wall,
+  // and ease back once it's clear.
   back.copy(view.forward).multiplyScalar(-Math.cos(view.pitch)).addScaledVector(up, Math.sin(view.pitch));
   const room = reach(view.target, back, view.distance, game.home ? outsideRoom : insideHouse);
-  view.reach = Math.min(room, THREE.MathUtils.lerp(view.reach, room, 1 - Math.exp(-3 * dt)));
+  view.reach = room > view.distance ? room : Math.min(room, THREE.MathUtils.lerp(view.reach, room, 1 - Math.exp(-3 * dt)));
   camera.position.copy(view.target).addScaledVector(back, view.reach);
   if (!game.home) {
     // Keep the camera above the ground.
@@ -919,6 +911,8 @@ function updateCamera(dt) {
   }
   camera.up.copy(up);
   camera.lookAt(view.target);
+  // Big things between here and the middle of the bell open up so it can be seen.
+  SEE.at.value.copy(bell.object.position).addScaledVector(up, 1.1);
 }
 
 /* ---------- loop ---------- */
