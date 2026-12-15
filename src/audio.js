@@ -139,8 +139,12 @@ export function createAudio() {
     }, 250);
   }
 
-  function bell(freq, { when = 0, gain = 0.3, decay = 2.5 } = {}) {
+  // `pan` places it from the left (-1) to the right (1).
+  function bell(freq, { when = 0, gain = 0.3, decay = 2.5, pan = 0 } = {}) {
     const t0 = ctx.currentTime + when;
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = pan;
+    panner.connect(sfx);
     for (const [ratio, amp] of BELL_PARTIALS) {
       const osc = ctx.createOscillator();
       osc.frequency.value = freq * ratio;
@@ -149,7 +153,7 @@ export function createAudio() {
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(gain * amp, t0 + 0.006);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + life);
-      osc.connect(g).connect(sfx);
+      osc.connect(g).connect(panner);
       osc.start(t0);
       osc.stop(t0 + life + 0.05);
     }
@@ -301,10 +305,10 @@ export function createAudio() {
       if (!ready()) return;
       [1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => bell(f, { when: i * 0.07, gain: 0.14, decay: 1.4 }));
     },
-    // A bell friend's own note, `when` seconds from now.
-    note(freq, when = 0, gain = 0.22) {
-      if (!ready()) return;
-      bell(freq, { when, gain, decay: 2.2 });
+    // A bell friend's own note, `when` seconds from now, from `pan` left or right.
+    note(freq, when = 0, gain = 0.22, pan = 0) {
+      if (!ready() || gain <= 0) return;
+      bell(freq, { when, gain, decay: 2.2, pan });
     },
     // Something booped: a ring and, if it `giggle`s, a giggle, lower for bigger things (`size` 1 and up).
     boop(size = 1, giggle = true) {

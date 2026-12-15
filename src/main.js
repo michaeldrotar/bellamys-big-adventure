@@ -9,13 +9,13 @@ import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, createBits } from './bits.js';
 import { reach } from './camera.js';
-import { FIND_REACH, FLOAT, SEND_OFF, TOWER_REACH, bringHome, createFriendModels, findFriends, found, gathering, hideFriends, nearestHiding } from './choir.js';
+import { FIND_REACH, FLOAT, SEND_OFF, TOWER_REACH, bringHome, chimes, createFriendModels, findFriends, found, gathering, hideFriends, nearestHiding } from './choir.js';
 import { readIntent } from './controls.js';
 import { darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
 import { createHud } from './hud.js';
-import { ringHint, settle } from './hunt.js';
+import { settle } from './hunt.js';
 import { ALIVE, SEE, WIND, boop, glow } from './materials.js';
 import { createRng } from './noise.js';
 import { createBeam } from './pegasus.js';
@@ -125,7 +125,7 @@ const CAMERA = { pitch: 0.36, distance: 11 };
 const view = { forward: player.heading.clone(), ...CAMERA, reach: CAMERA.distance, target: new THREE.Vector3() };
 const game = {
   started: false, won: false,
-  ringCooldown: 0, nudgeCooldown: 0, tracking: null, compass: 0,
+  ringCooldown: 0, nudgeCooldown: 0,
   // Seconds left of a floating bell's rainbow.
   boost: 0,
   // Whether every friend has been brought home.
@@ -153,15 +153,6 @@ const facing = new THREE.Quaternion();
 const flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
 
 const pegasusTarget = () => world.targets.at(-1);
-
-// Where the Jingle Tower stands, for bringing friends home.
-const TOWER = { kind: 'tower', dir: NORTH };
-
-// What a ring listens for: the nearest friend still hiding, or else the tower.
-function listeningFor() {
-  const hiding = nearestHiding(friends, player);
-  return hiding ? { kind: 'friend', dir: hiding.dir } : TOWER;
-}
 
 // Little ringers can't read yet, so a bouncing button shows them what to press next.
 const cue = (id) => hud.nudge(id);
@@ -461,28 +452,28 @@ function addRing(at, { color, grow, life, opacity }) {
   waves.push(ring);
 }
 
-// Listen for where to go next: how warm the bell is, an answer from there, and an arrow pointing
-// the way.
-function listen() {
-  const target = listeningFor();
-  const hint = ringHint(arcBetween(player.dir, target.dir));
-  hud.toast(SAY.warmth[target.kind][hint.band], 4);
-  cue(null);
-  audio.tinkle(hint.volume);
-  game.tracking = target;
-  game.compass = 5;
+// Bell friends hiding ring their bells every so often while they're awake, with it `dark` out.
+// Each is heard only this close, louder the closer it is and from its side of the screen.
+const CHIME_REACH = 30;
+function chime(dark, dt) {
+  if (!game.started) return;
+  for (const f of chimes(friends, dark, Math.random, dt)) {
+    const { volume, pan } = hearing(f.dir, CHIME_REACH);
+    audio.note(f.freq, 0, 0.22 * volume, pan);
+    drawFriends.models[f.index].ring();
+  }
 }
 
-// A ring finds any bell friend hiding nearby, and the friends already following answer with their
-// own notes. With no one to find, it listens for where to go next.
+// A ring finds any bell friend hiding nearby, awake or asleep, and each one found rings as it
+// joins the line. With none left hiding, the tower answers instead, from anywhere, louder the
+// closer it is.
+const TOWER_ANSWER = { reach: 120, least: 0.15 };
 function callFriends() {
-  friends.filter((f) => f.state === 'following').forEach((f, i) => {
-    audio.note(f.freq, 0.3 + i * 0.18, 0.12);
-    drawFriends.models[f.index].ring();
-  });
   const spotted = findFriends(friends, player);
   if (!spotted.length) {
-    listen();
+    if (!friends.every(found)) return;
+    audio.tinkle(Math.max(TOWER_ANSWER.least, hearing(NORTH, TOWER_ANSWER.reach).volume));
+    cue(null);
     return;
   }
   spotted.forEach((f, i) => {
@@ -490,8 +481,7 @@ function callFriends() {
     drawFriends.models[f.index].ring();
   });
   hud.toast(SAY.found, 3);
-  game.compass = 0;
-  cue(null);
+  if (friends.every(found)) cue(null);
 }
 
 /* ---------- simulation ---------- */
@@ -672,7 +662,6 @@ function placeBell() {
 const YAY = 5;
 function celebrate() {
   game.won = true;
-  game.compass = 0;
   clearGoal();
   player.vel.set(0, 0, 0);
   audio.fanfare();
@@ -820,21 +809,6 @@ function updatePegasus(t) {
   world.pegasus.animate(t, { excited: game.won });
 }
 
-function updateCompass(dt) {
-  const showing = game.compass > 0;
-  game.compass = Math.max(0, game.compass - dt);
-  if (game.compass <= 0) {
-    hud.pointCompass(null);
-    // Once the arrow fades, ring again to bring it back.
-    if (showing) cue('ring-btn');
-    return;
-  }
-  const target = game.tracking;
-  right.crossVectors(view.forward, player.dir);
-  flatten(tmp.copy(target.dir), player.dir);
-  hud.pointCompass(Math.atan2(tmp.dot(right), tmp.dot(view.forward)), target.kind);
-}
-
 function updateWaves(dt) {
   for (let i = waves.length - 1; i >= 0; i--) {
     const wave = waves[i];
@@ -938,6 +912,7 @@ function frame(now) {
   ALIVE.time.value = elapsed;
   ALIVE.bell.value.copy(bell.object.position);
   drawFriends.draw(friends, game.started ? player : null, elapsed, dt, dark);
+  chime(dark, dt);
   hud.setChoir(friends);
   nudgeNear();
   sing(dt);
@@ -947,7 +922,6 @@ function frame(now) {
   updateWind(elapsed, dt);
   bits.update(dt);
   updateWaves(dt);
-  updateCompass(dt);
   updateCamera(dt);
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   world.cull(camera.position);

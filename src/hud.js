@@ -9,11 +9,7 @@ export function createHud() {
   const toastEl = $('toast');
   const toastIcon = toastEl.querySelector('svg');
   const toastText = toastEl.querySelector('.text');
-  const compass = $('compass');
-  const needle = compass.querySelector('svg');
-  const compassPicture = $('compass-picture');
   const slider = $('volume');
-  let portraits = {};
   let toastTimer = 0;
 
   return {
@@ -30,20 +26,9 @@ export function createHud() {
     },
     // Fill in every picture of a character on the page.
     showPortraits(pictures) {
-      portraits = pictures;
       for (const img of document.querySelectorAll('img[data-portrait]')) {
-        if (portraits[img.dataset.portrait]) img.src = portraits[img.dataset.portrait];
+        if (pictures[img.dataset.portrait]) img.src = pictures[img.dataset.portrait];
       }
-    },
-    // Point the on-screen arrow at the `kind` of thing being tracked, with its picture beneath;
-    // 0 is straight ahead, positive turns clockwise.
-    pointCompass(angle, kind) {
-      compass.classList.toggle('show', angle !== null);
-      if (angle === null) return;
-      needle.style.transform = `rotate(${angle}rad)`;
-      if (compassPicture.alt === kind) return;
-      compassPicture.alt = kind;
-      if (portraits[kind]) compassPicture.src = portraits[kind];
     },
     // Make the button to press next bounce, or none.
     nudge(id) {

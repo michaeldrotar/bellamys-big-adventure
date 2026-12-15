@@ -47,8 +47,10 @@ const OUT_OF_SIGHT = 45;
 const DASH_TIME = 20;
 // Hiding, they potter about this far from their spots at this speed, resting a while in between.
 const WANDER = { reach: 2.5, speed: 2, rest: [1, 4] };
-// Hiding, they fall asleep where they are once it's this dark, and wake once it's lighter.
+// Hiding, they fall asleep where they are once it's this dark, and wake once it's lighter. Awake,
+// they ring their bells every so often, this many seconds apart.
 const BEDTIME = 0.5;
+const CHIME = [3, 6];
 
 const toward = new THREE.Vector3();
 const before = new THREE.Vector3();
@@ -79,7 +81,7 @@ export function hideFriends(world, rng, avoid = [], from = []) {
     const was = from[index];
     return {
       ...note, index, spot, dir: spot.dir.clone(), state: 'hiding', place: 0,
-      heading: tangentAt(spot.dir, rng() * Math.PI * 2), side: 1, goal: null, rest: rng() * WANDER.rest[1],
+      heading: tangentAt(spot.dir, rng() * Math.PI * 2), side: 1, goal: null, rest: rng() * WANDER.rest[1], chime: rng() * CHIME[1],
       ...(was && {
         state: 'dashing', dir: was.dir.clone(), heading: was.heading.clone(),
         wait: SEND_OFF.wait + index * SEND_OFF.gap, time: 0,
@@ -140,6 +142,18 @@ export function wander(friend, colliders, rng, dt) {
     return 0;
   }
   return runToward(friend, friend.goal, colliders, WANDER.speed, dt);
+}
+
+// The friends hiding and awake, with it `dark` out, whose turn it is to ring `dt` seconds on. Each
+// rings again a while later, as long as `rng` says.
+export function chimes(friends, dark, rng, dt) {
+  return friends.filter((friend) => {
+    if (friend.state !== 'hiding' || asleep(friend, dark)) return false;
+    friend.chime -= dt;
+    if (friend.chime > 0) return false;
+    friend.chime = CHIME[0] + rng() * (CHIME[1] - CHIME[0]);
+    return true;
+  });
 }
 
 // Find every friend hiding within reach of the bell and line them up behind it. Returns the ones

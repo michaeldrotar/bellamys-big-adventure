@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIND_REACH, NOTES, TOWER_REACH, bringHome, dashOff, findFriends, gathering, hideFriends, wander } from '../src/choir.js';
+import { FIND_REACH, NOTES, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, hideFriends, wander } from '../src/choir.js';
 import { NORTH, arcBetween, stepFrom, tangentAt } from '../src/sphere.js';
 import { SPAWN, buildWorld } from '../src/world.js';
 
@@ -41,6 +41,21 @@ describe('bell friends', () => {
     }
     expect(went).toBeGreaterThan(5);
     expect(farthest).toBeLessThan(3);
+  });
+
+  it('ring every few seconds while they hide by day, but not asleep at night or once found', () => {
+    const friends = hideFriends(world, world.hideRng);
+    findFriends(friends, near(friends[0].dir, 1));
+    // How many times each rings over `seconds`, with it `dark` out.
+    const rings = (seconds, dark) => {
+      const count = friends.map(() => 0);
+      for (let t = 0; t < seconds; t += 0.05) for (const f of chimes(friends, dark, world.hideRng, 0.05)) count[f.index]++;
+      return count;
+    };
+    expect(rings(30, 1)).toEqual(friends.map(() => 0));
+    const [following, ...hiding] = rings(30, 0);
+    expect(following).toBe(0);
+    for (const count of hiding) expect(count).toBeGreaterThanOrEqual(5);
   });
 
   it('are found by a ring nearby, and line up behind the bell in turn', () => {

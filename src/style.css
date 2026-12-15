@@ -222,41 +222,6 @@ svg.i {
   animation: pop 0.5s ease-out;
 }
 
-/* ---------- the arrow to follow ---------- */
-
-#compass {
-  top: 92px;
-  left: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  transform: translateX(-50%);
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-
-#compass.show {
-  opacity: 1;
-}
-
-#compass svg {
-  width: 64px;
-  height: 64px;
-  filter: drop-shadow(0 3px 0 var(--accent-2)) drop-shadow(0 6px 10px rgb(58 33 71 / 0.25));
-}
-
-#compass-picture {
-  width: 56px;
-  height: 56px;
-  padding: 2px;
-  object-fit: contain;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff3fa 0%, #ffd6ec 60%, #cfe6ff 100%);
-  box-shadow: var(--lift);
-}
-
 /* ---------- keys ---------- */
 
 .controls {
@@ -502,11 +467,6 @@ kbd {
   height: 42px;
 }
 
-.how .arrow {
-  width: 36px;
-  height: 36px;
-}
-
 /* The button to press next swells a little and glows, keeping its shape. */
 .candy.nudge {
   animation: nudge 1.4s ease-in-out infinite;
@@ -657,20 +617,6 @@ body.touch #jump-btn {
     top: 8px;
     max-width: max(240px, calc(100vw - 440px));
     font-size: 1rem;
-  }
-
-  #compass {
-    top: 64px;
-  }
-
-  #compass svg {
-    width: 44px;
-    height: 44px;
-  }
-
-  #compass-picture {
-    width: 40px;
-    height: 40px;
   }
 
   .portrait {

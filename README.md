@@ -107,10 +107,11 @@ lose.
 It's morning, and Bellamy's seven bell friends want to play hide and seek. Each is its own colour
 and rings its own note. They stand in a ring with Bellamy in front of the Jingle Tower, ring their
 notes with a twirl, and dash off one after another to hide all around the tower, where they potter
-about near their hiding spots by day and fall asleep there at night. Ring as often as you like.
-Next to a hiding friend, a ring finds it, and it hops along behind Bellamy in a line. Anywhere else,
-ringing shows how warm you are, from a flame to a snowflake, and an arrow points to the nearest
-friend still hiding, or, with none left, home to the tower.
+about near their hiding spots by day and fall asleep there at night. Awake, each rings its note
+every few seconds, but you only hear the ones close by, louder the closer you get and from their
+side. Next to a hiding friend, awake or asleep, a ring finds it, and it hops along quietly behind
+Bellamy in a line. With every friend found, the tower answers a ring with a tinkle, louder the
+closer you get.
 
 As soon as a friend is found, it starts ringing its notes of *Frère Jacques*. Each friend rings
 only its own notes, so the tune fills in as more of them are found: just a few dings at first, with
