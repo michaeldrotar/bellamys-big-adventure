@@ -134,7 +134,8 @@ off to hide somewhere new, hats and all, for another round of finding them.
 Floating bells drift all over Jinglewood, rising and sinking, swinging side to side and looping
 round, and they sink down low when Bellamy comes near. Jump up and catch one, and it pops in a
 burst of its colour. Catch a golden one, with a star on top, and a rainbow shines up from the
-nearest friend still hiding.
+nearest friend still hiding, bending over toward Bellamy high in the sky when it's too far off to
+see.
 
 ## Run it
 

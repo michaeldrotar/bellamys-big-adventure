@@ -111,6 +111,7 @@ const drawPrizes = createPrizeModels(world, prizes);
 // Bellamy's bell friends, and the floating bells' prize: a rainbow over a hiding one.
 const drawFriends = createFriendModels(world);
 const beam = createBeam();
+scene.add(beam.object);
 
 const towardNorth = (dir) => flatten(NORTH.clone(), dir).normalize();
 const player = {
@@ -784,7 +785,6 @@ function sing(dt) {
 // The rainbow shines up from the nearest friend still hiding. Returns that friend, if any.
 function aimBeam() {
   beamFriend = nearestHiding(friends, player);
-  if (beamFriend) drawFriends.models[beamFriend.index].object.add(beam.object);
   return beamFriend;
 }
 
@@ -808,7 +808,8 @@ function updatePrizes(t, dt) {
   drawPrizes(prizes, t);
   // Once its friend's found, the rainbow moves on to the next one hiding.
   if (game.boost > 0 && beamFriend?.state !== 'hiding' && !aimBeam()) game.boost = 0;
-  beam.update(t, game.won ? 0 : Math.min(1, game.boost));
+  const friend = beamFriend && drawFriends.models[beamFriend.index].object;
+  beam.update(t, game.won || !friend ? 0 : Math.min(1, game.boost), friend?.position, camera);
   if (!game.started || game.won) return;
   const prize = catchPrize(prizes, player);
   if (!prize) return;

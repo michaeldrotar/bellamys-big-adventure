@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { addOutline, glow, softDot, toon } from './materials.js';
+import { tangentAt } from './sphere.js';
 
 export const RAINBOW = [0xff5d73, 0xff9f45, 0xffe156, 0x7be07b, 0x5ec8ff, 0x7a7cff, 0xc77dff];
 
@@ -24,12 +25,51 @@ function wing(side) {
   return group;
 }
 
-// A rainbow that shines up over a hiding bell friend, so little ringers can see the way from
-// far off. Its `strength`, from 0 to 1, fades it in and out.
-const BEAM_HEIGHT = 60;
+// A rainbow that shines up over a hiding bell friend, so little ringers can see the way from far
+// off. Too far off for its top to show over the edge of the planet, it bends over toward the
+// camera, high in the sky, until its top shows just `under` the top of the screen. It's `height`
+// tall, `bottom` wide at the bottom and `top` wide at the top, with the colours of the rainbow going
+// round every `band` along it, and it's drawn in `rings` of `sides`. Its `strength`, from 0 to 1,
+// fades it in and out.
+const BEAM = { height: 60, under: 0.05, bottom: 1.5, top: 4, band: 20, rings: 64, sides: 24 };
+
+const upward = new THREE.Vector3();
+const over = new THREE.Vector3();
+const look = new THREE.Vector3();
+
+// The middle of the rainbow standing at `base`, `s` of the way up it, bent over toward the camera at
+// `eye` until its top shows no higher than `sky`, an angle up from the camera's level.
+export function beamAt(base, eye, sky, s, out = new THREE.Vector3()) {
+  upward.copy(base).normalize();
+  over.copy(eye).addScaledVector(upward, -eye.dot(upward)).normalize();
+  const reach = Math.acos(Math.min(1, (eye.length() * Math.cos(sky)) / (base.length() + BEAM.height))) - sky;
+  const bend = Math.max(0, upward.angleTo(eye) - reach) * s ** 3;
+  return out
+    .copy(upward)
+    .multiplyScalar(Math.cos(bend))
+    .addScaledVector(over, Math.sin(bend))
+    .setLength(base.length() + BEAM.height * s);
+}
+
 export function createBeam() {
+  const around = BEAM.sides + 1;
+  const positions = new Float32Array((BEAM.rings + 1) * around * 3);
+  const uvs = new Float32Array((BEAM.rings + 1) * around * 2);
+  const indices = [];
+  for (let i = 0; i <= BEAM.rings; i++) {
+    for (let j = 0; j <= BEAM.sides; j++) {
+      uvs.set([j / BEAM.sides, i / BEAM.rings], (i * around + j) * 2);
+      const a = i * around + j;
+      if (i < BEAM.rings && j < BEAM.sides) indices.push(a, a + around, a + 1, a + 1, a + around, a + around + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  // Straight up, it fades away toward its top. Bent over, it stays bright to its very end.
   const material = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, strength: { value: 0 } },
+    uniforms: { time: { value: 0 }, strength: { value: 0 }, bands: { value: 3 }, bent: { value: 0 } },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -39,25 +79,57 @@ export function createBeam() {
     fragmentShader: `
       uniform float time;
       uniform float strength;
+      uniform float bands;
+      uniform float bent;
       varying vec2 vUv;
       void main() {
-        vec3 color = 0.5 + 0.5 * cos(6.2832 * (vUv.y * 3.0 - time * 0.4 + vec3(0.0, 0.33, 0.67)));
-        float fade = (1.0 - vUv.y) * smoothstep(0.0, 0.03, vUv.y);
+        vec3 color = 0.5 + 0.5 * cos(6.2832 * (vUv.y * bands - time * 0.4 + vec3(0.0, 0.33, 0.67)));
+        float fade = mix(smoothstep(1.0, 0.4, vUv.y), smoothstep(1.0, 0.99, vUv.y), bent) * smoothstep(0.0, 0.03, vUv.y);
         gl_FragColor = vec4(color, fade * strength * 0.85);
       }`,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(4, 1.5, BEAM_HEIGHT, 24, 1, true), material);
-  beam.position.y = BEAM_HEIGHT / 2;
+  const beam = new THREE.Mesh(geometry, material);
+  beam.frustumCulled = false;
   beam.visible = false;
+
+  const middles = Array.from({ length: BEAM.rings + 1 }, () => new THREE.Vector3());
+  const ahead = new THREE.Vector3();
+  const flat = new THREE.Vector3();
+  const across = new THREE.Vector3();
+  const point = new THREE.Vector3();
   return {
     object: beam,
-    update(t, strength) {
+    // Shine up from `base`, bending over toward the `camera` if need be.
+    update(t, strength, base, camera) {
       beam.visible = strength > 0;
+      if (!beam.visible) return;
+      const eye = camera.position;
+      const level = Math.asin(camera.getWorldDirection(look).dot(upward.copy(eye).normalize()));
+      const sky = level + THREE.MathUtils.degToRad(camera.fov / 2) - BEAM.under;
+      middles.forEach((middle, i) => beamAt(base, eye, sky, i / BEAM.rings, middle));
+      // It only ever bends one way, so it goes round its middle out of the way it bends.
+      flat.crossVectors(base, eye).normalize();
+      if (flat.lengthSq() < 0.5) tangentAt(upward.copy(base).normalize(), 0, flat);
+      let length = 0;
+      middles.forEach((middle, i) => {
+        if (i) length += middle.distanceTo(middles[i - 1]);
+        ahead.subVectors(middles[Math.min(i + 1, BEAM.rings)], middles[Math.max(i - 1, 0)]);
+        across.crossVectors(ahead, flat).normalize();
+        const wide = THREE.MathUtils.lerp(BEAM.bottom, BEAM.top, i / BEAM.rings);
+        for (let j = 0; j <= BEAM.sides; j++) {
+          const turn = (j / BEAM.sides) * Math.PI * 2;
+          point.copy(middle).addScaledVector(flat, Math.cos(turn) * wide).addScaledVector(across, Math.sin(turn) * wide);
+          positions.set([point.x, point.y, point.z], (i * around + j) * 3);
+        }
+      });
+      geometry.attributes.position.needsUpdate = true;
       material.uniforms.time.value = t;
       material.uniforms.strength.value = strength;
+      material.uniforms.bands.value = length / BEAM.band;
+      material.uniforms.bent.value = Math.min(1, length / BEAM.height - 1);
     },
   };
 }
