@@ -49,7 +49,7 @@ export function createTouchControls({ onJump }) {
   stick.addEventListener('pointerup', letGo);
   stick.addEventListener('pointercancel', letGo);
 
-  // Jumping goes the moment a finger lands, not when it lifts.
+  // The jump button, shown on every screen, jumps the moment it's pressed, not when it's let go.
   document.getElementById('jump-btn').addEventListener('pointerdown', (event) => {
     event.preventDefault();
     onJump();

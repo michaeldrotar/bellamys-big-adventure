@@ -78,7 +78,7 @@ call out at night.
 | <kbd>W</kbd> <kbd>S</kbd> / up and down arrows | Hop forward and back |
 | <kbd>A</kbd> <kbd>D</kbd> / left and right arrows | Turn |
 | <kbd>Q</kbd> <kbd>E</kbd> | Step sideways |
-| <kbd>Space</kbd> | Jump |
+| <kbd>Space</kbd> or the jump button | Jump |
 | <kbd>R</kbd> | Ring and listen |
 | <kbd>M</kbd> | Hush, or turn the sound back up |
 | <kbd>Enter</kbd> | Hide and seek, once everyone's home |
