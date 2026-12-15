@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { pickClearings } from '../src/clearing.js';
 import { dominoes } from '../src/dominoes.js';
+import { machine } from '../src/machine.js';
 import { moles } from '../src/moles.js';
 import { createRng } from '../src/noise.js';
 import { race } from '../src/race.js';
@@ -70,5 +71,16 @@ describe('little games', () => {
     expect(new Set(said)).toEqual(new Set(['clack']));
     run(15);
     expect(said.slice(fell)).toEqual(Array(fell).fill('standup'));
+  });
+
+  it('sets the machine going from its button through to the big bell, and back again', () => {
+    const { site, start, said, run, goTo } = setUp(machine);
+    run(12);
+    expect(said).toEqual(['press', 'tip', 'fling', 'drum', 'ding']);
+    goTo(site.dir);
+    run(8);
+    goTo(start);
+    run(0.1);
+    expect(said.at(-1)).toBe('press');
   });
 });

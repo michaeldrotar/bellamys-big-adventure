@@ -564,6 +564,12 @@ const PLAYED = {
   // Dominoes falling one after the next, and standing back up to a tune.
   clack: { then: (step) => audio.knock(step) },
   standup: { then: (step) => audio.flower(FLOWER_TUNE[step % FLOWER_TUNE.length]) },
+  // The chain-reaction machine, from its button to its big bell.
+  press: { then: () => audio.boop(1, false) },
+  tip: { then: () => audio.knock(0) },
+  fling: { then: () => audio.hop(1) },
+  drum: { then: () => audio.boing() },
+  ding: { bits: CONFETTI, then: () => (audio.note(261.63, 0, 0.4), audio.fanfare()) },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who
 // hands theirs to the next, and so on down the line.

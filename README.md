@@ -37,6 +37,10 @@ nothing to win or lose:
 - **Dominoes (winter):** a long line of dominoes curls round in a spiral. Bump one and they topple
   one after the next, clack, clack, clack, the way it was pushed. A while later they hop back up,
   one by one.
+- **Chain-reaction machine (autumn):** step on the big red button and follow along as a spring
+  flicks a glowing marble onto a winding rail. It rolls down into a seesaw's bucket, the seesaw
+  flings a little bell onto a drum, and the drum bounces it up to ring the big bell. After a while
+  it all sets itself back up.
 
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever
