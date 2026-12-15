@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { apples } from '../src/apples.js';
 import { bowling } from '../src/bowling.js';
+import { bubbles } from '../src/bubbles.js';
 import { layout, pickClearings } from '../src/clearing.js';
 import { dominoes } from '../src/dominoes.js';
 import { machine } from '../src/machine.js';
@@ -146,5 +147,17 @@ describe('little games', () => {
     run(5);
     expect(said.filter((what) => what === 'standup').length).toBe(fell);
     expect(said.filter((what) => what === 'roll').length).toBe(2);
+  });
+
+  it('blows bubbles for the bell to jump into and pop, each with a ding', () => {
+    const { site, bell, said, kinds, run, goTo } = setUp(bubbles);
+    run(3);
+    expect(said).toEqual([]);
+    // Up in the air where the bubbles are drifting.
+    goTo(layout(site).dirAt(2.5 * Math.sin(0.3), 2.5 * Math.cos(0.3)));
+    bell.height += 1.8;
+    run(2);
+    expect(said).toContain('pop');
+    expect(kinds.every((freq) => CHIMES.includes(freq / 2))).toBe(true);
   });
 });

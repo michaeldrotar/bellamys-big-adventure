@@ -636,6 +636,8 @@ const PLAYED = {
   plop: { then: (freq) => audio.note(freq, 0, 0.25) },
   // The bowling pumpkin pushed off down the lane, or bouncing home.
   roll: { then: () => audio.boop(2.5, false) },
+  // A bubble popped, with a ding.
+  pop: { bits: SUDS, then: (freq) => audio.note(freq, 0, 0.15) },
   // Something all done: a basket full of apples, or every skittle down.
   cheer: { bits: CONFETTI, then: () => audio.fanfare() },
 };

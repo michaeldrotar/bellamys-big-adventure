@@ -55,6 +55,9 @@ nothing to win or lose:
 - **Pumpkin bowling (autumn):** bump the big pumpkin at the end of the lane and it rolls off the way
   it was pushed. Knock the skittles at the far end down with a clatter, all of them for a cheer. A
   while after it all stops, the skittles hop back up and the pumpkin bounces home.
+- **Bubble meadow (summer):** a giant bubble wand stands in a tub of suds, turning slowly round and
+  blowing bubbles that drift off across the meadow, sinking a little before they float up and
+  away. Jump into one, or run into a low one, and it pops with a ding.
 
 Landmarks stand in the same places every game, so you can learn your way about Jinglewood. Each
 season has a giant tree you can see from far off: a huge blossom tree in spring with golden bells
