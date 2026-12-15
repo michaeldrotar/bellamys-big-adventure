@@ -2,7 +2,7 @@
 // Each `icon` is one of the pictures drawn in index.html.
 
 export const SAY = {
-  start: { icon: 'bell', text: 'Find the bells! Ring!' },
+  start: { icon: 'bell', text: 'Find your friends!' },
   found: { icon: 'star', text: 'Ding! Found you!' },
   home: { icon: 'notes', text: 'Home!' },
   notYet: { icon: 'seek', text: 'Find them all first!' },

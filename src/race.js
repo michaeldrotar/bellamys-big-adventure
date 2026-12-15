@@ -60,7 +60,8 @@ function startLine(odd) {
   return mergeGeometries(squares);
 }
 
-function rabbit() {
+// The racing rabbit, in its sweatband.
+export function rabbit() {
   const body = model(bunny());
   body.add(new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 24), toon(0xff5d73)).translateY(0.96).translateZ(0.17).rotateX(Math.PI / 2 - 0.25));
   const group = new THREE.Group();

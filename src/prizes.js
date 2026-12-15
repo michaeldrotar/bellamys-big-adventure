@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { balloon, instanced } from './critters.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
-import { Kit } from './props.js';
+import { Kit, model } from './props.js';
 import { arcBetween, flatten, pointAt, standUp, tangentAt, travel } from './sphere.js';
 import { groundAt } from './terrain.js';
 
@@ -97,13 +97,19 @@ export function catchPrize(prizes, bell) {
   return prize ?? null;
 }
 
+// The glowing star on top of a golden one.
+const star = () => new Kit().add('glow', new THREE.OctahedronGeometry(0.28), 0xfff3a0, { at: [0, 1.6, 0] }).build();
+
+// A golden floating bell on its own, for a picture of one.
+export const goldenBell = () => new THREE.Group().add(model(balloon(GOLD)), model(star()));
+
 // The floating bells' bodies, each in its own colour, with a glowing star on the golden ones,
 // bobbing, rocking and slowly turning.
 export function createPrizeModels(world, prizes) {
   const group = new THREE.Group();
   const colors = prizes.map((prize) => new THREE.Color(prize.color));
   const bodies = instanced(group, balloon(), prizes.length, { colors });
-  const [stars] = instanced(group, new Kit().add('glow', new THREE.OctahedronGeometry(0.28), 0xfff3a0, { at: [0, 1.6, 0] }).build(), prizes.length, { colors, shadow: false });
+  const [stars] = instanced(group, star(), prizes.length, { colors, shadow: false });
   world.root.add(group);
 
   const matrix = new THREE.Matrix4();

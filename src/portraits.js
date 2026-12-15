@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { createBell } from './bell.js';
+import { hat } from './hats.js';
+import { goldenBell } from './prizes.js';
 import { jingleTower } from './props.js';
+import { rabbit } from './race.js';
 
 const FIELD_OF_VIEW = 30;
 
-// Pictures of Bellamy, a bell friend and the Jingle Tower, drawn from their 3D models, so
-// the cards and HUD can show who's who instead of saying it. Returns image URLs by name, or none if
-// the pictures can't be drawn.
+// Pictures of Bellamy, a bell friend, the Jingle Tower and things to do in Jinglewood, drawn from
+// their 3D models, so the cards and HUD can show who's who and what's what instead of saying it.
+// Returns image URLs by name, or none if the pictures can't be drawn.
 export function drawPortraits(size = 256) {
   try {
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -42,7 +45,14 @@ export function drawPortraits(size = 256) {
     bell.animate({ t: 0, dt: 0, speed: 0, grounded: true, vy: 0 });
     const friend = createBell({ color: 0x5ec8ff });
     friend.animate({ t: 0, dt: 0, speed: 0, grounded: true, vy: 0 });
-    const portraits = { bell: draw(bell.object), friend: draw(friend.object), tower: draw(jingleTower().object) };
+    const portraits = {
+      bell: draw(bell.object),
+      friend: draw(friend.object),
+      tower: draw(jingleTower().object),
+      gold: draw(goldenBell()),
+      hat: draw(hat('wizard hat')),
+      game: draw(rabbit().group),
+    };
     renderer.dispose();
     renderer.forceContextLoss();
     return portraits;

@@ -438,33 +438,24 @@ kbd {
   font-weight: 600;
 }
 
-/* How to play, as the buttons themselves. */
-.how {
+/* Things to do out in Jinglewood, as pictures. */
+.todo {
   display: flex;
   justify-content: center;
   gap: 22px;
   margin-bottom: 14px;
 }
 
-.how figure {
+.todo figure {
   margin: 0;
   font-weight: 600;
 }
 
-.how .key {
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
+.todo .portrait {
+  display: block;
+  width: 84px;
+  height: 84px;
   margin: 0 auto 6px;
-  border-radius: 50%;
-  background: linear-gradient(#fff, #f1e8ff);
-  box-shadow: inset 0 3px 0 #fff, 0 5px 0 #c7b2ff, 0 8px 16px rgb(58 33 71 / 0.15);
-}
-
-.how .i {
-  width: 42px;
-  height: 42px;
 }
 
 /* The button to press next swells a little and glows, keeping its shape. */
@@ -628,7 +619,7 @@ body.touch #jump-btn {
     margin: 4px 0 8px;
   }
 
-  .how {
+  .todo {
     margin-bottom: 6px;
   }
 
@@ -643,14 +634,9 @@ body.touch #jump-btn {
     font-size: 2.2rem;
   }
 
-  .how .key {
+  .todo .portrait {
     width: 54px;
     height: 54px;
-  }
-
-  .how .i {
-    width: 32px;
-    height: 32px;
   }
 
   .candy.big {

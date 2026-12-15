@@ -33,9 +33,10 @@ function butterfly() {
   return { body, wing };
 }
 
-export function balloon() {
+// A bell balloon on a string, `color` all over, or white to tint.
+export function balloon(color = 0xffffff) {
   return new Kit()
-    .add('tint', bellGeometry(0.8, 1.2, 20), 0xffffff, { at: [0, 0, 0] })
+    .add('tint', bellGeometry(0.8, 1.2, 20), color, { at: [0, 0, 0] })
     .add('base', new THREE.TorusGeometry(0.12, 0.04, 6, 12), 0xffcf3d, { at: [0, 1.28, 0] })
     .add('base', new THREE.CylinderGeometry(0.015, 0.015, 2.2, 4), 0xffffff, { at: [0, -1.05, 0] })
     .add('base', sphere(0.14), 0xc9952a, { at: [0, 0.1, 0] })
