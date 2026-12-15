@@ -561,6 +561,9 @@ const PLAYED = {
   // A turtle stretching out its neck, and gobbling a berry.
   snap: { then: () => audio.boing() },
   gulp: { bits: SPARKLE, then: () => audio.gulp() },
+  // Dominoes falling one after the next, and standing back up to a tune.
+  clack: { then: (step) => audio.knock(step) },
+  standup: { then: (step) => audio.flower(FLOWER_TUNE[step % FLOWER_TUNE.length]) },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who
 // hands theirs to the next, and so on down the line.

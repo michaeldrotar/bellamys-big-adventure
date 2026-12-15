@@ -34,6 +34,9 @@ nothing to win or lose:
 - **Hungry turtles (summer):** four turtles sit round a sandy ring with berries rolling about in the
   middle. Jump on a turtle's shell, or walk into it to hop on top, and it stretches its neck right
   out to gobble up any berries in reach. Gobbled berries grow back.
+- **Dominoes (winter):** a long line of dominoes curls round in a spiral. Bump one and they topple
+  one after the next, clack, clack, clack, the way it was pushed. A while later they hop back up,
+  one by one.
 
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever

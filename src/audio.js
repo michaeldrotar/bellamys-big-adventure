@@ -347,6 +347,13 @@ export function createAudio() {
       bell(PENTATONIC[Math.floor(Math.random() * 5)] * low, { gain: 0.14, decay: 1.4 });
       if (giggle) [1.5, 1.33, 1.2].forEach((step, i) => bell(659.25 * step * low, { when: 0.12 + i * 0.08, gain: 0.05, decay: 0.6 }));
     },
+    // A domino knocking into the next: a woody clack, higher the further along the chain it is.
+    knock(step = 0) {
+      if (!ready()) return;
+      const freq = 520 * 2 ** (Math.min(step, 30) / 20);
+      glide({ wave: 'triangle', from: freq, to: freq * 0.7, length: 0.06, gain: 0.1 });
+      noiseBurst({ duration: 0.03, type: 'highpass', from: 3000, to: 2500, gain: 0.04 });
+    },
     // A hungry turtle gobbling a berry: a gulp and a happy little chirp.
     gulp() {
       if (!ready()) return;

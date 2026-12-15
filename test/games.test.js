@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { pickClearings } from '../src/clearing.js';
+import { dominoes } from '../src/dominoes.js';
 import { moles } from '../src/moles.js';
 import { createRng } from '../src/noise.js';
 import { race } from '../src/race.js';
@@ -58,5 +59,16 @@ describe('little games', () => {
     }
     expect(said[0]).toBe('snap');
     expect(said).toContain('gulp');
+  });
+
+  it('knocks the dominoes down one after the next, and stands them back up', () => {
+    const { site, said, run, goTo } = setUp(dominoes);
+    run(5);
+    goTo(site.dir);
+    const fell = said.length;
+    expect(fell).toBeGreaterThan(20);
+    expect(new Set(said)).toEqual(new Set(['clack']));
+    run(15);
+    expect(said.slice(fell)).toEqual(Array(fell).fill('standup'));
   });
 });
