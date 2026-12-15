@@ -299,9 +299,9 @@ function cloud() {
 
 // What grows in Jinglewood and how much of it: everywhere, or only in its `season` or seasons. `radius` is
 // what the bell bumps into, up to its `top`, if it has one, which may be a `platform` to stand
-// on that far round, and `bouncy`; `altitude` lifts a prop off the ground. `alive` ones bob about
-// and giggle when booped, unless they don't `giggle`, and every `flower` plays a note when the bell
-// runs through it.
+// on that far round, and `bouncy`; `altitude` lifts a prop off the ground, and copies kept `apart`
+// stand at least that far from each other. `alive` ones bob about and giggle when booped, unless
+// they don't `giggle`, and every `flower` plays a note when the bell runs through it.
 const BLOSSOM = [0xffb3d9, 0xffd6ec, 0xfff4fa, 0xc9b3ff];
 const LEAFY = [0x7fe0b0, 0x5fcf8a, 0xa8f0c6, 0x9fe37a];
 const FALL = [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a];
@@ -314,7 +314,7 @@ export const PROPS = [
 
   { name: 'blossom tree', season: 'spring', build: () => bellTree(false), count: 80, radius: 0.6, scale: [0.8, 1.3], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },
   { name: 'topsy blossom tree', season: 'spring', build: () => bellTree(true), count: 28, radius: 0.6, scale: [0.8, 1.2], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },
-  { name: 'rainbow', season: ['spring', 'summer'], build: rainbow, count: 14, scale: [0.8, 1.3], sink: 1.2, gap: 6, shadow: false, glow: 1.15, alive: true },
+  { name: 'rainbow', season: ['spring', 'summer'], build: rainbow, count: 14, scale: [0.8, 1.3], sink: 1.2, gap: 6, apart: 32, shadow: false, glow: 1.15, alive: true },
   { name: 'pebble', season: ['spring', 'summer', 'autumn'], build: pebble, count: 300, radius: 1, top: 0.95, platform: 0.8, scale: [0.6, 1.4], palette: [0xe9dcff, 0xffe0cc, 0xd6f5ff, 0xe8d0b8], gap: 1 },
   { name: 'bellflower', season: 'spring', build: bellflower, count: 22500, scale: [0.8, 1.5], palette: [0x8fa8ff, 0xc9a0ff, 0xff9fd0, 0xffd6e6, 0xfff08a], shadow: false, gap: 0, sway: true, flower: true },
   { name: 'spring grass', season: 'spring', build: () => tuft([0x6fd07a, 0x8fe39a, 0x5cbf68]), count: 25000, scale: [0.8, 1.6], shadow: false, gap: 0, sway: true },

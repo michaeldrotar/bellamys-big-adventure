@@ -133,7 +133,7 @@ function cull(patches, eye) {
 // `alive` ones can be booped, by bumping into them, `at` the spot they stand on, or by tapping
 // them, and every `flower` goes in the flower `bed` for the bell to run through. Big things, and
 // anything to bump into, keep right out of the games' clearings, however far they spread; little
-// plants only keep off their bare ground.
+// plants only keep off their bare ground. Copies kept `apart` keep that far from each other.
 function placeProps(world, def, rng, room, bed) {
   const seasons = def.season && [def.season].flat();
   const footprint = def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
@@ -148,10 +148,13 @@ function placeProps(world, def, rng, room, bed) {
   const big = footprint.length > 0 || def.alive;
   const placed = [];
   const colors = [];
+  // Where the copies kept apart stand.
+  const spots = [];
   for (let i = 0; i < def.count; i++) {
     for (let attempt = 0; attempt < 25; attempt++) {
       do randomDirection(rng, dir);
       while (seasons && !seasons.includes(seasonAt(dir)));
+      if (spots.some((spot) => arcBetween(spot, dir) < def.apart)) continue;
       const size = rng.range(...def.scale);
       up.copy(dir);
       let height;
@@ -170,6 +173,7 @@ function placeProps(world, def, rng, room, bed) {
       tangentAt(up, rng() * Math.PI * 2, forward);
       standUp(up, forward, quaternion);
       placed.push(new THREE.Matrix4().compose(pointAt(dir, height, point), quaternion, scaling.setScalar(size)));
+      if (def.apart) spots.push(dir.clone());
       if (def.flower) bed.add({ dir: dir.clone(), at: point.clone(), touched: -Infinity });
       if (def.palette) colors.push(new THREE.Color(rng.pick(def.palette)));
       right.crossVectors(forward, up);
