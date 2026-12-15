@@ -51,10 +51,9 @@ const ROUND_REST = 4;
 // A little ringer's own tune is sung back to them this long after they stop playing.
 const ECHO_WAIT = 1.5;
 const ECHO_NOTES = 16;
-// A press that barely moves and lets go quickly is a tap, not a drag. Dragging turns the bell this
-// far for each pixel across.
-const TAP_SLOP = 12;
-const TAP_TIME = 0.4;
+// A press that barely moves, however long it's held, is a tap, not a drag. Dragging turns the bell
+// this far for each pixel across.
+const TAP_SLOP = 16;
 const DRAG_TURN = 0.006;
 
 const canvas = document.getElementById('game');
@@ -192,7 +191,7 @@ const touch = createTouchControls({ onJump: () => (jumpQueued = true) });
 let drag = null;
 canvas.addEventListener('pointerdown', (event) => {
   if (drag) return;
-  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0, at: event.timeStamp };
+  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 };
   canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener('pointermove', (event) => {
@@ -207,7 +206,7 @@ canvas.addEventListener('pointermove', (event) => {
 });
 const endDrag = (event) => {
   if (event.pointerId !== drag?.id) return;
-  if (event.type === 'pointerup' && drag.moved < TAP_SLOP && event.timeStamp - drag.at < TAP_TIME * 1000) tap(event);
+  if (event.type === 'pointerup' && drag.moved < TAP_SLOP) tap(event);
   drag = null;
 };
 canvas.addEventListener('pointerup', endDrag);
@@ -234,13 +233,14 @@ window.addEventListener('resize', () => {
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
-// How far a tap up in the sky sends the bell.
-const SKY_STEP = 15;
+// A tap sends the bell at least this far that way.
+const TAP_STEP = 15;
 const along = new THREE.Vector3();
 
-// Tap the ground to head there on its own, until a key or the thumbstick takes over: right through
-// anything in the way to the ground behind it, or a good way off toward a tap up in the sky, and
-// on past anything standing there. Tap something alive, or a critter, to boop it on the way.
+// Tap the ground to head that way on its own, until a key, the thumbstick or a drag takes over:
+// right through anything in the way to the ground behind it, and a good way on toward a tap close
+// by or up in the sky, and on past anything standing there. Tap something alive, or a critter, to
+// boop it on the way.
 function tap({ clientX, clientY }) {
   if (!game.started || game.won) return;
   pointer.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
@@ -249,8 +249,10 @@ function tap({ clientX, clientY }) {
   const { ray } = raycaster;
   const ground = groundHit(ray.origin, ray.direction);
   tapThing(ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity);
-  flatten(along.copy(ray.direction), player.dir).normalize();
-  const dir = pastThings(world.colliders, ground ?? stepFrom(player.dir, along, SKY_STEP), along, bell.radius);
+  // How far off the tap is, or none for the sky; right by the bell, it goes the way the tap faces.
+  const away = ground ? arcBetween(ground, player.dir) : 0;
+  flatten(away > 1 ? along.subVectors(ground, player.dir) : along.copy(ray.direction), player.dir).normalize();
+  const dir = pastThings(world.colliders, away > TAP_STEP ? ground : stepFrom(player.dir, along, TAP_STEP), along, bell.radius);
   const point = pointAt(dir, groundAt(dir).height);
   goal = { point, best: Infinity, stall: 0, side: 1, skip: 1 };
   standUp(player.dir, player.heading, marker.quaternion).multiply(flat);

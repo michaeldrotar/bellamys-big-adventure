@@ -83,7 +83,7 @@ call out at night.
 | <kbd>M</kbd> | Hush, or turn the sound back up |
 | <kbd>Enter</kbd> | Hide and seek, once everyone's home |
 | Drag / scroll | Turn / zoom |
-| Tap or click the ground | Go there |
+| Tap or click the ground | Go there, or a good way that way if it's close |
 | Tap or click a house, tree or critter | Boop it, and go on past it |
 | Tap or click the sky | Go a good way that way |
 | Tap or click a bell friend at home, or <kbd>1</kbd>–<kbd>7</kbd> | Ring its note |
