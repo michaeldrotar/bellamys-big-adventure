@@ -91,10 +91,11 @@ only its own notes, so the tune fills in as more of them wake: just a few dings 
 gaps where the sleepers' notes go, then the whole song with all seven. Each friend is louder the
 nearer it is.
 
-Lead your friends to the Jingle Tower and they go home, each ringing its note. A little bell
-for each friend, in its colour, dozes while it sleeps, brightens as it follows and fills in as it
-comes home. Friends at home keep singing, loudest by the tower. Tap a friend at home to ring its
-note along with them.
+Once every friend is awake, lead them all to the Jingle Tower and they go home together, each
+ringing its note. Bring them any sooner and a sleepy picture says there are still more to wake. A
+little bell for each friend, in its colour, dozes while it sleeps, brightens as it follows and
+fills in as it comes home. Friends at home keep singing, loudest by the tower. Tap a friend at
+home to ring its note along with them.
 
 Once all seven are home, the Pegasus flies down to see them and the friends sing the song as a
 round, each voice coming in after the last. Then play the bells yourself: once you stop, the

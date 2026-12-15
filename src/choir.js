@@ -7,8 +7,8 @@ import { groundAt } from './terrain.js';
 
 // Little ringers' bell friends: seven bells, each with its own colour and its own note of the
 // song, from the big low G to the little high A. They're asleep all around the Jingle Tower. Ring
-// near one to wake it, and it hops along behind Bellamy. Lead it to the Jingle Tower and it joins the
-// choir there.
+// near one to wake it, and it hops along behind Bellamy. Once they're all awake, lead them to the
+// Jingle Tower and they join the choir there.
 export const NOTES = [
   { name: 'G', freq: 392, color: 0xc77dff },
   { name: 'C', freq: 523.25, color: 0xff5d73 },
@@ -67,9 +67,10 @@ export function wakeFriends(friends, bell, reach = WAKE_REACH) {
   return woken;
 }
 
-// Once the bell brings its line of friends to the tower, they all go home. Returns the ones that did.
+// Once the bell brings its line of friends to the tower, with none left asleep, they all go home.
+// Returns the ones that did.
 export function bringHome(friends, bell) {
-  if (arcBetween(bell.dir, NORTH) > TOWER_REACH) return [];
+  if (arcBetween(bell.dir, NORTH) > TOWER_REACH || friends.some((f) => f.state === 'asleep')) return [];
   const arriving = friends.filter((f) => f.state === 'following');
   for (const friend of arriving) friend.state = 'home';
   return arriving;

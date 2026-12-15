@@ -9,7 +9,7 @@ import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, createBits } from './bits.js';
 import { reach } from './camera.js';
-import { FLOAT, WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
+import { FLOAT, TOWER_REACH, WAKE_REACH, bringHome, createFriendModels, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
 import { readIntent } from './controls.js';
 import { darkness, sunAt } from './daylight.js';
 import { hat, passDown } from './hats.js';
@@ -644,14 +644,21 @@ function keepPlaying() {
   hud.toast(SAY.play, 4);
 }
 
-// Friends following the bell go home once it reaches the tower, each ringing its note. Once
-// they're all home, the Pegasus flies down to see them.
+// Friends following the bell go home once it brings every one of them to the tower, each ringing
+// its note, and the Pegasus flies down to see them. Bringing some while others still sleep, the
+// bell's told to go and wake the rest.
+let atTower = false;
 function welcomeHome() {
   const arriving = bringHome(friends, player);
+  const there = arcBetween(player.dir, NORTH) < TOWER_REACH;
+  if (there && !atTower && friends.some((f) => f.state === 'following')) {
+    hud.toast(SAY.notYet, 3);
+    cue('ring-btn');
+  }
+  atTower = there;
   if (!arriving.length) return;
   arriving.forEach((f, i) => audio.note(f.freq, 0.5 + i * 0.25));
   hud.toast(SAY.home, 3);
-  if (friends.some((f) => f.state !== 'home')) return;
   const pegasus = { kind: 'pegasus', dir: PEGASUS_HOME, height: groundAt(PEGASUS_HOME).height, object: world.pegasus.object };
   world.targets = [pegasus];
   settle(world, pegasus);

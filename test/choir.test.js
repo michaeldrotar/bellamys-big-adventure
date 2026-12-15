@@ -27,13 +27,13 @@ describe('bell friends', () => {
     expect([first.state, first.place, second.place]).toEqual(['following', 0, 1]);
   });
 
-  it('go home with the bell once it brings them to the tower, leaving the sleepers be', () => {
+  it('go home with the bell once it brings them all to the tower together', () => {
     const friends = hideFriends(world, world.hideRng);
-    const [follower] = friends;
-    wakeFriends(friends, near(follower.dir, 1));
+    wakeFriends(friends, near(friends[0].dir, 1));
+    expect(bringHome(friends, near(NORTH, TOWER_REACH - 2))).toEqual([]);
+    for (const friend of friends) wakeFriends(friends, near(friend.dir, 1));
     expect(bringHome(friends, near(NORTH, TOWER_REACH + 2))).toEqual([]);
-    expect(bringHome(friends, near(NORTH, TOWER_REACH - 2))).toEqual([follower]);
-    expect(friends.filter((f) => f.state === 'home')).toEqual([follower]);
-    expect(friends.filter((f) => f.state === 'asleep')).toHaveLength(NOTES.length - 1);
+    expect(bringHome(friends, near(NORTH, TOWER_REACH - 2))).toEqual(friends);
+    expect(friends.every((f) => f.state === 'home')).toBe(true);
   });
 });

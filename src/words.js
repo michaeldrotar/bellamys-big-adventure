@@ -13,6 +13,7 @@ export const SAY = {
   start: { icon: 'bell', text: 'Wake the bells! Ring!' },
   woke: { icon: 'star', text: 'Ding! Awake!' },
   home: { icon: 'notes', text: 'Home!' },
+  notYet: { icon: 'sleepy', text: 'Wake them all first!' },
   won: { icon: 'star', text: 'Everyone is awake!' },
   play: { icon: 'notes', text: 'Tap the bells!' },
   again: { icon: 'sleepy', text: 'Everyone fell asleep again!' },
