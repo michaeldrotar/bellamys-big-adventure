@@ -6,18 +6,18 @@ import { Kit } from './props.js';
 import { arcBetween, flatten, pointAt, standUp, tangentAt, travel } from './sphere.js';
 import { groundAt } from './terrain.js';
 
-// Floating bells: bell balloons drifting all over Jinglewood, a few golden ones with a glowing star
-// on top and lots more in every colour. Each wanders about, swinging side to side and looping
-// round, rising and sinking as it goes, and sinks down low and slows when the bell comes near, so
-// a little hop reaches its string. A caught one pops, and another floats in somewhere else a while
-// later.
+// Floating bells: bell balloons drifting all over Jinglewood, lots of golden ones with a glowing
+// star on top and about as many again in every colour. Each wanders about, swinging side to side
+// and looping round, rising and sinking as it goes, and sinks down low and slows when the bell
+// comes near, so a little hop reaches its string. A caught one pops, and another floats in
+// somewhere else a while later.
 
 // How many are golden, and how many more there are in every colour.
-export const PRIZES = 4;
+export const PRIZES = 24;
 const BALLOONS = 28;
 const GOLD = 0xffd84a;
 const COLORS = [0xff6f91, 0x5ec8ff, 0xb58cff, 0x7be07b];
-export const BOOST_TIME = 30;
+export const BOOST_TIME = 180;
 const RESPAWN_TIME = 25;
 // How fast they drift, how hard they swing round, and how fast they swing from one way to the
 // other.
