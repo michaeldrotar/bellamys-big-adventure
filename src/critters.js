@@ -414,7 +414,7 @@ function swarm(world, def, rng) {
       const under = groundAt(c.dir);
       let height = Math.max(ground.height, under.height);
       let squash = 1;
-      if (under.liquid === 'water') {
+      if (under.liquid === 'water' && !def.fly) {
         // Paddling along, bobbing on the ripples.
         height = WATER_LEVEL - 0.12 * c.size + Math.sin(t * 3 + c.phase) * 0.04;
       } else if (def.hop && under.liquid !== 'ice' && !c.glide) {
