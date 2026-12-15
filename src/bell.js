@@ -150,8 +150,8 @@ export function createBell({ color = 0xffcf3d } = {}) {
       if (hat) body.add(hat);
       return old;
     },
-    // `asleep`, it breathes slowly and snores with its eyes shut. `swimming`, it bobs and paddles
-    // its feet; `sliding`, it leans back and holds its feet still.
+    // `asleep`, it breathes slowly with its eyes shut. `swimming`, it bobs and paddles its feet;
+    // `sliding`, it leans back and holds its feet still.
     animate({ t, dt, speed, grounded, vy, surprised = false, asleep = false, swimming = false, sliding = false }) {
       const moving = Math.min(1, speed / 6);
       phase += sliding ? 0 : dt * (swimming ? 13 : (7 + speed * 1.4) * (grounded ? 1 : 0.2));

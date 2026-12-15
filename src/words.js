@@ -10,10 +10,10 @@ const WARMTH = [
 ];
 
 export const SAY = {
-  start: { icon: 'bell', text: 'Wake the bells! Ring!' },
-  woke: { icon: 'star', text: 'Ding! Awake!' },
+  start: { icon: 'bell', text: 'Find the bells! Ring!' },
+  found: { icon: 'star', text: 'Ding! Found you!' },
   home: { icon: 'notes', text: 'Home!' },
-  notYet: { icon: 'sleepy', text: 'Wake them all first!' },
+  notYet: { icon: 'seek', text: 'Find them all first!' },
   won: { icon: 'star', text: 'Yay! Everyone is home!' },
   play: { icon: 'notes', text: 'Tap the bells!' },
   seek: { icon: 'seek', text: 'Hide and seek! Find them!' },

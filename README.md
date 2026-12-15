@@ -106,31 +106,31 @@ lose.
 
 It's morning, and Bellamy's seven bell friends want to play hide and seek. Each is its own colour
 and rings its own note. They stand in a ring with Bellamy in front of the Jingle Tower, ring their
-notes with a twirl, and dash off one after another to hide all around the tower, where they soon
-fall fast asleep. Get close to one and you'll hear it snore and whistle, louder the closer you get, from its side. Ring as often as you like. Next
-to a sleeping friend, a ring wakes it up, and it hops along behind Bellamy in a line. Anywhere
-else, ringing shows how warm you are, from a flame to a snowflake, and an arrow points to the nearest friend
-still asleep, or, with none left, home to the tower.
+notes with a twirl, and dash off one after another to hide all around the tower, where they potter
+about near their hiding spots by day and fall asleep there at night. Ring as often as you like.
+Next to a hiding friend, a ring finds it, and it hops along behind Bellamy in a line. Anywhere else,
+ringing shows how warm you are, from a flame to a snowflake, and an arrow points to the nearest
+friend still hiding, or, with none left, home to the tower.
 
-As soon as a friend wakes up, it starts ringing its notes of *Frère Jacques*. Each friend rings
-only its own notes, so the tune fills in as more of them wake: just a few dings at first, with
-gaps where the sleepers' notes go, then the whole song with all seven. Each friend is louder the
-nearer it is.
+As soon as a friend is found, it starts ringing its notes of *Frère Jacques*. Each friend rings
+only its own notes, so the tune fills in as more of them are found: just a few dings at first, with
+gaps where the hiding friends' notes go, then the whole song with all seven. Each friend is louder
+the nearer it is.
 
-Once every friend is awake, lead them all to the Jingle Tower and they go home together, each
-ringing its note. Bring them any sooner and a sleepy picture says there are still more to wake. A
-little bell for each friend, in its colour, dozes while it sleeps, brightens as it follows and
-fills in as it comes home. Friends at home keep singing, loudest by the tower. Tap a friend at
+Once every friend is found, lead them all to the Jingle Tower and they go home together, each
+ringing its note. Bring them any sooner and a picture says there are still more to find. A little
+bell for each friend, in its colour, is pale while it hides, brightens as it follows and fills in
+as it comes home. Friends at home keep singing, loudest by the tower. Tap a friend at
 home to ring its note along with them.
 
 Once all seven are home, everyone cheers: confetti flies, Bellamy and the friends twirl, the
 Pegasus flies down to circle round Bellamy and the friends sing the song as a round, each voice
 coming in after the last. Then play the bells yourself: once you stop, the choir sings your tune
 back to you. Whenever you like, press the hide and seek button and the friends ring their notes,
-twirl and dash off to fall asleep somewhere new, hats and all, for another round of finding them.
+twirl and dash off to hide somewhere new, hats and all, for another round of finding them.
 
 Golden floating bells drift low over Jinglewood: jump up and catch one, and a rainbow shines up
-from the nearest friend still asleep.
+from the nearest friend still hiding.
 
 ## Run it
 

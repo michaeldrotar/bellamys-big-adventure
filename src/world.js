@@ -238,7 +238,7 @@ function ponds() {
   return mesh;
 }
 
-// The layout is the same every time; where the bell friends fall asleep is not. A clearing is kept
+// The layout is the same every time; where the bell friends hide is not. A clearing is kept
 // for each of the `sites` to play games in.
 export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 ** 32), sites = [] } = {}) {
   const rng = createRng(seed);

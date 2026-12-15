@@ -24,7 +24,7 @@ function wing(side) {
   return group;
 }
 
-// A rainbow that shines up over a sleeping bell friend, so little ringers can see the way from
+// A rainbow that shines up over a hiding bell friend, so little ringers can see the way from
 // far off. Its `strength`, from 0 to 1, fades it in and out.
 const BEAM_HEIGHT = 60;
 export function createBeam() {

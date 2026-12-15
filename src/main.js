@@ -9,7 +9,7 @@ import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, createBits } from './bits.js';
 import { reach } from './camera.js';
-import { FLOAT, SEND_OFF, TOWER_REACH, WAKE_REACH, awake, bringHome, createFriendModels, gathering, hideFriends, nearestSleeper, wakeFriends } from './choir.js';
+import { FIND_REACH, FLOAT, SEND_OFF, TOWER_REACH, bringHome, createFriendModels, findFriends, found, gathering, hideFriends, nearestHiding } from './choir.js';
 import { readIntent } from './controls.js';
 import { darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
@@ -44,8 +44,6 @@ const BOUNCE = 17;
 const SWIM = 0.75;
 // How quickly the bell gets going and slows down on the ground, in the air and on ice.
 const GRIP = { ground: 14, air: 5, ice: 1.1 };
-// How far away a bell friend can be heard snoring.
-const SNORE_REACH = 16;
 // Once they're all home, the friends sing their song as a round in this many voices.
 const ROUND_VOICES = 4;
 // A little ringer's own tune is sung back to them this long after they stop playing.
@@ -107,7 +105,7 @@ const petals = createPetals(world.root);
 hud.showPortraits(drawPortraits());
 const drawPrizes = createPrizeModels(world);
 const prizes = spawnPrizes(world.colliders, world.hideRng);
-// Bellamy's bell friends, and the floating bells' prize: a rainbow over a sleeping one.
+// Bellamy's bell friends, and the floating bells' prize: a rainbow over a hiding one.
 const drawFriends = createFriendModels(world);
 const beam = createBeam();
 
@@ -135,7 +133,7 @@ const game = {
 };
 const waves = [];
 let friends = [];
-// The sleeping friend the rainbow shines up from.
+// The hiding friend the rainbow shines up from.
 let beamFriend = null;
 // The friends' song: looping while they gather, then sung as a round once they're all home, and
 // then done, so little ringers can play the bells themselves.
@@ -159,10 +157,10 @@ const pegasusTarget = () => world.targets.at(-1);
 // Where the Jingle Tower stands, for bringing friends home.
 const TOWER = { kind: 'tower', dir: NORTH };
 
-// What a ring listens for: the nearest friend still asleep, or else the tower.
+// What a ring listens for: the nearest friend still hiding, or else the tower.
 function listeningFor() {
-  const sleeper = nearestSleeper(friends, player);
-  return sleeper ? { kind: 'friend', dir: sleeper.dir } : TOWER;
+  const hiding = nearestHiding(friends, player);
+  return hiding ? { kind: 'friend', dir: hiding.dir } : TOWER;
 }
 
 // Little ringers can't read yet, so a bouncing button shows them what to press next.
@@ -391,7 +389,7 @@ function landOn(thing) {
   player.vel.copy(wish).multiplyScalar(SPEED);
 }
 
-// The friends dash off from where they stand, `from`, to fall asleep somewhere new, and the Pegasus
+// The friends dash off from where they stand, `from`, to hide somewhere new, and the Pegasus
 // stays away until they're all home. To start with, they're gathered round Bellamy by the tower.
 function hideEverything(from) {
   friends = hideFriends(world, world.hideRng, [player.dir], from);
@@ -427,8 +425,8 @@ function start() {
   }, SEE_OFF * 1000);
 }
 
-// Once everyone's home and the cheering's over, the friends can dash off and fall asleep somewhere
-// new, hats and all, for another round of finding them.
+// Once everyone's home and the cheering's over, the friends can dash off and hide somewhere new,
+// hats and all, for another round of finding them.
 function hideAndSeek() {
   if (!game.done || game.won) return;
   hud.showSeek(false);
@@ -470,29 +468,28 @@ function listen() {
   const hint = ringHint(arcBetween(player.dir, target.dir));
   hud.toast(SAY.warmth[target.kind][hint.band], 4);
   cue(null);
-  if (target.kind === 'friend') audio.snore(hint.volume);
-  else audio.tinkle(hint.volume);
+  audio.tinkle(hint.volume);
   game.tracking = target;
   game.compass = 5;
 }
 
-// A ring wakes any bell friend asleep nearby, and the friends already following answer with their
-// own notes. With no one to wake, it listens for where to go next.
+// A ring finds any bell friend hiding nearby, and the friends already following answer with their
+// own notes. With no one to find, it listens for where to go next.
 function callFriends() {
   friends.filter((f) => f.state === 'following').forEach((f, i) => {
     audio.note(f.freq, 0.3 + i * 0.18, 0.12);
     drawFriends.models[f.index].ring();
   });
-  const woken = wakeFriends(friends, player);
-  if (!woken.length) {
+  const spotted = findFriends(friends, player);
+  if (!spotted.length) {
     listen();
     return;
   }
-  woken.forEach((f, i) => {
+  spotted.forEach((f, i) => {
     audio.note(f.freq, 0.4 + i * 0.25);
     drawFriends.models[f.index].ring();
   });
-  hud.toast(SAY.woke, 3);
+  hud.toast(SAY.found, 3);
   game.compass = 0;
   cue(null);
 }
@@ -693,8 +690,8 @@ function celebrate() {
 }
 
 // Friends following the bell go home once it brings every one of them to the tower, each ringing
-// its note, and the Pegasus flies down to see them. Bringing some while others still sleep, the
-// bell's told to go and wake the rest.
+// its note, and the Pegasus flies down to see them. Bringing some while others still hide, the
+// bell's told to go and find the rest.
 let atTower = false;
 function welcomeHome() {
   const arriving = bringHome(friends, player);
@@ -716,8 +713,6 @@ function welcomeHome() {
 }
 const PEGASUS_HOME = stepFrom(NORTH, new THREE.Vector3(0, 0, 1), 12);
 
-// Sleeping friends snore now and then, louder the nearer they are and from their side of the
-// screen. Close enough to wake one, the ring button bounces.
 // How loud something at `dir` is to the bell, fading out `reach` away, and how far to the left (-1)
 // or right (1) of the camera it is.
 function hearing(dir, reach) {
@@ -737,32 +732,22 @@ function critterSays(voice, what, dir) {
   audio.call(voice, what, volume, pan);
 }
 
-function snore(dt) {
-  if (!game.started || game.won) return;
-  for (const friend of friends) {
-    if (friend.state !== 'asleep') continue;
-    const distance = arcBetween(friend.dir, player.dir);
-    if (distance < WAKE_REACH && game.nudgeCooldown <= 0) {
-      cue('ring-btn');
-      game.nudgeCooldown = 3;
-    }
-    friend.snore -= dt;
-    if (friend.snore > 0) continue;
-    friend.snore = 3.4;
-    if (distance > SNORE_REACH) continue;
-    const { volume, pan } = hearing(friend.dir, SNORE_REACH);
-    audio.snore(volume, pan);
-  }
+// Close enough to find a friend hiding, the ring button bounces.
+function nudgeNear() {
+  if (!game.started || game.won || game.nudgeCooldown > 0) return;
+  if (!friends.some((f) => f.state === 'hiding' && arcBetween(f.dir, player.dir) < FIND_REACH)) return;
+  cue('ring-btn');
+  game.nudgeCooldown = 3;
 }
 
-// Friends sing the song together as soon as they're awake, each ringing its own notes, so the
-// tune fills in as more wake up, with gaps where the ones still asleep would ring. Each is
+// Friends sing the song together as soon as they're found, each ringing its own notes, so the
+// tune fills in as more are found, with gaps where the ones still hiding would ring. Each is
 // louder the nearer it is, and the music hushes while they sing. As a round, every other voice
 // sings an octave up.
 function sing(dt) {
   const from = song.beat;
   song.beat += dt / BEAT;
-  const singing = friends.filter(awake);
+  const singing = friends.filter(found);
   audio.setMusic(!singing.length || song.part === 'done');
   if (song.part === 'done') return;
   const round = song.part === 'round';
@@ -777,9 +762,9 @@ function sing(dt) {
   if (round && song.beat >= roundBeats(ROUND_VOICES)) song.part = 'done';
 }
 
-// The rainbow shines up from the nearest friend still asleep. Returns that friend, if any.
+// The rainbow shines up from the nearest friend still hiding. Returns that friend, if any.
 function aimBeam() {
-  beamFriend = nearestSleeper(friends, player);
+  beamFriend = nearestHiding(friends, player);
   if (beamFriend) drawFriends.models[beamFriend.index].object.add(beam.object);
   return beamFriend;
 }
@@ -797,12 +782,12 @@ function updateWind(t, dt) {
 }
 
 // Floating bells drift low over Jinglewood. Jump up to one, and a rainbow shines up from the
-// nearest friend still asleep.
+// nearest friend still hiding.
 function updatePrizes(t, dt) {
   stepPrizes(prizes, world.colliders, dt, world.hideRng);
   drawPrizes(prizes, t);
-  // Once its friend wakes, the rainbow moves on to the next one asleep.
-  if (game.boost > 0 && beamFriend?.state !== 'asleep' && !aimBeam()) game.boost = 0;
+  // Once its friend's found, the rainbow moves on to the next one hiding.
+  if (game.boost > 0 && beamFriend?.state !== 'hiding' && !aimBeam()) game.boost = 0;
   beam.update(t, game.won ? 0 : Math.min(1, game.boost));
   if (!game.started || game.won) return;
   if (!catchPrize(prizes, player)) return;
@@ -952,9 +937,9 @@ function frame(now) {
   audio.ambience({ dark, cold: seasonWeights(player.dir, weights)[WINTER], t: elapsed });
   ALIVE.time.value = elapsed;
   ALIVE.bell.value.copy(bell.object.position);
-  drawFriends.draw(friends, game.started ? player : null, elapsed, dt);
+  drawFriends.draw(friends, game.started ? player : null, elapsed, dt, dark);
   hud.setChoir(friends);
-  snore(dt);
+  nudgeNear();
   sing(dt);
   singBack(dt);
   updatePegasus(elapsed);

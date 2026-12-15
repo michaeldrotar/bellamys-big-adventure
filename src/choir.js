@@ -7,9 +7,10 @@ import { NORTH, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, trav
 import { groundAt } from './terrain.js';
 
 // Little ringers' bell friends: seven bells, each with its own colour and its own note of the
-// song, from the big low G to the little high A. They dash off to hide all around the Jingle Tower
-// and fall asleep there. Ring near one to wake it, and it hops along behind Bellamy. Once they're
-// all awake, lead them to the Jingle Tower and they join the choir there.
+// song, from the big low G to the little high A. They dash off to hide all around the Jingle Tower,
+// potter about at their spots by day and fall asleep there at night. Ring near one to find it,
+// awake or asleep, and it hops along behind Bellamy. Once they're all found, lead them to the
+// Jingle Tower and they join the choir there.
 export const NOTES = [
   { name: 'G', freq: 392, color: 0xc77dff },
   { name: 'C', freq: 523.25, color: 0xff5d73 },
@@ -19,10 +20,10 @@ export const NOTES = [
   { name: 'high G', freq: 783.99, color: 0x5ec8ff },
   { name: 'A', freq: 880, color: 0x7a7cff },
 ];
-// They sleep between these angles from the tower, off its plaza but never too far.
+// They hide between these angles from the tower, off its plaza but never too far.
 const AROUND_TOWER = [0.35, 1.6];
-// How close a ring has to be to wake one up.
-export const WAKE_REACH = 8;
+// How close a ring has to be to find one.
+export const FIND_REACH = 8;
 // How close to the tower the bell has to come for the friends following it to go home.
 export const TOWER_REACH = 12;
 // Where they stand at home: in a ring this far along the ground from the tower's middle.
@@ -37,22 +38,28 @@ export const FLOAT = 0.55;
 const GATHER_REACH = 3.2;
 // Off to hide, they set off `wait` seconds after the bell's out and about and `gap` apart, and
 // dash this fast, this wide, round anything in the way. Once they're there, out of sight of the
-// bell or have been at it this long, they're asleep at their spots.
+// bell or have been at it this long, they're hiding at their spots.
 export const SEND_OFF = { wait: 1.4, gap: 0.15 };
 const DASH = 9;
 const DASH_RADIUS = 0.8;
 const ARRIVE = 0.4;
 const OUT_OF_SIGHT = 45;
 const DASH_TIME = 20;
+// Hiding, they potter about this far from their spots at this speed, resting a while in between.
+const WANDER = { reach: 2.5, speed: 2, rest: [1, 4] };
+// Hiding, they fall asleep where they are once it's this dark, and wake once it's lighter.
+const BEDTIME = 0.5;
 
 const toward = new THREE.Vector3();
 const before = new THREE.Vector3();
 const way = new THREE.Vector3();
 
-// Whether a friend's awake, following the bell or at home.
-export const awake = (friend) => friend.state === 'following' || friend.state === 'home';
+// Whether a friend's been found, following the bell or at home.
+export const found = (friend) => friend.state === 'following' || friend.state === 'home';
+// Whether a friend's asleep where it hides, with it `dark` out, from 0 by day to 1 at night.
+export const asleep = (friend, dark) => friend.state === 'hiding' && dark >= BEDTIME;
 
-function sleepingSpot(world, rng, avoid) {
+function hidingSpot(world, rng, avoid) {
   let spot;
   for (let attempt = 0; attempt < 200; attempt++) {
     spot = findHidingSpot(world, rng, avoid);
@@ -62,20 +69,20 @@ function sleepingSpot(world, rng, avoid) {
   return spot;
 }
 
-// Put every friend to sleep somewhere new, all away from `avoid`. Each one given where it stands,
-// in `from`, is hiding first, till it dashes there.
+// Hide every friend somewhere new, all away from `avoid`. Each one given where it stands, in
+// `from`, dashes there first.
 export function hideFriends(world, rng, avoid = [], from = []) {
   const taken = [...avoid];
   return NOTES.map((note, index) => {
-    const spot = sleepingSpot(world, rng, taken);
+    const spot = hidingSpot(world, rng, taken);
     taken.push(spot.dir);
     const was = from[index];
     return {
-      ...note, index, dir: spot.dir, height: spot.height, state: 'asleep', place: 0,
-      heading: tangentAt(spot.dir, rng() * Math.PI * 2), snore: rng() * 3,
+      ...note, index, spot, dir: spot.dir.clone(), state: 'hiding', place: 0,
+      heading: tangentAt(spot.dir, rng() * Math.PI * 2), side: 1, goal: null, rest: rng() * WANDER.rest[1],
       ...(was && {
-        state: 'hiding', spot, dir: was.dir.clone(), heading: was.heading.clone(),
-        wait: SEND_OFF.wait + index * SEND_OFF.gap, time: 0, side: 1,
+        state: 'dashing', dir: was.dir.clone(), heading: was.heading.clone(),
+        wait: SEND_OFF.wait + index * SEND_OFF.gap, time: 0,
       }),
     };
   });
@@ -92,50 +99,70 @@ export function gathering(dir, ahead) {
   });
 }
 
-// Once its wait's over, a hiding friend dashes along toward its spot, round anything in
-// `colliders` in the way, and falls asleep there, or straight away once it's out of sight of
-// `leader` or has been at it too long. Returns how far it went.
-export function dashOff(friend, colliders, leader, dt) {
-  friend.wait -= dt;
-  if (friend.wait > 0) return 0;
-  friend.time += dt;
-  const { spot } = friend;
-  const left = arcBetween(friend.dir, spot.dir);
-  if (left < ARRIVE || friend.time > DASH_TIME || arcBetween(friend.dir, leader.dir) > OUT_OF_SIGHT) {
-    Object.assign(friend, { state: 'asleep', dir: spot.dir, height: spot.height });
-    return 0;
-  }
-  flatten(toward.subVectors(spot.dir, friend.dir), friend.dir).normalize();
+// Run `friend` along toward `target` at `speed`, slowing as it gets there, round anything in
+// `colliders` in the way. Returns how far it went.
+function runToward(friend, target, colliders, speed, dt) {
+  const left = arcBetween(friend.dir, target);
+  flatten(toward.subVectors(target, friend.dir), friend.dir).normalize();
   const things = around(colliders, friend.dir);
   friend.side = findWay(things, friend.dir, toward, DASH_RADIUS, -Infinity, friend.side, way) || friend.side;
   turnToward(friend.heading, way, friend.dir, 1 - Math.exp(-8 * dt));
-  const step = DASH * dt * Math.min(1, left / 2);
+  const step = speed * dt * Math.min(1, left / 2);
   travel(friend.dir, way.copy(friend.heading).multiplyScalar(step), [friend.heading]);
   pushOut(friend.dir, DASH_RADIUS, things);
   return step;
 }
 
-// Wake every friend asleep within reach of the bell and line them up behind it. Returns the ones
-// it woke.
-export function wakeFriends(friends, bell, reach = WAKE_REACH) {
-  const woken = friends.filter((f) => f.state === 'asleep' && arcBetween(f.dir, bell.dir) < reach);
-  let place = friends.filter((f) => f.state === 'following').length;
-  for (const friend of woken) Object.assign(friend, { state: 'following', place: place++ });
-  return woken;
+// Once its wait's over, a friend dashes along toward its spot and hides there, or straight away
+// once it's out of sight of `leader` or has been at it too long. Returns how far it went.
+export function dashOff(friend, colliders, leader, dt) {
+  friend.wait -= dt;
+  if (friend.wait > 0) return 0;
+  friend.time += dt;
+  const { spot } = friend;
+  if (arcBetween(friend.dir, spot.dir) < ARRIVE || friend.time > DASH_TIME || arcBetween(friend.dir, leader.dir) > OUT_OF_SIGHT) {
+    Object.assign(friend, { state: 'hiding', dir: spot.dir.clone() });
+    return 0;
+  }
+  return runToward(friend, spot.dir, colliders, DASH, dt);
 }
 
-// Once the bell brings its line of friends to the tower, with none left asleep or hiding, they all
-// go home. Returns the ones that did.
+// A hiding friend potters about near its spot, resting a while between `rng` places to go. Returns
+// how far it went.
+export function wander(friend, colliders, rng, dt) {
+  friend.rest -= dt;
+  if (friend.rest > 0) return 0;
+  const { spot } = friend;
+  friend.goal ??= stepFrom(spot.dir, tangentAt(spot.dir, rng() * Math.PI * 2), rng() * WANDER.reach);
+  if (arcBetween(friend.dir, friend.goal) < ARRIVE) {
+    friend.goal = null;
+    friend.rest = WANDER.rest[0] + rng() * (WANDER.rest[1] - WANDER.rest[0]);
+    return 0;
+  }
+  return runToward(friend, friend.goal, colliders, WANDER.speed, dt);
+}
+
+// Find every friend hiding within reach of the bell and line them up behind it. Returns the ones
+// it found.
+export function findFriends(friends, bell, reach = FIND_REACH) {
+  const spotted = friends.filter((f) => f.state === 'hiding' && arcBetween(f.dir, bell.dir) < reach);
+  let place = friends.filter((f) => f.state === 'following').length;
+  for (const friend of spotted) Object.assign(friend, { state: 'following', place: place++ });
+  return spotted;
+}
+
+// Once the bell brings its line of friends to the tower, with none left hiding, they all go home.
+// Returns the ones that did.
 export function bringHome(friends, bell) {
-  if (arcBetween(bell.dir, NORTH) > TOWER_REACH || !friends.every(awake)) return [];
+  if (arcBetween(bell.dir, NORTH) > TOWER_REACH || !friends.every(found)) return [];
   const arriving = friends.filter((f) => f.state === 'following');
   for (const friend of arriving) friend.state = 'home';
   return arriving;
 }
 
-// The friend asleep, or off to hide, nearest the bell.
-export const nearestSleeper = (friends, bell) => friends
-  .filter((f) => !awake(f))
+// The friend hiding, or off to hide, nearest the bell.
+export const nearestHiding = (friends, bell) => friends
+  .filter((f) => !found(f))
   .reduce((best, f) => (!best || f.dir.angleTo(bell.dir) < best.dir.angleTo(bell.dir) ? f : best), null);
 
 // Each friend's spot at home, in a ring around the tower, with the big low bell at the front.
@@ -162,9 +189,9 @@ function snoozeTexture() {
   return texture;
 }
 
-// One bell model for each friend, and a draw function that stands each where it is: dashing off
-// to hide once `leader` (the bell, while it's out and about) is, asleep, hopping along the line
-// behind the bell, or at home.
+// One bell model for each friend, and a draw function that stands each where it is, with it
+// `dark` out: dashing off to hide once `leader` (the bell, while it's out and about) is, pottering
+// about where it hides or asleep there, hopping along the line behind the bell, or at home.
 export function createFriendModels(world) {
   const snooze = new THREE.SpriteMaterial({ map: snoozeTexture(), transparent: true, depthWrite: false });
   const models = NOTES.map((note, i) => {
@@ -203,13 +230,16 @@ export function createFriendModels(world) {
 
   return {
     models,
-    draw(friends, leader, t, dt) {
+    draw(friends, leader, t, dt, dark) {
       if (leader) stepTrail(leader);
       for (const friend of friends) {
         const bell = models[friend.index];
+        const sleeping = asleep(friend, dark);
         let moved = 0;
-        if (friend.state === 'hiding' && leader) {
+        if (friend.state === 'dashing' && leader) {
           moved = dashOff(friend, world.colliders, leader, dt);
+        } else if (friend.state === 'hiding' && !sleeping) {
+          moved = wander(friend, world.colliders, Math.random, dt);
         } else if (friend.state === 'following' && leader) {
           // Hop along the bell's trail to its place in line, or, before the trail's that long,
           // just toward the bell until it's that far behind.
@@ -223,18 +253,16 @@ export function createFriendModels(world) {
           if (moved < dt * 0.8) turnToward(friend.heading, slot.out, friend.dir, 1 - Math.exp(-4 * dt));
         }
         flatten(friend.heading, friend.dir).normalize();
-        // Awake, they hop along the ground, up and over mounds, and swim across ponds.
+        // They hop along the ground, up and over mounds, and swim across ponds.
         const ground = groundAt(friend.dir);
-        const swimming = friend.state !== 'asleep' && ground.liquid === 'water';
+        const swimming = ground.liquid === 'water';
         const over = moundUnder(world.platforms, friend.dir, bell.radius, ground.height);
-        const height = friend.state === 'asleep' ? friend.height : Math.max(ground.height - (swimming ? FLOAT : 0), over);
-        pointAt(friend.dir, height, bell.object.position);
+        pointAt(friend.dir, Math.max(ground.height - (swimming ? FLOAT : 0), over), bell.object.position);
         standUp(friend.dir, friend.heading, bell.object.quaternion);
-        const asleep = friend.state === 'asleep';
-        bell.animate({ t, dt, speed: dt > 0 ? moved / dt : 0, grounded: true, vy: 0, asleep, swimming });
+        bell.animate({ t, dt, speed: dt > 0 ? moved / dt : 0, grounded: true, vy: 0, asleep: sleeping, swimming });
         for (const z of bell.zs) {
-          z.visible = asleep;
-          if (!asleep) continue;
+          z.visible = sleeping;
+          if (!sleeping) continue;
           const k = (t * 0.35 + z.userData.phase) % 1;
           z.position.set(0.5 + Math.sin(k * 6 + friend.index) * 0.3 + k * 0.6, 2.3 + k * 1.8, 0);
           z.scale.setScalar(0.35 + k * 0.45);

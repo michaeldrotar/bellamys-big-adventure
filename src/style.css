@@ -81,14 +81,14 @@ svg.i {
   font-weight: 600;
 }
 
-/* ---------- bells to wake ---------- */
+/* ---------- bells to find ---------- */
 
 #choir {
   gap: 2px;
   padding: 0.3em 0.7em;
 }
 
-/* Each bell swings from its loop. Sleepers doze, leaning over in a pale wash of their colour. */
+/* Each bell swings from its loop. Hiding ones lean over in a pale wash of their colour. */
 #choir .i {
   --bell: color-mix(in srgb, var(--note) 45%, #fff);
   width: 26px;

@@ -17,8 +17,8 @@ export function createHud() {
   let toastTimer = 0;
 
   return {
-    // A little bell for each bell friend in its own colour: pale and dozing while it sleeps, brighter
-    // while it follows the bell, and full once it's home.
+    // A little bell for each bell friend in its own colour: pale while it hides, brighter while it
+    // follows the bell, and full once it's home.
     setChoir(friends) {
       const choir = $('choir');
       if (choir.children.length !== friends.length) {

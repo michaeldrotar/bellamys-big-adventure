@@ -4,7 +4,7 @@ import { jingleTower } from './props.js';
 
 const FIELD_OF_VIEW = 30;
 
-// Pictures of Bellamy, a sleepy bell friend and the Jingle Tower, drawn from their 3D models, so
+// Pictures of Bellamy, a bell friend and the Jingle Tower, drawn from their 3D models, so
 // the cards and HUD can show who's who instead of saying it. Returns image URLs by name, or none if
 // the pictures can't be drawn.
 export function drawPortraits(size = 256) {
@@ -41,7 +41,7 @@ export function drawPortraits(size = 256) {
     const bell = createBell();
     bell.animate({ t: 0, dt: 0, speed: 0, grounded: true, vy: 0 });
     const friend = createBell({ color: 0x5ec8ff });
-    friend.animate({ t: 0, dt: 0, speed: 0, grounded: true, vy: 0, asleep: true });
+    friend.animate({ t: 0, dt: 0, speed: 0, grounded: true, vy: 0 });
     const portraits = { bell: draw(bell.object), friend: draw(friend.object), tower: draw(jingleTower().object) };
     renderer.dispose();
     renderer.forceContextLoss();
