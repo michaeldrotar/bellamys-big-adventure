@@ -48,10 +48,11 @@ Bellamy comes close. Bump into one or tap it to boop it, and it jiggles and gigg
 for a pumpkin, just rings it. Flowers bend out of Bellamy's way, and running through them plays a
 little tune, a note for each flower.
 
-Critter pals live there too: bunnies in spring, ducks paddling on the summer ponds, penguins
-gliding on the winter ice, and birds all over. When one spots Bellamy it hurries over to say hi,
-then hops along behind for a while. Run straight at a pal and it dashes off for a game of chase,
-giggling when it's caught. Tap any critter and it spins round with a giggle.
+Critter pals live there too: bunnies in spring, ducks paddling on the summer ponds, penguins in
+winter, and birds all over. When one spots Bellamy it hurries over to say hi, then hops along
+behind for a while. Run straight at a pal and it dashes off for a game of chase, giggling when it's
+caught. Tap any critter and it spins round with a giggle. Penguins take a run at the frozen ponds,
+dive onto their bellies and slide right across the ice.
 
 The sun rises and sets on its own as you play: each day lasts four minutes, a little longer than
 the night. At night a sleepy moon comes up, the stars come out and fireflies glow among the

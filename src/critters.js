@@ -4,7 +4,7 @@ import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
 import { Kit, bellGeometry, layerMaterial, smiley } from './props.js';
 import { seasonAt } from './seasons.js';
-import { PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, tangentAt, travel, turnToward } from './sphere.js';
+import { PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, travel, turnToward } from './sphere.js';
 import { WATER_LEVEL, groundAt } from './terrain.js';
 
 // Little creatures that wander the planet so it feels alive.
@@ -107,6 +107,22 @@ function penguin() {
   return kit.build();
 }
 
+// A penguin sliding along on its belly, head up, flippers out and feet trailing behind.
+function bellyPenguin() {
+  const kit = new Kit();
+  kit.add('tint', sphere(0.4, 14, 10), 0xffffff, { at: [0, 0.36, -0.1], scale: [1, 0.9, 1.35] });
+  kit.add('base', sphere(0.32, 12, 10), 0xffffff, { at: [0, 0.26, -0.05], scale: [1.05, 0.85, 1.35] });
+  kit.add('tint', sphere(0.26, 12, 8), 0xffffff, { at: [0, 0.6, 0.36] });
+  kit.add('base', sphere(0.24, 12, 8), 0xffffff, { at: [0, 0.6, 0.44], scale: [1.1, 0.9, 1] });
+  for (const side of [-1, 1]) {
+    kit.add('tint', sphere(1, 8, 6), 0xffffff, { at: [side * 0.5, 0.36, -0.15], rot: [0, 0, -side * 1.25], scale: [0.09, 0.3, 0.18] });
+    kit.add('base', sphere(1, 8, 4), ORANGE, { at: [side * 0.13, 0.2, -0.64], rot: [-1, 0, 0], scale: [0.11, 0.04, 0.17] });
+  }
+  faceOn(kit, [0, 0.6, 0.44], 0.24, 0.3, [1.1, 0.9, 1]);
+  kit.add('base', new THREE.ConeGeometry(0.06, 0.16, 6), ORANGE, { at: [0, 0.57, 0.72], rot: [Math.PI / 2, 0, 0] });
+  return kit.build();
+}
+
 // A glowing bug.
 function wisp(outer, inner) {
   return new Kit()
@@ -118,6 +134,7 @@ function wisp(outer, inner) {
 // Swarms that only come out at `night` grow in as it gets dark. `pal`s come and play with the bell.
 // Critters with a `voice` call out in it, and spin round and giggle when they're booped; some can go
 // on water or ice, if it's where they `swim`, and ducks keep to their `pond` till they make friends.
+// Critters with a `belly` to slide on dive onto it and slide across the ice.
 const SWARMS = [
   { name: 'bunnies', body: bunny(), season: 'spring', count: 30, speed: 2.6, size: [1.2, 1.5], hop: 0.7, mood: 'pal', voice: 'bunny',
     palette: [0xffffff, 0xf3e3d3, 0xe0d6f0, 0xffe0ec] },
@@ -125,7 +142,7 @@ const SWARMS = [
     palette: [0xffe156, 0xfff3b0, 0xffffff] },
   { name: 'birds', body: bird(), count: 50, speed: 2.2, size: [0.9, 1.2], hop: 0.35, mood: 'pal', voice: 'bird',
     palette: [0x5ec8ff, 0xff6f91, 0xffb347, 0xb58cff] },
-  { name: 'penguins', body: penguin(), season: 'winter', count: 30, speed: 1.6, size: [1.2, 1.5], hop: 0.2, mood: 'pal', voice: 'penguin', swim: 'ice',
+  { name: 'penguins', body: penguin(), belly: bellyPenguin(), season: 'winter', count: 30, speed: 1.6, size: [1.2, 1.5], hop: 0.2, mood: 'pal', voice: 'penguin', swim: 'ice',
     palette: [0x3d4b7a, 0x4b3d7a, 0x2f6a80] },
   { name: 'dinglets', body: dinglet(), count: 70, speed: 2.4, size: [0.8, 1.2], hop: 0.9, mood: 'shy', voice: 'dinglet',
     palette: [0xfff1a8, 0xffb3d9, 0xc9b3ff, 0x9fe3ff, 0xa8f0c6] },
@@ -147,6 +164,10 @@ const up = new THREE.Vector3();
 const toward = new THREE.Vector3();
 const step = new THREE.Vector3();
 const before = new THREE.Vector3();
+const probe = new THREE.Vector3();
+const lean = new THREE.Quaternion();
+const SIDEWAYS = new THREE.Vector3(1, 0, 0);
+const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // A happy critter twirls once round, and hops higher for a while.
 export function cheer(c, joy) {
@@ -208,6 +229,36 @@ export function befriend(c, distance, toward, elapsed, say) {
   }
 }
 
+// Penguins run at the ice, dive onto their bellies and slide across it, slowing a little at a time,
+// and get back up once they're slow or off the ice, for a rest before the next go.
+const SLIDE = { look: 3, reach: 1.2, runUp: 0.5, run: 2.6, dive: 0.4, push: 7, ice: 0.25, land: 4, up: 1.2, rest: [1.5, 4] };
+
+// How fast a penguin goes, walking at `walk`, with ice `ahead` this far along the way it's facing
+// (0 right under it, Infinity nowhere near): walking, running up, diving or sliding on its belly.
+export function bellySlide(c, walk, ahead, elapsed) {
+  c.dive = Math.max(0, c.dive - elapsed);
+  if (c.glide > 0) {
+    if (c.dive <= 0) c.glide *= Math.exp(-(ahead === 0 ? SLIDE.ice : SLIDE.land) * elapsed);
+    if (c.glide > walk * SLIDE.up) return c.glide;
+    c.glide = 0;
+    c.rest = SLIDE.rest[0] + Math.random() * (SLIDE.rest[1] - SLIDE.rest[0]);
+  }
+  c.rest -= elapsed;
+  if (c.rest > 0 || ahead > SLIDE.look) {
+    c.run = 0;
+    return walk;
+  }
+  c.run += elapsed;
+  if (c.run > SLIDE.runUp && ahead < SLIDE.reach) Object.assign(c, { glide: SLIDE.push, dive: SLIDE.dive, run: 0 });
+  return walk * SLIDE.run;
+}
+
+// How far along the way a critter's facing the nearest ice is, as `bellySlide` wants it.
+function iceAhead(c) {
+  for (let s = 0; s <= SLIDE.look; s++) if (groundAt(s ? stepFrom(c.dir, c.facing, s, probe) : c.dir).liquid === 'ice') return s;
+  return Infinity;
+}
+
 const CHATTER_REACH = 18;
 // How fast critters turn, in radians a second, and how fast they twirl when they're happy, so
 // they always turn smoothly and never flip round.
@@ -260,13 +311,21 @@ function swarm(world, def, rng) {
       timer: 0,
       dash: 0,
       joy: 0,
+      // Sliding on its belly: how far it's run up, how fast it's sliding, what's left of its dive,
+      // how long till the next go, and how far down on its belly it is, from 0 up to 1 lying down.
+      run: 0,
+      glide: 0,
+      dive: 0,
+      rest: 0,
+      belly: 0,
     });
   }
   const colors = critters.map(() => new THREE.Color(rng.pick(def.palette ?? [0xffffff])));
   const options = { colors, shadow: def.shadow };
   const bodies = instanced(group, def.body, def.count, options);
+  const bellies = def.belly ? instanced(group, def.belly, def.count, options) : [];
   if (def.voice) {
-    for (const mesh of bodies) {
+    for (const mesh of [...bodies, ...bellies]) {
       // They wander everywhere, so a tap could find them anywhere.
       mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), PLANET_RADIUS + 20);
       mesh.userData.boop = (i) => {
@@ -303,8 +362,11 @@ function swarm(world, def, rng) {
       c.lag = 0;
       up.copy(c.dir);
 
-      c.turn = THREE.MathUtils.clamp(c.turn + (Math.random() - 0.5) * elapsed * 6, -1.5, 1.5);
-      c.heading.applyAxisAngle(up, c.turn * elapsed);
+      // Wandering about, it turns this way and that, but sliding on its belly, it keeps straight on.
+      if (!c.glide) {
+        c.turn = THREE.MathUtils.clamp(c.turn + (Math.random() - 0.5) * elapsed * 6, -1.5, 1.5);
+        c.heading.applyAxisAngle(up, c.turn * elapsed);
+      }
       let speed = c.speed;
       const distance = arcBetween(c.dir, player.dir);
       flatten(toward.copy(player.dir).sub(c.dir), up).normalize();
@@ -314,6 +376,7 @@ function swarm(world, def, rng) {
         c.heading.lerp(toward.negate(), 0.2);
         speed *= 2;
       }
+      if (def.belly) speed = bellySlide(c, speed, iceAhead(c), elapsed);
       c.joy = Math.max(0, c.joy - elapsed);
       if (c.detour > 0) {
         c.detour -= elapsed;
@@ -326,7 +389,8 @@ function swarm(world, def, rng) {
         c.spin -= twirl;
         c.facing.applyAxisAngle(up, twirl);
       } else {
-        turnToward(c.facing, c.heading, up, 1 - Math.exp(-6 * elapsed), TURN_SPEED * elapsed);
+        // Sliding along, it hardly turns at all.
+        turnToward(c.facing, c.heading, up, 1 - Math.exp(-6 * elapsed), TURN_SPEED * elapsed * (c.glide > 0 ? 0.15 : 1));
       }
       flatten(c.facing, up).normalize();
       const wasWet = groundAt(c.dir).liquid;
@@ -338,6 +402,7 @@ function swarm(world, def, rng) {
         // Something's in the way: stay put and go round it, always turning the same way, rather
         // than turning straight back into it.
         c.dir.copy(before);
+        c.glide = 0;
         if (c.detour <= 0) c.side = c.turn < 0 ? -1 : 1;
         c.away.copy(c.facing).applyAxisAngle(up, c.side * 1.9);
         c.detour = 1 + Math.random();
@@ -352,7 +417,7 @@ function swarm(world, def, rng) {
       if (under.liquid === 'water') {
         // Paddling along, bobbing on the ripples.
         height = WATER_LEVEL - 0.12 * c.size + Math.sin(t * 3 + c.phase) * 0.04;
-      } else if (def.hop && under.liquid !== 'ice') {
+      } else if (def.hop && under.liquid !== 'ice' && !c.glide) {
         // Sliding along on the ice, or hopping, higher when happy.
         const bounce = Math.abs(Math.sin(c.phase));
         height += bounce * def.hop * (1 + c.joy * 2);
@@ -360,12 +425,18 @@ function swarm(world, def, rng) {
       } else if (!def.hop) {
         height += c.altitude + Math.sin(t * 1.5 + c.phase) * 0.6;
       }
+      // Diving, it leaps forward and tips over onto its belly, then gets back up once it's done.
+      c.belly += ((c.glide > 0 ? 1 : 0) - c.belly) * (1 - Math.exp(-10 * elapsed));
+      const lying = c.belly >= 0.5;
+      if (c.dive > 0) height += Math.sin(Math.PI * (1 - c.dive / SLIDE.dive)) * 0.45 * c.size;
       pointAt(c.dir, height, position);
       standUp(up, c.facing, quaternion);
+      if (def.belly) quaternion.multiply(lean.setFromAxisAngle(SIDEWAYS, lying ? (1 - c.belly) * 0.8 : c.belly * 1.4));
       const size = c.size * shown;
       scale.set(size * (2 - squash), size * squash, size * (2 - squash));
       matrix.compose(position, quaternion, scale);
-      for (const mesh of bodies) mesh.setMatrixAt(i, matrix);
+      for (const mesh of bodies) mesh.setMatrixAt(i, lying ? hidden : matrix);
+      for (const mesh of bellies) mesh.setMatrixAt(i, lying ? matrix : hidden);
       if (def.wing) {
         const flap = Math.sin(t * def.flap[0] + c.phase) * def.flap[1];
         wings.forEach((meshes, w) => {
