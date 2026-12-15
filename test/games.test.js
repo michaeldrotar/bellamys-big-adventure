@@ -6,6 +6,8 @@ import { machine } from '../src/machine.js';
 import { moles } from '../src/moles.js';
 import { createRng } from '../src/noise.js';
 import { race } from '../src/race.js';
+import { slide } from '../src/slide.js';
+import { stepFrom, tangentAt } from '../src/sphere.js';
 import { groundAt } from '../src/terrain.js';
 import { turtles } from '../src/turtles.js';
 import { SPAWN } from '../src/world.js';
@@ -71,6 +73,17 @@ describe('little games', () => {
     expect(new Set(said)).toEqual(new Set(['clack']));
     run(15);
     expect(said.slice(fell)).toEqual(Array(fell).fill('standup'));
+  });
+
+  it('sends penguins down the twisty slide and out across the ice, in turn, for the bell to hear', () => {
+    const { site, said, run, goTo } = setUp(slide);
+    run(25);
+    expect(said.slice(0, 4)).toEqual(['whee', 'swoosh', 'whee', 'swoosh']);
+    expect(said.filter((what) => what === 'whee').length).toBeGreaterThanOrEqual(5);
+    goTo(stepFrom(site.dir, tangentAt(site.dir, 0), 40));
+    const heard = said.length;
+    run(25);
+    expect(said.length).toBe(heard);
   });
 
   it('sets the machine going from its button through to the big bell, and back again', () => {

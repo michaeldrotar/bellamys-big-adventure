@@ -93,7 +93,7 @@ function bird() {
   return kit.build();
 }
 
-function penguin() {
+export function penguin() {
   const kit = new Kit();
   kit.add('tint', sphere(0.4, 14, 10), 0xffffff, { at: [0, 0.52, 0], scale: [1, 1.3, 0.95] });
   kit.add('base', sphere(0.32, 12, 10), 0xffffff, { at: [0, 0.46, 0.1], scale: [1, 1.3, 0.95] });
@@ -108,7 +108,7 @@ function penguin() {
 }
 
 // A penguin sliding along on its belly, head up, flippers out and feet trailing behind.
-function bellyPenguin() {
+export function bellyPenguin() {
   const kit = new Kit();
   kit.add('tint', sphere(0.4, 14, 10), 0xffffff, { at: [0, 0.36, -0.1], scale: [1, 0.9, 1.35] });
   kit.add('base', sphere(0.32, 12, 10), 0xffffff, { at: [0, 0.26, -0.05], scale: [1.05, 0.85, 1.35] });

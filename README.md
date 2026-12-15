@@ -42,6 +42,9 @@ nothing to win or lose:
   flicks a glowing marble onto a winding rail. It rolls down into a seesaw's bucket, the seesaw
   flings a little bell onto a drum, and the drum bounces it up to ring the big bell. After a while
   it all sets itself back up.
+- **Penguin slide (winter):** penguins take turns at a little playground. Up the icy steps they
+  hop, look out from the top, then wheee, down the twisty slide on their bellies and right across
+  the ice rink at the bottom, before waddling back round for another go.
 
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever

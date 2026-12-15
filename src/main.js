@@ -591,6 +591,9 @@ const PLAYED = {
   fling: { then: () => audio.hop(1) },
   drum: { then: () => audio.boing() },
   ding: { bits: CONFETTI, then: () => (audio.note(261.63, 0, 0.4), audio.fanfare()) },
+  // Penguins at the playground, off down the slide and out across the ice.
+  whee: { then: (_, dir) => critterSays('penguin', 'giggle', dir) },
+  swoosh: { bits: SNOW, then: (_, dir) => audio.swish(hearing(dir, CALL_REACH).volume) },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who
 // hands theirs to the next, and so on down the line.

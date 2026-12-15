@@ -292,10 +292,10 @@ export function createAudio() {
         o.stop(t0 + 0.5);
       }
     },
-    // Stepping onto ice: a swish.
-    swish() {
-      if (!ready()) return;
-      noiseBurst({ duration: 0.6, type: 'bandpass', from: 1200, to: 4200, gain: 0.12 });
+    // Stepping onto ice: a swish, `volume` loud.
+    swish(volume = 1) {
+      if (!ready() || volume <= 0) return;
+      noiseBurst({ duration: 0.6, type: 'bandpass', from: 1200, to: 4200, gain: 0.12 * volume });
     },
     pickup() {
       if (!ready()) return;
