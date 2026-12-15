@@ -114,7 +114,7 @@ and rings its own note. They stand in a ring with Bellamy in front of the Jingle
 notes with a twirl, and dash off one after another to hide all around the tower, where they potter
 about near their hiding spots by day and fall asleep there at night. Awake, each rings its note
 every few seconds, but you only hear the ones close by, louder the closer you get and from their
-side. Next to a hiding friend, awake or asleep, a ring finds it, and it hops along quietly behind
+side. Near a hiding friend, awake or asleep, a ring finds it, and it hops along quietly behind
 Bellamy in a line. With every friend found, the tower answers a ring with a tinkle, louder the
 closer you get.
 

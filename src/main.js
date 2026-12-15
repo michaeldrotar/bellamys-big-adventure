@@ -453,7 +453,7 @@ function ring() {
   bell.ring();
   play.ring(elapsed, player.dir, played);
   callFriends();
-  addRing(tmp.copy(bell.object.position).addScaledVector(player.dir, 1), { color: 0xfff3a0, grow: 18, life: 1.6, opacity: 0.9 });
+  addRing(tmp.copy(bell.object.position).addScaledVector(player.dir, 1), { color: 0xfff3a0, grow: 36, life: 1.6, opacity: 0.9 });
 }
 
 // A ring lying flat at `at`, spreading out `grow` times wider and fading over `life` seconds.

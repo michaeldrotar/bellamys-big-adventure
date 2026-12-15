@@ -23,7 +23,7 @@ export const NOTES = [
 // They hide between these angles from the tower, off its plaza but never too far.
 const AROUND_TOWER = [0.35, 1.6];
 // How close a ring has to be to find one.
-export const FIND_REACH = 8;
+export const FIND_REACH = 16;
 // How close to the tower the bell has to come for the friends following it to go home.
 export const TOWER_REACH = 12;
 // Where they stand at home: in a ring this far along the ground from the tower's middle.
