@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { GAMES } from '../src/games.js';
+import { LANDMARKS } from '../src/landmarks.js';
 import { seasonAt } from '../src/seasons.js';
 import { PLANET_RADIUS, arcBetween } from '../src/sphere.js';
 import { buildWorld } from '../src/world.js';
 
 describe('Jinglewood', () => {
-  const world = buildWorld({ hideSeed: 1, sites: GAMES });
+  const sites = [...GAMES, ...LANDMARKS];
+  const world = buildWorld({ hideSeed: 1, sites });
 
   it('stands nothing in the way of anything else', () => {
     const { colliders } = world;
@@ -19,8 +21,8 @@ describe('Jinglewood', () => {
     expect(overlaps).toBe(0);
   });
 
-  it('keeps a clearing for each game in its season, with nothing standing in it', () => {
-    expect(world.sites.map((site) => seasonAt(site.dir))).toEqual(GAMES.map((game) => game.season));
+  it('keeps a clearing for each game and landmark in its season, with nothing standing in it', () => {
+    expect(world.sites.map((site) => seasonAt(site.dir))).toEqual(sites.map((site) => site.season));
     for (const site of world.sites) expect(world.colliders.filter((c) => arcBetween(c.dir, site.dir) < site.r + c.r)).toEqual([]);
   });
 

@@ -30,13 +30,13 @@ export function bellRadiusAt(t) {
 // Depth of the bell's wall in front of a point x across its face, at normalised height t.
 export const surfaceZ = (t, radius, x = 0) => Math.sqrt(Math.max(0, (bellRadiusAt(t) * radius) ** 2 - x * x));
 
-const sphere = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h);
-const cone = (r, h, s = 10) => new THREE.ConeGeometry(r, h, s);
-const cylinder = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
-const torus = (r, t, arc = Math.PI * 2, s = 32) => new THREE.TorusGeometry(r, t, 8, s, arc);
+export const sphere = (r, w = 14, h = 10) => new THREE.SphereGeometry(r, w, h);
+export const cone = (r, h, s = 10) => new THREE.ConeGeometry(r, h, s);
+export const cylinder = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
+export const torus = (r, t, arc = Math.PI * 2, s = 32) => new THREE.TorusGeometry(r, t, 8, s, arc);
 
-const WHITE = 0xffffff;
-const GOLD = 0xffcf3d;
+export const WHITE = 0xffffff;
+export const GOLD = 0xffcf3d;
 const PASTELS = [0xffb3d9, 0xc9b3ff, 0x9fe3ff, 0xfff1a8, 0xffcf9e, 0xa8f0c6, 0xffc2c2];
 
 const matrix = new THREE.Matrix4();
@@ -302,9 +302,9 @@ function cloud() {
 // on that far round, and `bouncy`; `altitude` lifts a prop off the ground, and copies kept `apart`
 // stand at least that far from each other. `alive` ones bob about and giggle when booped, unless
 // they don't `giggle`, and every `flower` plays a note when the bell runs through it.
-const BLOSSOM = [0xffb3d9, 0xffd6ec, 0xfff4fa, 0xc9b3ff];
+export const BLOSSOM = [0xffb3d9, 0xffd6ec, 0xfff4fa, 0xc9b3ff];
 const LEAFY = [0x7fe0b0, 0x5fcf8a, 0xa8f0c6, 0x9fe37a];
-const FALL = [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a];
+export const FALL = [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a];
 const FROSTY = [0xf4f8ff, 0xdfeeff, 0xcfe8f0];
 export const PROPS = [
   { name: 'house', build: () => bellHouse(false), count: 22, radius: 2.9, scale: [0.9, 1.15], palette: PASTELS, gap: 4, alive: true },

@@ -10,8 +10,8 @@ import { waterfall } from './waterfall.js';
 // Whatever happens is told to `on(what, at, kind)`, as with everything else to play with.
 export const GAMES = [race, moles, turtles, dominoes, machine, slide, waterfall];
 
-// Set up every game in the clearing the world kept for it. Returns `update(t, dt, bell, on)`,
-// with the bell's { dir, height, vel, grounded, radius }.
+// Set up every game, and every landmark, in the clearing the world kept for it. Returns
+// `update(t, dt, bell, on)`, with the bell's { dir, height, vel, grounded, radius }.
 export function createGames(world, rng) {
   const games = world.sites.map((site) => site.create(world, site, rng));
   let wasGrounded = true;

@@ -15,6 +15,7 @@ import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
 import { createHud } from './hud.js';
+import { LANDMARKS } from './landmarks.js';
 import { ALIVE, SEE, WIND, boop, glow } from './materials.js';
 import { createRng } from './noise.js';
 import { createBeam, createPegasus } from './pegasus.js';
@@ -75,7 +76,7 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.in
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-const world = buildWorld({ sites: GAMES });
+const world = buildWorld({ sites: [...GAMES, ...LANDMARKS] });
 scene.add(world.root);
 const atmosphere = createAtmosphere(scene, bloom);
 const bell = createBell();

@@ -50,6 +50,11 @@ nothing to win or lose:
   chime of its own, from low C for red up to high C for violet. Walk along the falls for a scale.
   Wade into the sparkling pool beside the falls and the colour washes off in a twirl of bubbles.
 
+Landmarks stand in the same places every game, so you can learn your way about Jinglewood. Each
+season has a giant tree you can see from far off: a huge blossom tree in spring with golden bells
+hanging under it, a sunflower taller than a house in summer, a great broad oak in autumn, and in
+winter a tall snowy pine with a star on top and fairy lights that twinkle.
+
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever
 Bellamy comes close. Bump into one or tap it to boop it, and it jiggles and giggles a note, or,
