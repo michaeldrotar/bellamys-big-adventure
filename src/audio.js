@@ -1,16 +1,20 @@
 // Every sound is synthesised with Web Audio: bells, splashes, the wind and the music.
 
 const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
-// The music: soft plucks, like a kalimba, drifting through a lullaby's chords, a chord every
-// `CHORD_LENGTH` seconds. At night it plays slower and a fourth lower.
+// The music: a soft lullaby in waltz time, a music box wandering up and down the pentatonic scale
+// over warm chords and a low note at the start of each bar. Each beat lasts `beat` seconds, with
+// `beats` to a bar and a chord for every `bars` bars. At night it plays slower and a fourth lower.
 const LULLABY = [
   [261.63, 329.63, 392, 523.25],
   [220, 261.63, 329.63, 440],
   [174.61, 220, 261.63, 349.23],
   [196, 246.94, 293.66, 392],
 ];
-const CHORD_LENGTH = 9;
+const WALTZ = { beat: 0.62, beats: 3, bars: 2 };
 const NIGHT_PITCH = 0.75;
+const NIGHT_SLOW = 1.35;
+// How far ahead the music's beats are set to play, in seconds, so they keep good time.
+const LOOKAHEAD = 0.5;
 // How loud everything is with the volume all the way up.
 const LOUDEST = 0.9;
 // Critters' calls: a little glide in pitch through a `wave`, said through a mouth `formant` if
@@ -34,8 +38,9 @@ export function createAudio() {
   let volume = 0.88;
   let unhushed = volume;
   const level = () => LOUDEST * volume * volume;
-  // Whether the music plays: it hushes while the bell friends sing.
-  let music = true;
+  // The music, and how loud it plays: it hushes while the bell friends' song is heard.
+  let music;
+  let musicLevel = 1;
   let noise;
   let wind;
   // How dark and how wintry it is where the bell is.
@@ -68,7 +73,7 @@ export function createAudio() {
   }
 
   // A soft pluck, through the reverb.
-  function pluck(freq, { when = 0, gain = 0.05, decay = 2.4 } = {}) {
+  function pluck(freq, { when = 0, gain = 0.05, decay = 2.4, out = sfx } = {}) {
     const t0 = ctx.currentTime + when;
     for (const [ratio, amp] of [[1, 1], [2, 0.12], [3.01, 0.04]]) {
       const osc = ctx.createOscillator();
@@ -78,23 +83,83 @@ export function createAudio() {
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(gain * amp, t0 + 0.015);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + life);
-      osc.connect(g).connect(sfx);
+      osc.connect(g).connect(out);
       osc.start(t0);
       osc.stop(t0 + life + 0.05);
     }
   }
 
-  // A note or two of the lullaby, now and then.
-  let nextNote = 0;
+  // A warm chord that swells in, holds for `length` seconds and fades away.
+  function pad(freqs, when, length) {
+    const t0 = ctx.currentTime + when;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 900;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.012, t0 + 1.2);
+    g.gain.setValueAtTime(0.012, t0 + length - 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + length + 1.2);
+    filter.connect(g).connect(music);
+    for (const freq of freqs) {
+      for (const detune of [-6, 6]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        osc.detune.value = detune;
+        osc.connect(filter);
+        osc.start(t0);
+        osc.stop(t0 + length + 1.3);
+      }
+    }
+  }
+
+  // Whether `freq` is one of the notes of `chord`, in any octave.
+  const inChord = (freq, chord) => chord.some((note) => {
+    const octaves = Math.log2(freq / note);
+    return Math.abs(octaves - Math.round(octaves)) < 0.02;
+  });
+
+  // The step of the scale nearest step `from` that's a note of `chord`.
+  function nearestInChord(from, chord) {
+    for (let away = 0; away < PENTATONIC.length; away++) {
+      for (const step of [from + away, from - away]) {
+        if (PENTATONIC[step] && inChord(PENTATONIC[step], chord)) return step;
+      }
+    }
+    return from;
+  }
+
+  // The lullaby, a beat at a time, set to play a little ahead. The music box steps up or down the
+  // scale on most beats, lands on a note of the chord at the start of each bar, and takes a breath
+  // every fourth bar. Night and day only change with the chord.
+  let beat = 0;
+  let nextBeat = 0;
+  let tune = 2;
+  let night = false;
   function play() {
     const now = ctx.currentTime;
-    if (!music || now < nextNote) return;
-    const night = mood.dark > 0.5;
-    const chord = LULLABY[Math.floor(now / CHORD_LENGTH) % LULLABY.length];
-    const note = () => chord[Math.floor(Math.random() * chord.length)] * (night ? NIGHT_PITCH : 1);
-    pluck(note());
-    if (Math.random() < 0.35) pluck(note(), { when: 0.45, gain: 0.035 });
-    nextNote = now + (2 + Math.random() * 2.5) * (night ? 1.6 : 1);
+    if (nextBeat < now) nextBeat = now + 0.05;
+    while (nextBeat < now + LOOKAHEAD) {
+      const bar = Math.floor(beat / WALTZ.beats);
+      const chord = LULLABY[Math.floor(bar / WALTZ.bars) % LULLABY.length];
+      const downbeat = beat % WALTZ.beats === 0;
+      const newChord = downbeat && bar % WALTZ.bars === 0;
+      if (newChord) night = mood.dark > 0.5;
+      const pitch = night ? NIGHT_PITCH : 1;
+      const length = WALTZ.beat * (night ? NIGHT_SLOW : 1);
+      const when = nextBeat - now;
+      if (newChord) pad(chord.slice(1).map((f) => f * pitch), when, length * WALTZ.beats * WALTZ.bars);
+      if (downbeat) {
+        pluck(chord[0] / 2 * pitch, { when, gain: 0.05, decay: 2.6, out: music });
+        tune = nearestInChord(tune, chord);
+      } else {
+        tune = Math.min(PENTATONIC.length - 1, Math.max(0, tune + [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]));
+      }
+      if (downbeat || (bar % 4 !== 3 && Math.random() < 0.6)) pluck(PENTATONIC[tune] * pitch, { when, gain: 0.04, decay: 1.8, out: music });
+      nextBeat += length;
+      beat++;
+    }
   }
 
   // Crickets and, once in a while, an owl, out in the dark.
@@ -131,6 +196,9 @@ export function createAudio() {
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
 
+    music = ctx.createGain();
+    music.gain.value = musicLevel;
+    music.connect(sfx);
     wind = blow();
     setInterval(() => {
       if (!ready()) return;
@@ -220,8 +288,11 @@ export function createAudio() {
       if (!ctx) init();
       if (ctx.state === 'suspended') ctx.resume();
     },
-    setMusic(on) {
-      music = on;
+    // How loud the music plays, from 0 (hushed) to 1, fading there over a second or two.
+    setMusic(level) {
+      if (level === musicLevel) return;
+      musicLevel = level;
+      if (ctx) music.gain.setTargetAtTime(level, ctx.currentTime, 0.6);
     },
     // Where the bell is: `dark` from 0 by day to 1 at night and `cold` from 0 to 1 deep in winter,
     // at `t` seconds in. The wind gusts and dies down.

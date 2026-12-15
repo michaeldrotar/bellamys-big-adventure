@@ -739,11 +739,11 @@ function nudgeNear() {
 
 // Once they're all home, the friends sing the song as a round, over and over, each ringing its own
 // notes, and every other voice an octave up. It's heard only near the tower, each friend louder the
-// nearer it is and from its side of the screen, and the music hushes while it's heard.
+// nearer it is and from its side of the screen. The music fades away as the song comes into earshot.
 const SONG_REACH = 40;
 function sing(dt) {
   const heard = song.part === 'round' ? hearing(NORTH, SONG_REACH).volume : 0;
-  audio.setMusic(heard === 0);
+  audio.setMusic(Math.max(0, 1 - 2 * heard));
   if (song.part !== 'round') return;
   const from = song.beat;
   song.beat += dt / BEAT;
