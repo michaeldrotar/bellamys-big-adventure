@@ -137,8 +137,9 @@ const game = {
 };
 const waves = [];
 let friends = [];
-// The hiding friend the rainbow shines up from.
+// The hiding friend the rainbow shines up from, if any, or else it shines up out of the tower.
 let beamFriend = null;
+const towerFoot = pointAt(NORTH, 0);
 // The friends' song: waiting till they're all home, then sung as a round over and over, stopping
 // to listen while little ringers play the bells themselves.
 const song = { beat: 0, part: 'waiting' };
@@ -801,10 +802,9 @@ function sing(dt) {
   if (song.beat >= roundBeats(ROUND_VOICES)) hush(ROUND_REST);
 }
 
-// The rainbow shines up from the nearest friend still hiding. Returns that friend, if any.
+// The rainbow shines up from the nearest friend still hiding, or, with none left, from the tower.
 function aimBeam() {
   beamFriend = nearestHiding(friends, player);
-  return beamFriend;
 }
 
 const BREEZE = 0.12;
@@ -821,14 +821,15 @@ function updateWind(t, dt) {
 
 // Floating bells drift all over Jinglewood, sinking low as Bellamy comes near. Jump up to one, or
 // pull one down by its string, and it pops in a burst of its colour, or, for a golden one, a
-// rainbow shines up from the nearest friend still hiding.
+// rainbow shines up from the nearest friend still hiding, or from the tower once they're all found.
 function updatePrizes(t, dt) {
   stepPrizes(prizes, world.colliders, dt, world.hideRng, player);
   drawPrizes(prizes, t);
-  // Once its friend's found, the rainbow moves on to the next one hiding.
-  if (game.boost > 0 && beamFriend?.state !== 'hiding' && !aimBeam()) game.boost = 0;
-  const friend = beamFriend && drawFriends.models[beamFriend.index].object;
-  beam.update(t, game.won || !friend ? 0 : Math.min(1, game.boost), friend?.position, camera);
+  // Once its friend's found, the rainbow moves on to the next one hiding, and once they're all
+  // found, to the tower to bring them home to.
+  if (game.boost > 0 && beamFriend?.state !== 'hiding') aimBeam();
+  const from = beamFriend ? drawFriends.models[beamFriend.index].object.position : towerFoot;
+  beam.update(t, game.done ? 0 : Math.min(1, game.boost), from, camera);
   if (!game.started || game.won) return;
   const prize = catchPrize(prizes, player);
   if (!prize) return;
