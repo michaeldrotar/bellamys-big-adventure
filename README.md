@@ -58,6 +58,9 @@ nothing to win or lose:
 - **Bubble meadow (summer):** a giant bubble wand stands in a tub of suds, turning slowly round and
   blowing bubbles that drift off across the meadow, sinking a little before they float up and
   away. Jump into one, or run into a low one, and it pops with a ding.
+- **Bell stepping stones (spring):** a winding path of giant bells, one in each colour of the
+  rainbow. Hop onto one and it rings its note, from C on red up to C on violet, and hop on the spot
+  to ring it again. Hop all the way along, either way, for a whole scale and a cheer.
 
 Landmarks stand in the same places every game, so you can learn your way about Jinglewood. Each
 season has a giant tree you can see from far off: a huge blossom tree in spring with golden bells

@@ -638,7 +638,9 @@ const PLAYED = {
   roll: { then: () => audio.boop(2.5, false) },
   // A bubble popped, with a ding.
   pop: { bits: SUDS, then: (freq) => audio.note(freq, 0, 0.15) },
-  // Something all done: a basket full of apples, or every skittle down.
+  // A giant bell stepping stone rung by hopping onto it.
+  chime: { bits: SPARKLE, then: (freq) => audio.note(freq, 0, 0.3) },
+  // Something all done: a basket full of apples, every skittle down, or a whole scale played.
   cheer: { bits: CONFETTI, then: () => audio.fanfare() },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who

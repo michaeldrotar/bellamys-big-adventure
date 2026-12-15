@@ -11,7 +11,8 @@ import { createRng } from '../src/noise.js';
 import { RAINBOW } from '../src/pegasus.js';
 import { race } from '../src/race.js';
 import { slide } from '../src/slide.js';
-import { stepFrom, tangentAt } from '../src/sphere.js';
+import { arcBetween, stepFrom, tangentAt } from '../src/sphere.js';
+import { stepping } from '../src/stepping.js';
 import { groundAt } from '../src/terrain.js';
 import { turtles } from '../src/turtles.js';
 import { CHIMES, waterfall } from '../src/waterfall.js';
@@ -159,5 +160,22 @@ describe('little games', () => {
     run(2);
     expect(said).toContain('pop');
     expect(kinds.every((freq) => CHIMES.includes(freq / 2))).toBe(true);
+  });
+
+  it('rings each stepping stone the bell hops onto, and cheers a whole scale', () => {
+    const { world, start, bell, said, kinds, run } = setUp(stepping);
+    // Across the tops of the stones, from the start, nearest first.
+    const stones = world.platforms.toSorted((a, b) => arcBetween(a.dir, start) - arcBetween(b.dir, start));
+    for (const stone of stones) {
+      Object.assign(bell, { height: stone.top, landed: true });
+      bell.dir.copy(stone.dir);
+      run(0.1);
+    }
+    expect(kinds.filter(Boolean)).toEqual(CHIMES.map((freq) => freq / 2));
+    expect(said.at(-1)).toBe('cheer');
+    // Hopping on the spot rings it again.
+    bell.landed = true;
+    run(0.1);
+    expect(said.at(-1)).toBe('chime');
   });
 });
