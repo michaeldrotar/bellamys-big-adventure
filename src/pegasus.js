@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { addOutline, glow, softDot, toon } from './materials.js';
 
-const RAINBOW = [0xff5d73, 0xff9f45, 0xffe156, 0x7be07b, 0x5ec8ff, 0x7a7cff, 0xc77dff];
+export const RAINBOW = [0xff5d73, 0xff9f45, 0xffe156, 0x7be07b, 0x5ec8ff, 0x7a7cff, 0xc77dff];
 
 const part = (geometry, material, scale) => {
   const mesh = new THREE.Mesh(geometry, material);

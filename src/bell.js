@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addOutline, glow, rimmed, toon, toonGradient } from './materials.js';
+import { addOutline, glow, lineMaterial, rimmed, toon, toonGradient } from './materials.js';
 import { bellGeometry, bellRadiusAt } from './props.js';
 
 const BODY_HEIGHT = 1.6;
@@ -42,7 +42,8 @@ export function createBell({ color = 0xffcf3d } = {}) {
   geometry.setAttribute('color', new THREE.BufferAttribute(shade, 3));
   const shell = mesh(geometry, rimmed(new THREE.MeshToonMaterial({ color, emissive: 0x3a2200, vertexColors: true, gradientMap: toonGradient() })), { cast: true });
   shell.position.y = LIP;
-  addOutline(shell, 1.02, line);
+  // The lines round its body and arms, in a darker shade of its colour.
+  const outlines = [addOutline(shell, 1.02, line)];
   body.add(shell);
 
   const cream = toon(0xfff3d6);
@@ -57,7 +58,7 @@ export function createBell({ color = 0xffcf3d } = {}) {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * (bellRadiusAt(0.34) - 0.06), LIP + 0.34 * BODY_HEIGHT, 0.06);
     const arm = mesh(new THREE.SphereGeometry(1, 16, 12), gold, { cast: true, scale: [0.13, 0.17, 0.14], at: new THREE.Vector3(side * 0.03, -0.14, 0) });
-    addOutline(arm, 1.1, line);
+    outlines.push(addOutline(arm, 1.1, line));
     shoulder.add(arm);
     body.add(shoulder);
     return shoulder;
@@ -134,6 +135,12 @@ export function createBell({ color = 0xffcf3d } = {}) {
     ring() {
       wobble = 1;
       joy = 0.9;
+    },
+    // Turn all over `color`, lines and all.
+    paint(color) {
+      gold.color.set(color);
+      shell.material.color.set(color);
+      for (const outline of outlines) outline.material = lineMaterial(lineFor(color));
     },
     // A happy spin all the way round, high in the air.
     twirl() {

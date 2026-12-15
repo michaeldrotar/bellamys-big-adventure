@@ -1,29 +1,32 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { pickClearings } from '../src/clearing.js';
+import { layout, pickClearings } from '../src/clearing.js';
 import { dominoes } from '../src/dominoes.js';
 import { machine } from '../src/machine.js';
 import { moles } from '../src/moles.js';
 import { createRng } from '../src/noise.js';
+import { RAINBOW } from '../src/pegasus.js';
 import { race } from '../src/race.js';
 import { slide } from '../src/slide.js';
 import { stepFrom, tangentAt } from '../src/sphere.js';
 import { groundAt } from '../src/terrain.js';
 import { turtles } from '../src/turtles.js';
+import { waterfall } from '../src/waterfall.js';
 import { SPAWN } from '../src/world.js';
 
 // A game set up in a clearing of its own, with the bell standing where it starts. `run` plays it
-// for a while, and `said` is everything that happened.
+// for a while, `said` is everything that happened and `kinds` what kind of thing each was.
 function setUp(game) {
   const world = { root: new THREE.Group(), colliders: [], platforms: [] };
   const [site] = pickClearings([game], createRng(1), SPAWN.dir);
   const { update, start } = game.create(world, site, createRng(2));
   const bell = { dir: start.clone(), height: groundAt(start).height, vel: new THREE.Vector3(), grounded: true, landed: false, radius: 0.9 };
   const said = [];
+  const kinds = [];
   let t = 0;
   const run = (seconds) => {
     for (let i = 0; i < seconds * 50; i++) {
-      update((t += 0.02), 0.02, bell, (what) => said.push(what));
+      update((t += 0.02), 0.02, bell, (what, at, kind) => (said.push(what), kinds.push(kind)));
       bell.landed = false;
     }
   };
@@ -31,7 +34,7 @@ function setUp(game) {
     bell.dir.copy(dir);
     bell.height = groundAt(dir).height;
   };
-  return { world, site, start, bell, said, run, goTo };
+  return { world, site, start, bell, said, kinds, run, goTo };
 }
 
 describe('little games', () => {
@@ -95,5 +98,23 @@ describe('little games', () => {
     goTo(start);
     run(0.1);
     expect(said.at(-1)).toBe('press');
+  });
+
+  it('turns the bell the colour of each waterfall stream it walks through, once each time', () => {
+    const { site, said, kinds, run, goTo } = setUp(waterfall);
+    const ground = layout(site);
+    // Walking out from under the ledge, through the streams at one end and then the other, and
+    // along under the ledge.
+    const walk = (x0, z0, x1, z1) => {
+      for (let f = 0; f <= 1; f += 0.02) {
+        goTo(ground.dirAt(x0 + (x1 - x0) * f, z0 + (z1 - z0) * f));
+        run(0.02);
+      }
+    };
+    walk(-7.2, -1, -7.2, 5);
+    walk(7.2, 5, 7.2, -1);
+    walk(-6, 0, 6, 0);
+    expect(said).toEqual(['rainbow', 'rainbow']);
+    expect(kinds.map((kind) => kind.color)).toEqual([RAINBOW[0], RAINBOW.at(-1)]);
   });
 });

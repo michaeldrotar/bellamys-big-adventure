@@ -45,6 +45,9 @@ nothing to win or lose:
 - **Penguin slide (winter):** penguins take turns at a little playground. Up the icy steps they
   hop, look out from the top, then wheee, down the twisty slide on their bellies and right across
   the ice rink at the bottom, before waddling back round for another go.
+- **Rainbow waterfall (spring):** seven streams, one in each colour of the rainbow, pour off a
+  rocky ledge into a pool. Walk through a stream and Bellamy turns its colour, with a splash and a
+  chime of its own, from low C for red up to high C for violet. Walk along the falls for a scale.
 
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever

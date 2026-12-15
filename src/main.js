@@ -589,6 +589,15 @@ const PLAYED = {
   // Penguins at the playground, off down the slide and out across the ice.
   whee: { then: (_, dir) => critterSays('penguin', 'giggle', dir) },
   swoosh: { bits: SNOW, then: (_, dir) => audio.swish(hearing(dir, CALL_REACH).volume) },
+  // Walking under a stream of the rainbow waterfall: Bellamy turns its colour with a splash and a
+  // chime.
+  rainbow: { then: ({ color, freq }, dir) => {
+    bell.paint(color);
+    bell.ring();
+    audio.splash(0.5);
+    audio.note(freq, 0.05, 0.2);
+    bits.burst(bell.object.position, dir, { ...SPLASH, colors: [color, color, 0xffffff] });
+  } },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who
 // hands theirs to the next, and so on down the line.
