@@ -20,7 +20,7 @@ import { createRng } from './noise.js';
 import { createBeam } from './pegasus.js';
 import { createPetals } from './petals.js';
 import { findWay, hoppable, thingAhead } from './pathing.js';
-import { bumped, platformUnder, pushOut } from './physics.js';
+import { bumped, moundUnder, platformUnder, pushOut } from './physics.js';
 import { createPlay } from './play.js';
 import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, spawnPrizes, stepPrizes } from './prizes.js';
@@ -249,7 +249,7 @@ function tap({ clientX, clientY }) {
   const dir = tapThing(ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity) ?? ground;
   if (!dir) return;
   const point = pointAt(dir, groundAt(dir).height);
-  goal = { point, best: Infinity, stall: 0, side: 1, skip: 1, landing: null };
+  goal = { point, best: Infinity, stall: 0, side: 1, skip: 1 };
   standUp(player.dir, player.heading, marker.quaternion).multiply(flat);
   marker.position.copy(point).addScaledVector(player.dir, 0.15);
   scene.add(marker);
@@ -313,6 +313,17 @@ function clearGoal() {
 // bounces off mushrooms, and skips along with a little hop now and then.
 const NEARBY = Math.cos(8 / PLANET_RADIUS);
 const way = new THREE.Vector3();
+// What the bell has hopped up to land on, if anything.
+let landing = null;
+
+// Whatever's close by that the bell would bump into and isn't already up on top of.
+const nearby = () => world.colliders.filter((c) => !c.mound && c.dir.dot(player.dir) > NEARBY && player.height < (c.top ?? Infinity) - 0.3);
+
+// Hop up onto `thing`, coming down right on top of it if there's room to stand.
+function hopOnto(thing) {
+  hop(1);
+  landing = thing.reach ? thing : null;
+}
 
 // Walk to the goal, giving up when it's reached or the bell can't get any closer.
 function headForGoal(dt) {
@@ -328,20 +339,12 @@ function headForGoal(dt) {
   marker.scale.setScalar(1 + Math.sin(elapsed * 6) * 0.15);
   tmp.normalize();
   way.copy(tmp);
-  if (goal.landing) {
-    landOn(goal.landing);
-    return;
-  }
-  // Whatever's close by that the bell isn't already up on top of.
-  const nearby = world.colliders.filter((c) => c.dir.dot(player.dir) > NEARBY && player.height < (c.top ?? Infinity) - 0.3);
-  const ahead = player.grounded && thingAhead(nearby, player.dir, tmp, bell.radius, 2.2);
+  const things = nearby();
+  const ahead = player.grounded && thingAhead(things, player.dir, tmp, bell.radius, 2.2);
   if (ahead && hoppable(ahead.thing, player.height)) {
-    if (ahead.thing.bouncy || ahead.distance < 1.6) {
-      hop(1);
-      goal.landing = ahead.thing.reach ? ahead.thing : null;
-    }
+    if (ahead.thing.bouncy || ahead.distance < 1.6) hopOnto(ahead.thing);
   } else {
-    goal.side = findWay(nearby, player.dir, tmp, bell.radius, player.height, goal.side, way) || goal.side;
+    goal.side = findWay(things, player.dir, tmp, bell.radius, player.height, goal.side, way) || goal.side;
   }
   goal.skip -= dt;
   if (goal.skip <= 0 && player.grounded && !player.liquid && distance > 3) {
@@ -360,10 +363,18 @@ function hop(height, twirl = false) {
   audio.hop(height);
 }
 
+// Walking into something low enough, the bell hops up onto it, just as when it heads somewhere on
+// its own.
+function hopUp() {
+  if (!player.grounded || wish.lengthSq() < 0.25) return;
+  const ahead = thingAhead(nearby(), player.dir, tmp.copy(wish).normalize(), bell.radius, 1.2);
+  if (ahead && hoppable(ahead.thing, player.height)) hopOnto(ahead.thing);
+}
+
 // In the air, steer to come down right on top of `thing`.
 function landOn(thing) {
   if (player.grounded) {
-    goal.landing = null;
+    landing = null;
     return;
   }
   flatten(way.subVectors(thing.dir, player.dir), player.dir);
@@ -481,7 +492,9 @@ function updatePlayer(dt) {
   right.crossVectors(player.heading, up);
   wish.copy(player.heading).multiplyScalar(intent.ahead).addScaledVector(right, intent.strafe).clampLength(0, 1);
   if (intent.ahead || intent.strafe || intent.turn) clearGoal();
+  if (landing) landOn(landing);
   else if (goal) headForGoal(dt);
+  else hopUp();
 
   const speed = SPEED * (player.liquid === 'water' ? SWIM : 1);
   const grip = 1 - Math.exp(-GRIP[player.grounded ? (player.liquid === 'ice' ? 'ice' : 'ground') : 'air'] * dt);
@@ -505,12 +518,13 @@ function updatePlayer(dt) {
   flatten(player.vel, up);
   for (const v of [player.heading, view.forward, player.compass]) flatten(v, up).normalize();
 
-  // Stand on the ground, on top of something, or float in a pond.
+  // Stand on the ground, on top of something, up on a mound, or float in a pond.
   const ground = groundAt(player.dir);
   const platform = platformUnder(world.platforms, player.dir, player.height);
-  const onTop = platform && platform.top > ground.height;
-  if (!standOn(onTop ? platform.top : ground.height - (ground.liquid === 'water' ? FLOAT : 0))) return;
-  if (onTop && platform.bouncy) {
+  const top = Math.max(platform?.top ?? -Infinity, moundUnder(world.platforms, player.dir, bell.radius, ground.height));
+  const onTop = top > ground.height;
+  if (!standOn(onTop ? top : ground.height - (ground.liquid === 'water' ? FLOAT : 0))) return;
+  if (onTop && platform?.top === top && platform.bouncy) {
     bounce(platform);
     return;
   }
@@ -577,7 +591,7 @@ function runThroughFlowers(dt) {
 function bounce(mushroom) {
   boop(mushroom.at);
   Object.assign(player, { vy: BOUNCE, grounded: false, liquid: null });
-  if (goal) goal.landing = null;
+  landing = null;
   bell.land(0.8);
   bell.twirl();
   audio.boing();

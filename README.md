@@ -61,7 +61,7 @@ call out at night.
 On a phone or tablet, move with the thumbstick, drag anywhere else to look around, and tap the
 round buttons to jump and ring. Phones play sideways.
 
-Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, hopping
+Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, over or
 onto rocks and pumpkins, and bouncing off any mushroom in the way.
 
 The camera always follows behind Bellamy, swinging back round after you look about. Whenever a
@@ -71,9 +71,10 @@ so you can still see Bellamy.
 The slider in the top corner sets how loud the game is, and the speaker next to it hushes it. The
 game remembers how loud you like it for next time.
 
-Jump onto pebbles, snow lumps and pumpkins to stand on top of them, and land on a mushroom to
-bounce high into the air with a twirl. Walk into a pond to swim across it, a little slower, and
-slide across winter's frozen ponds.
+Bellamy walks right up and over little pebbles, snow lumps and pumpkins. Walk into a bigger one
+and Bellamy hops up to stand on top of it, and walk or jump onto a mushroom to bounce high into the
+air with a twirl. Walk into a pond to swim across it, a little slower, and slide across winter's
+frozen ponds.
 
 Pictures do the talking, and the button to press next bounces. There's no clock and nothing to
 lose.

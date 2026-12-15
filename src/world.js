@@ -3,7 +3,7 @@ import { createCritters } from './critters.js';
 import { toon, toonGradient } from './materials.js';
 import { createRng, fbm, randomDirection, smoothstep } from './noise.js';
 import { createPegasus } from './pegasus.js';
-import { isBlocked } from './physics.js';
+import { MOUND, isBlocked } from './physics.js';
 import { PROPS, jingleTower, layerMaterial } from './props.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { NORTH, PLANET_RADIUS, arcBetween, pointAt, standUp, tangentAt } from './sphere.js';
@@ -128,9 +128,9 @@ function cull(patches, eye) {
 
 // Stand copies of a prop all over the planet, or all over its seasons, drawn as a few instanced
 // meshes. Ones with a `top` low enough to jump onto can be stood on as a `platform` that far
-// round, or bounced on if they're `bouncy`. `alive` ones can be booped, by bumping into them, `at`
-// the spot they stand on, or by tapping them, and every `flower` goes in the flower `bed` for the
-// bell to run through.
+// round, or bounced on if they're `bouncy`, and the smallest of them are mounds to walk over.
+// `alive` ones can be booped, by bumping into them, `at` the spot they stand on, or by tapping
+// them, and every `flower` goes in the flower `bed` for the bell to run through.
 function placeProps(world, def, rng, room, bed) {
   const seasons = def.season && [def.season].flat();
   const footprint = def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
@@ -166,7 +166,10 @@ function placeProps(world, def, rng, room, bed) {
         const at = dir.clone().addScaledVector(right, (c.x * size) / PLANET_RADIUS).addScaledVector(forward, (c.z * size) / PLANET_RADIUS).normalize();
         room.add({ dir: at, r: c.r * size, ...top, ...(def.alive && { at: point.clone(), booped: -Infinity, giggle: def.giggle !== false }) });
       }
-      if (def.platform) world.platforms.push(Object.assign(world.colliders.at(-1), { reach: def.platform * size, bouncy: Boolean(def.bouncy) }));
+      if (def.platform) {
+        const mound = !def.bouncy && (def.top - (def.sink ?? 0.15)) * size <= MOUND;
+        world.platforms.push(Object.assign(world.colliders.at(-1), { reach: def.platform * size, bouncy: Boolean(def.bouncy), mound }));
+      }
       break;
     }
   }

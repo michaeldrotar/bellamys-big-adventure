@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createBell } from './bell.js';
 import { findHidingSpot } from './hunt.js';
+import { moundUnder } from './physics.js';
 import { NORTH, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, turnToward } from './sphere.js';
 import { groundAt } from './terrain.js';
 
@@ -161,10 +162,11 @@ export function createFriendModels(world) {
           if (moved < dt * 0.8) turnToward(friend.heading, slot.out, friend.dir, 1 - Math.exp(-4 * dt));
         }
         flatten(friend.heading, friend.dir).normalize();
-        // Awake, they hop along the ground and swim across ponds.
+        // Awake, they hop along the ground, up and over mounds, and swim across ponds.
         const ground = groundAt(friend.dir);
         const swimming = friend.state !== 'asleep' && ground.liquid === 'water';
-        const height = friend.state === 'asleep' ? friend.height : ground.height - (swimming ? FLOAT : 0);
+        const over = moundUnder(world.platforms, friend.dir, bell.radius, ground.height);
+        const height = friend.state === 'asleep' ? friend.height : Math.max(ground.height - (swimming ? FLOAT : 0), over);
         pointAt(friend.dir, height, bell.object.position);
         standUp(friend.dir, friend.heading, bell.object.quaternion);
         const asleep = friend.state === 'asleep';

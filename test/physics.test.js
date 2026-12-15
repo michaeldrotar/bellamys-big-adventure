@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createRng, randomDirection } from '../src/noise.js';
-import { bumped, platformUnder, pushOut } from '../src/physics.js';
+import { bumped, moundUnder, platformUnder, pushOut } from '../src/physics.js';
 import { seasonAt } from '../src/seasons.js';
 import { WATER_LEVEL, groundAt, heightAt } from '../src/terrain.js';
 
@@ -35,6 +35,16 @@ describe('moving around', () => {
     expect(platformUnder([stump], over, 2)).toBe(stump);
     expect(platformUnder([stump], over, 0.5)).toBeNull();
     expect(platformUnder([stump], new THREE.Vector3(0.05, 1, 0).normalize(), 2)).toBeNull();
+  });
+
+  it('walks the bell up and over a mound, smoothly, instead of bumping into it', () => {
+    const pebble = { dir: new THREE.Vector3(0, 1, 0), r: 1, top: 0.8, reach: 0.8, mound: true };
+    const at = (arc) => new THREE.Vector3(Math.sin(arc / 80), Math.cos(arc / 80), 0);
+    expect(bumped([pebble], at(1), 0.9, 0)).toBeNull();
+    expect(moundUnder([pebble], at(0.2), 0.9, 0)).toBeCloseTo(0.8);
+    expect(moundUnder([pebble], at(1.2), 0.9, 0)).toBeGreaterThan(0);
+    expect(moundUnder([pebble], at(1.2), 0.9, 0)).toBeLessThan(0.8);
+    expect(moundUnder([pebble], at(2), 0.9, 0)).toBe(-Infinity);
   });
 
   it('stands the bell on land, in a pond, or on a pond frozen over in winter', () => {
