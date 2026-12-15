@@ -8,8 +8,8 @@ import { groundAt } from './terrain.js';
 
 // Little ringers' bell friends: seven bells, each with its own colour and its own note of the
 // song, from the big low G to the little high A. They dash off to hide all around the Jingle Tower,
-// potter about at their spots by day and fall asleep there at night. Ring near one to find it,
-// awake or asleep, and it hops along behind Bellamy. Once they're all found, lead them to the
+// potter about at their spots by day and fall asleep there at night. Bump into one, or ring
+// anywhere near it, to find it, awake or asleep, and it hops along behind Bellamy. Once they're all found, lead them to the
 // Jingle Tower and they join the choir there.
 export const NOTES = [
   { name: 'G', freq: 392, color: 0xc77dff },
@@ -22,8 +22,9 @@ export const NOTES = [
 ];
 // They hide between these angles from the tower, off its plaza but never too far.
 const AROUND_TOWER = [0.35, 1.6];
-// How close a ring has to be to find one.
+// How close a ring has to be to find one, and how close the bell has to come to bump into one.
 export const FIND_REACH = 16;
+export const TOUCH_REACH = 2.5;
 // How close to the tower the bell has to come for the friends following it to go home.
 export const TOWER_REACH = 12;
 // Where they stand at home: in a ring this far along the ground from the tower's middle.

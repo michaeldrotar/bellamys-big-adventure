@@ -9,7 +9,7 @@ import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, SUDS, createBits } from './bits.js';
 import { reach } from './camera.js';
-import { FIND_REACH, FLOAT, SEND_OFF, TOWER_REACH, bringHome, chimes, createFriendModels, findFriends, found, gathering, hideFriends, nearestHiding } from './choir.js';
+import { FIND_REACH, FLOAT, SEND_OFF, TOUCH_REACH, TOWER_REACH, bringHome, chimes, createFriendModels, findFriends, found, gathering, hideFriends, nearestHiding } from './choir.js';
 import { readIntent } from './controls.js';
 import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
@@ -481,20 +481,30 @@ function chime(dark, dt) {
   }
 }
 
-// A ring finds any bell friend hiding nearby, awake or asleep, and each one found rings as it
-// joins the line. With none left hiding, the tower answers instead, from anywhere, louder the
-// closer it is.
+// A ring finds any bell friend hiding nearby, awake or asleep. With none left hiding, the tower
+// answers instead, from anywhere, louder the closer it is.
 const TOWER_ANSWER = { reach: 120, least: 0.15 };
 function callFriends() {
   const spotted = findFriends(friends, player);
-  if (!spotted.length) {
-    if (!friends.every(found)) return;
-    audio.tinkle(Math.max(TOWER_ANSWER.least, hearing(NORTH, TOWER_ANSWER.reach).volume));
-    cue(null);
+  if (spotted.length) {
+    joinLine(spotted, 0.4);
     return;
   }
+  if (!friends.every(found)) return;
+  audio.tinkle(Math.max(TOWER_ANSWER.least, hearing(NORTH, TOWER_ANSWER.reach).volume));
+  cue(null);
+}
+
+// Bumping into a bell friend hiding finds it too.
+function touchFriends() {
+  const touched = findFriends(friends, player, TOUCH_REACH);
+  if (touched.length) joinLine(touched, 0);
+}
+
+// Each friend found rings its note as it joins the line, the first `at` seconds from now.
+function joinLine(spotted, at) {
   spotted.forEach((f, i) => {
-    audio.note(f.freq, 0.4 + i * 0.25);
+    audio.note(f.freq, at + i * 0.25);
     drawFriends.models[f.index].ring();
   });
   hud.toast(SAY.found, 3);
@@ -925,6 +935,7 @@ function frame(now) {
 
   if (game.started && !game.won) {
     updatePlayer(dt);
+    touchFriends();
     welcomeHome();
   } else if (!game.started) {
     view.forward.applyAxisAngle(player.dir, dt * 0.08);
