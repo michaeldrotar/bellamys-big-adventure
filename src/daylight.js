@@ -14,3 +14,12 @@ export function sunAt(time) {
 
 // How dark it is with the sun `height` high, from 0 by day to 1 at night.
 export const darkness = (height) => smoothstep(0.05, -0.35, height);
+
+// The way to something in the sky along `dir`, brought down to no more than `highest` (an angle up
+// from the ground, along `up`) but still the same way round.
+export function keepBelow(dir, up, highest, out) {
+  const height = dir.dot(up);
+  if (height <= Math.sin(highest)) return out.copy(dir);
+  out.copy(dir).addScaledVector(up, -height).normalize();
+  return out.multiplyScalar(Math.cos(highest)).addScaledVector(up, Math.sin(highest));
+}

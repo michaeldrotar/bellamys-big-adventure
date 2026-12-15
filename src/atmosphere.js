@@ -1,7 +1,11 @@
 import * as THREE from 'three';
-import { darkness } from './daylight.js';
+import { darkness, keepBelow } from './daylight.js';
 import { RIM, softDot } from './materials.js';
 import { smoothstep } from './noise.js';
+
+// The sun and moon show no higher than this far below the top of the view, in radians, clear of
+// the pictures there.
+const BELOW_TOP = 0.16;
 
 // Sky, light, fog, glow and drifting particles by day, at sunrise and sunset, and by night, when
 // the moon lights the way. Motes are the sparkles or starlight that drift about, rising at `rise`.
@@ -225,6 +229,8 @@ export function createAtmosphere(scene, bloom) {
   const sunDir = new THREE.Vector3();
   const moonDir = new THREE.Vector3();
   const east = new THREE.Vector3();
+  const look = new THREE.Vector3();
+  const shown = new THREE.Vector3();
   return {
     // `up` is the bell's up; `north` is a direction along the ground that travels with it, so the
     // sun and moon keep to the same path across the bell's sky wherever it wanders. `sunAngle`
@@ -264,12 +270,16 @@ export function createAtmosphere(scene, bloom) {
       light.position.copy(focus).addScaledVector(sunHeight >= 0 ? sunDir : moonDir, 70);
       light.shadow.camera.up.copy(north);
 
+      // However high they are, the sun and moon show a little below the top of the view, so
+      // they can always be seen by looking their way.
+      camera.getWorldDirection(look);
+      const highest = Math.asin(THREE.MathUtils.clamp(look.dot(up), -1, 1)) + THREE.MathUtils.degToRad(camera.fov / 2) - BELOW_TOP;
       sun.scale.setScalar(Math.max(0.001, smoothstep(-0.25, 0.05, sunHeight)));
-      sun.position.copy(camera.position).addScaledVector(sunDir, 400);
+      sun.position.copy(camera.position).addScaledVector(keepBelow(sunDir, up, highest, shown), 400);
       sun.lookAt(camera.position);
       sun.userData.rays.rotation.z = t * 0.2;
       moon.scale.setScalar(Math.max(0.001, 2.4 * smoothstep(0.2, -0.1, sunHeight)));
-      moon.position.copy(camera.position).addScaledVector(moonDir, 380);
+      moon.position.copy(camera.position).addScaledVector(keepBelow(moonDir, up, highest, shown), 380);
       moon.lookAt(camera.position);
       stars.position.copy(camera.position);
       stars.material.opacity = dark;
