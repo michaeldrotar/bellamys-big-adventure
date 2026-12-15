@@ -1,0 +1,112 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { layout } from './clearing.js';
+import { Kit, model, smiley } from './props.js';
+import { arcBetween } from './sphere.js';
+import { groundAt } from './terrain.js';
+
+// A patch of dug-up earth in a summer meadow, with molehills all over it. Come close and moles pop
+// up to peek out, one here, one there. Jump on one (or walk into it and hop up) to bonk it on the
+// head, and down it ducks with a squeak.
+
+const PATCH = 4.4;
+// Holes in the middle and all round it.
+const HOLES = [[0, 0], ...Array.from({ length: 6 }, (_, i) => [Math.cos((i / 6) * Math.PI * 2) * 2.7, Math.sin((i / 6) * Math.PI * 2) * 2.7])];
+// How big a mole is, how high its head is above its feet, and how far down it hides.
+const SIZE = 1.3;
+const HEAD = 0.95 * SIZE;
+const HIDDEN = -HEAD - 0.4;
+// How long a mole peeks out for, and how long between peeks, give or take.
+const PEEK = [1.4, 2.6];
+const BETWEEN = [0.5, 1.3];
+const BONK = 0.4;
+
+const COCOA = 0xa8806e;
+const DIRT = 0x9a6b4a;
+
+function mole() {
+  const kit = new Kit();
+  const body = { y: 0.45, r: [0.45, 0.54, 0.43] };
+  kit.add('base', new THREE.SphereGeometry(1, 18, 14), COCOA, { at: [0, body.y, 0], scale: body.r });
+  kit.add('base', new THREE.SphereGeometry(0.3, 14, 10), 0xeacdb6, { at: [0, 0.36, 0.2], scale: [1, 1.2, 0.8] });
+  smiley(kit, {
+    y: 0.52,
+    size: 0.32,
+    depth: (x, y) => body.r[2] * Math.sqrt(Math.max(0, 1 - (x / body.r[0]) ** 2 - ((y - body.y) / body.r[1]) ** 2)),
+  });
+  kit.add('base', new THREE.SphereGeometry(0.09, 10, 8), 0xff8fb8, { at: [0, 0.6, 0.44] });
+  for (const side of [-1, 1]) {
+    kit.add('base', new THREE.SphereGeometry(0.11, 10, 8), 0xffc6b4, { at: [side * 0.28, 0.16, 0.34], scale: [1.2, 0.6, 1] });
+  }
+  for (let i = -1; i <= 1; i++) {
+    kit.add('base', new THREE.ConeGeometry(0.05, 0.22, 5), COCOA, { at: [i * 0.07, 1.02, 0], rot: [0, 0, -i * 0.5] });
+  }
+  return model(kit.build());
+}
+
+// A ring of loose earth round a hole.
+function hill() {
+  return model(new Kit().add('base', new THREE.TorusGeometry(0.62, 0.16, 8, 24), DIRT, { rot: [Math.PI / 2, 0, 0], scale: [1, 1, 0.5] }).build());
+}
+
+const toward = new THREE.Vector2();
+
+export const moles = {
+  season: 'summer',
+  r: 6,
+  bare: (d) => d < PATCH + 0.4,
+
+  create(world, site, rng) {
+    const ground = layout(site);
+    const holes = mergeGeometries(HOLES.map(([x, z]) => new THREE.CircleGeometry(0.52 * SIZE, 20).rotateX(-Math.PI / 2).translate(x, 0, z)));
+    world.root.add(ground.decal(new THREE.RingGeometry(0, PATCH, 48, 10).rotateX(-Math.PI / 2), 0xc9a27a), ground.decal(holes, 0x4a3428, 0.06));
+    const list = HOLES.map(([x, z]) => {
+      const mound = hill();
+      mound.scale.setScalar(SIZE);
+      world.root.add(ground.put(mound, x, z));
+      const dir = ground.dirAt(x, z);
+      const body = mole();
+      const group = new THREE.Group().add(body);
+      world.root.add(group);
+      // A mole peeking out is something to bump into and stand on.
+      const head = { dir, r: 0.45 * SIZE, reach: 0.55 * SIZE, top: -Infinity };
+      world.colliders.push(head);
+      world.platforms.push(head);
+      return { x, z, dir, floor: groundAt(dir).height, group, body, head, up: 0, out: false, stay: 0, bonked: -Infinity, yaw: 0 };
+    });
+    const headOf = (m) => ground.spot(m.x, m.z, HEAD);
+    let wait = 0;
+
+    function update(t, dt, bell, on) {
+      wait -= dt;
+      if (wait <= 0 && arcBetween(bell.dir, site.dir) < site.r + 3) {
+        wait = rng.range(...BETWEEN);
+        const hiding = list.filter((m) => !m.out && m.up < 0.05 && t - m.bonked > 1 && arcBetween(m.dir, bell.dir) > 1.4);
+        const m = rng.pick(hiding);
+        if (m) {
+          ground.xz(bell.dir, toward);
+          Object.assign(m, { out: true, stay: rng.range(...PEEK), yaw: Math.atan2(toward.x - m.x, toward.y - m.z) });
+          on('peek', headOf(m));
+        }
+      }
+      for (const m of list) {
+        m.stay -= dt;
+        if (m.out && m.stay <= 0) m.out = false;
+        if (m.out && bell.landed && m.up > 0.6 && arcBetween(m.dir, bell.dir) < 0.95) {
+          Object.assign(m, { out: false, bonked: t });
+          on('bonk', headOf(m));
+        }
+        m.up = THREE.MathUtils.clamp(m.up + (m.out ? 7 : -5) * dt, 0, 1);
+        const lift = HIDDEN * (1 - m.up) ** 3;
+        m.head.top = m.floor + lift + HEAD;
+        ground.put(m.group, m.x, m.z, lift, m.yaw);
+        // Squashed flat for a moment when it's bonked.
+        const squash = THREE.MathUtils.smoothstep(t - m.bonked, BONK, 0) * 0.45;
+        m.body.scale.set(SIZE * (1 + squash * 0.6), SIZE * (1 - squash), SIZE * (1 + squash * 0.6));
+        m.group.visible = m.up > 0;
+      }
+    }
+    // The middle of the patch, where the moles come out all round.
+    return { update, start: site.dir.clone() };
+  },
+};

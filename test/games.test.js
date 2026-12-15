@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { pickClearings } from '../src/clearing.js';
+import { moles } from '../src/moles.js';
 import { createRng } from '../src/noise.js';
 import { race } from '../src/race.js';
 import { groundAt } from '../src/terrain.js';
@@ -33,5 +34,17 @@ describe('little games', () => {
     const { said, run } = setUp(race);
     run(12);
     expect(said).toEqual(['ready', 'ready', 'go', 'finish']);
+  });
+
+  it('bonks a mole that peeks out when the bell lands on it', () => {
+    const { world, bell, said, run, goTo } = setUp(moles);
+    run(4);
+    expect(said).toContain('peek');
+    const peeking = world.platforms.find((p) => p.top > groundAt(p.dir).height + 0.5);
+    goTo(peeking.dir);
+    bell.landed = true;
+    run(1);
+    expect(said).toContain('bonk');
+    expect(peeking.top).toBeLessThan(groundAt(peeking.dir).height);
   });
 });

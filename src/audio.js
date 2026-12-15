@@ -21,6 +21,7 @@ const VOICES = {
   duck: { wave: 'sawtooth', from: 440, to: 330, length: 0.13, gap: 0.18, formant: 1000, gain: 0.12 },
   penguin: { wave: 'square', from: 380, to: 560, length: 0.15, gap: 0.2, formant: 800, gain: 0.08 },
   dinglet: { wave: 'triangle', from: 1320, to: 1480, length: 0.07, gap: 0.09, gain: 0.05 },
+  mole: { wave: 'triangle', from: 700, to: 1000, length: 0.08, gap: 0.1, gain: 0.06 },
 };
 const SAYINGS = { hi: { times: 1, lift: 1 }, chatter: { times: 2, lift: 0.92 }, hello: { times: 2, lift: 1.1 }, giggle: { times: 4, lift: 1.25 } };
 const BELL_PARTIALS = [[0.5, 0.45], [1, 1], [1.19, 0.55], [1.5, 0.45], [2, 0.4], [2.5, 0.22], [2.66, 0.2], [3.01, 0.15], [4.1, 0.08]];

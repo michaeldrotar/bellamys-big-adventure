@@ -555,6 +555,9 @@ const PLAYED = {
   ready: { then: () => audio.note(880, 0, 0.16) },
   go: { bits: SPARKLE, then: () => audio.note(1318.5, 0, 0.24) },
   finish: { bits: CONFETTI, then: (_, dir) => (audio.pickup(), critterSays('bunny', 'giggle', dir)) },
+  // A mole peeking out, and bonked on the head, bouncing the bell back up.
+  peek: { then: (_, dir) => critterSays('mole', 'hi', dir) },
+  bonk: { bits: SPARKLE, then: (_, dir) => (audio.boop(1, false), critterSays('mole', 'giggle', dir), hop(0.5)) },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who
 // hands theirs to the next, and so on down the line.
