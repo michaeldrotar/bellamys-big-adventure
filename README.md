@@ -109,7 +109,7 @@ frozen ponds.
 Pictures do the talking, and the button to press next bounces. There's no clock and nothing to
 lose.
 
-It's morning, and Bellamy's seven bell friends want to play hide and seek. Each is its own colour
+It's noon, and Bellamy's seven bell friends want to play hide and seek. Each is its own colour
 and rings its own note. They stand in a ring with Bellamy in front of the Jingle Tower, ring their
 notes with a twirl, and dash off one after another to hide all around the tower, where they potter
 about near their hiding spots by day and fall asleep there at night. Awake, each rings its note

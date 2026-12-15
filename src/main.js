@@ -11,7 +11,7 @@ import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, SUDS, createBit
 import { reach } from './camera.js';
 import { FIND_REACH, FLOAT, SEND_OFF, TOWER_REACH, bringHome, chimes, createFriendModels, findFriends, found, gathering, hideFriends, nearestHiding } from './choir.js';
 import { readIntent } from './controls.js';
-import { darkness, sunAt } from './daylight.js';
+import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
 import { createHud } from './hud.js';
@@ -910,8 +910,8 @@ pointAt(player.dir, player.height, bell.object.position);
 view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
 let last = performance.now();
 let elapsed = 0;
-// Seconds into Jinglewood's day, which starts at sunrise.
-let clock = 0;
+// Seconds into Jinglewood's day, counted from sunrise. Play starts at noon, with the sun high up.
+let clock = DAY_LENGTH / 4;
 
 function frame(now) {
   const dt = THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05);
