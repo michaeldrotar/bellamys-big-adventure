@@ -21,9 +21,11 @@ describe('walking around the planet', () => {
 });
 
 describe('turning toward a direction', () => {
-  it('turns the short way round, by the fraction asked for', () => {
+  it('turns the short way round, by the fraction asked for, but no further than allowed', () => {
     const up = new THREE.Vector3(0, 1, 0);
     const v = turnToward(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1), up, 0.5);
     expect(v.distanceTo(new THREE.Vector3(1, 0, -1).normalize())).toBeLessThan(1e-9);
+    const slow = turnToward(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0.01), up, 1, 0.1);
+    expect(slow.angleTo(new THREE.Vector3(1, 0, 0))).toBeCloseTo(0.1);
   });
 });

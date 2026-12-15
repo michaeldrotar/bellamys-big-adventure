@@ -380,7 +380,8 @@ function landOn(thing) {
   // How long until the bell falls back down to the thing's top.
   const time = (player.vy + Math.sqrt(Math.max(0, player.vy ** 2 + 2 * GRAVITY * (player.height - thing.top)))) / GRAVITY;
   way.normalize();
-  turnToward(player.heading, way, up, 0.3);
+  // Right over the top, the way to it swings about, so stop turning.
+  if (across > 0.5) turnToward(player.heading, way, up, 0.3);
   wish.copy(way).multiplyScalar(Math.min(1.2, across / Math.max(0.1, time) / SPEED));
   player.vel.copy(wish).multiplyScalar(SPEED);
 }

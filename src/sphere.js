@@ -40,10 +40,11 @@ export function tangentAt(up, yaw, out = new THREE.Vector3()) {
   return out.applyAxisAngle(up, yaw);
 }
 
-// Turn the ground direction `v` about `up`, part of the way (`amount` from 0 to 1) toward `target`.
-export function turnToward(v, target, up, amount) {
+// Turn the ground direction `v` about `up`, part of the way (`amount` from 0 to 1) toward `target`,
+// but by no more than `most` radians.
+export function turnToward(v, target, up, amount, most = Infinity) {
   const angle = Math.atan2(helper.crossVectors(v, target).dot(up), v.dot(target));
-  return v.applyAxisAngle(up, angle * amount);
+  return v.applyAxisAngle(up, THREE.MathUtils.clamp(angle * amount, -most, most));
 }
 
 const basis = new THREE.Matrix4();

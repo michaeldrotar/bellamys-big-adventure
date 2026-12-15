@@ -4,7 +4,7 @@ import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
 import { Kit, bellGeometry, layerMaterial, smiley } from './props.js';
 import { seasonAt } from './seasons.js';
-import { PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, tangentAt, travel } from './sphere.js';
+import { PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, tangentAt, travel, turnToward } from './sphere.js';
 import { WATER_LEVEL, groundAt } from './terrain.js';
 
 // Little creatures that wander the planet so it feels alive.
@@ -148,10 +148,17 @@ const toward = new THREE.Vector3();
 const step = new THREE.Vector3();
 const before = new THREE.Vector3();
 
+// A happy critter twirls once round, and hops higher for a while.
+export function cheer(c, joy) {
+  c.joy = joy;
+  c.spin = Math.PI * 2;
+}
+
 // Pals spot the bell and come over to say hello, then tag along for a while. Run at one and it
 // dashes off for a game of chase, giggling when it's caught, and catches its breath before the next.
 // In the end it wanders off, and after a rest, it'll come and say hello again. Returns how fast it
-// goes, for a `distance` from the bell that's `toward` it.
+// goes, for a `distance` from the bell that's `toward` it, and steers its `heading`, the way it
+// wants to go.
 const PAL = { notice: 9, hello: 2.4, close: 1.5, caught: 1, lost: 24, stay: 18, dash: 2.2, breath: 1.5, rest: 20 };
 export function befriend(c, distance, toward, elapsed, say) {
   c.timer -= elapsed;
@@ -163,7 +170,7 @@ export function befriend(c, distance, toward, elapsed, say) {
       if (distance > PAL.hello) return 2;
       c.state = 'follow';
       c.timer = PAL.stay;
-      c.joy = 1;
+      cheer(c, 1);
       say('hello');
       return 1;
     case 'follow':
@@ -184,7 +191,7 @@ export function befriend(c, distance, toward, elapsed, say) {
     case 'dash':
       c.heading.lerp(toward.negate(), 0.35);
       if (distance < PAL.caught) {
-        c.joy = 1.5;
+        cheer(c, 1.5);
         c.dash = 0;
         say('giggle');
       } else if (c.dash > 0) {
@@ -202,6 +209,10 @@ export function befriend(c, distance, toward, elapsed, say) {
 }
 
 const CHATTER_REACH = 18;
+// How fast critters turn, in radians a second, and how fast they twirl when they're happy, so
+// they always turn smoothly and never flip round.
+const TURN_SPEED = 4;
+const TWIRL_SPEED = 9;
 
 function instanced(group, layers, count, { colors, shadow, doubleSided = false }) {
   return Object.entries(layers).map(([layer, geometry]) => {
@@ -228,9 +239,17 @@ function swarm(world, def, rng) {
     const dir = new THREE.Vector3();
     do randomDirection(rng, dir);
     while (groundAt(dir).liquid !== (def.pond ? def.swim : null) || isBlocked(world.colliders, dir, 0.6) || offSeason(dir));
+    const heading = tangentAt(dir, rng() * Math.PI * 2);
     critters.push({
       dir,
-      heading: tangentAt(dir, rng() * Math.PI * 2),
+      heading,
+      // The way it's facing and going, turning toward its heading.
+      facing: heading.clone(),
+      // Which way to go round something in the way, and for how much longer.
+      away: new THREE.Vector3(),
+      detour: 0,
+      side: 1,
+      spin: 0,
       turn: 0,
       phase: rng() * 10,
       size: rng.range(...def.size),
@@ -251,7 +270,7 @@ function swarm(world, def, rng) {
       // They wander everywhere, so a tap could find them anywhere.
       mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), PLANET_RADIUS + 20);
       mesh.userData.boop = (i) => {
-        critters[i].joy = 1.5;
+        cheer(critters[i], 1.5);
         return { at: new THREE.Vector3().setFromMatrixPosition(mesh.getMatrixAt(i, matrix)), voice: def.voice };
       };
       world.boopables.push(mesh);
@@ -295,22 +314,36 @@ function swarm(world, def, rng) {
         c.heading.lerp(toward.negate(), 0.2);
         speed *= 2;
       }
-      // A happy pal spins round.
       c.joy = Math.max(0, c.joy - elapsed);
-      c.heading.applyAxisAngle(up, c.joy * 14 * elapsed);
+      if (c.detour > 0) {
+        c.detour -= elapsed;
+        c.heading.copy(c.away);
+      }
       flatten(c.heading, up).normalize();
+      // Turn smoothly to face the way it wants to go, or twirl round when it's happy.
+      if (c.spin > 0) {
+        const twirl = Math.min(c.spin, TWIRL_SPEED * elapsed);
+        c.spin -= twirl;
+        c.facing.applyAxisAngle(up, twirl);
+      } else {
+        turnToward(c.facing, c.heading, up, 1 - Math.exp(-6 * elapsed), TURN_SPEED * elapsed);
+      }
+      flatten(c.facing, up).normalize();
       const wasWet = groundAt(c.dir).liquid;
       before.copy(c.dir);
-      travel(c.dir, step.copy(c.heading).multiplyScalar(speed * elapsed), [c.heading]);
+      travel(c.dir, step.copy(c.facing).multiplyScalar(speed * elapsed), [c.heading, c.facing, c.away]);
       const ground = groundAt(c.dir);
       const keepOut = ground.liquid ? ground.liquid !== def.swim : def.pond && wasWet && !c.state;
       if (offSeason(c.dir) || (!def.fly && (keepOut || isBlocked(colliders, c.dir, 0.4)))) {
+        // Something's in the way: stay put and go round it, always turning the same way, rather
+        // than turning straight back into it.
         c.dir.copy(before);
-        c.heading.negate();
-        c.turn = -c.turn;
+        if (c.detour <= 0) c.side = c.turn < 0 ? -1 : 1;
+        c.away.copy(c.facing).applyAxisAngle(up, c.side * 1.9);
+        c.detour = 1 + Math.random();
       }
       up.copy(c.dir);
-      flatten(c.heading, up).normalize();
+      for (const v of [c.heading, c.facing, c.away]) flatten(v, up).normalize();
 
       c.phase += elapsed * (def.hop ? 7 : 1);
       const under = groundAt(c.dir);
@@ -328,7 +361,7 @@ function swarm(world, def, rng) {
         height += c.altitude + Math.sin(t * 1.5 + c.phase) * 0.6;
       }
       pointAt(c.dir, height, position);
-      standUp(up, c.heading, quaternion);
+      standUp(up, c.facing, quaternion);
       const size = c.size * shown;
       scale.set(size * (2 - squash), size * squash, size * (2 - squash));
       matrix.compose(position, quaternion, scale);
