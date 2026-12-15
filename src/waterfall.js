@@ -24,7 +24,7 @@ const FLOW = [[TOP + 0.05, -0.9], [TOP + 0.05, 0.9], [TOP - 0.05, 1.35], [TOP - 
 const CURTAIN = 1.95;
 const UNDER = 0.6;
 // Each colour's chime, from C up to the C above.
-const CHIMES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 1046.5];
+export const CHIMES = [523.25, 587.33, 659.25, 698.46, 783.99, 880, 1046.5];
 // The sparkling pool, `r` round at `x`, `z`, ringed with `pebbles`, with `sparks` rising off it.
 const BATH = { x: -11.5, z: 4.5, r: 1.4, pebbles: 16, sparks: 60 };
 

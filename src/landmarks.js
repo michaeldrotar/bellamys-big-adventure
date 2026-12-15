@@ -14,7 +14,7 @@ const BARK = 0xc98f6b;
 const LEAF = 0x5fbf6a;
 
 // A trunk `high` up, `top` round at the top and `foot` round at the foot, with roots and a smile.
-function trunk(kit, top, foot, high) {
+export function trunk(kit, top, foot, high) {
   kit.add('base', cylinder(top, foot, high, 14), BARK, { at: [0, high / 2, 0] });
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2 + 0.3;
@@ -36,12 +36,12 @@ function limbs(kit, count, from, long, lean, thick) {
 }
 
 // Soft round puffs of leaves or blossom: [x, y, z, size], coloured in turn from `colors`.
-function puffs(kit, list, colors) {
+export function puffs(kit, list, colors) {
   list.forEach(([x, y, z, r], i) => kit.add('base', sphere(r, 18, 12), colors[i % colors.length], { at: [x, y, z] }));
 }
 
 // A ring of `count` puffs `size` round, `out` from the middle and `y` up.
-const ring = (count, out, y, size, turn = 0) =>
+export const ring = (count, out, y, size, turn = 0) =>
   Array.from({ length: count }, (_, i) => {
     const a = (i / count) * Math.PI * 2 + turn;
     return [Math.cos(a) * out, y, Math.sin(a) * out, size];

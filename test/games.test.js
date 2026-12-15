@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { apples } from '../src/apples.js';
 import { layout, pickClearings } from '../src/clearing.js';
 import { dominoes } from '../src/dominoes.js';
 import { machine } from '../src/machine.js';
@@ -11,7 +12,7 @@ import { slide } from '../src/slide.js';
 import { stepFrom, tangentAt } from '../src/sphere.js';
 import { groundAt } from '../src/terrain.js';
 import { turtles } from '../src/turtles.js';
-import { waterfall } from '../src/waterfall.js';
+import { CHIMES, waterfall } from '../src/waterfall.js';
 import { SPAWN } from '../src/world.js';
 
 // A game set up in a clearing of its own, with the bell standing where it starts. `run` plays it
@@ -117,5 +118,20 @@ describe('little games', () => {
     walk(-15, 4.5, -9, 4.5);
     expect(said).toEqual(['rainbow', 'rainbow', 'wash']);
     expect(kinds.map((kind) => kind?.color)).toEqual([RAINBOW[0], RAINBOW.at(-1), undefined]);
+  });
+
+  it('shakes apples down to roll into the basket, each a note higher, and grows them back', () => {
+    const { site, start, said, kinds, run, goTo } = setUp(apples);
+    goTo(site.dir);
+    run(3);
+    goTo(start);
+    run(10);
+    expect(kinds.filter((_, i) => said[i] === 'plop')).toEqual(CHIMES);
+    expect(said.at(-1)).toBe('cheer');
+    const full = said.length;
+    run(16);
+    goTo(site.dir);
+    run(1.5);
+    expect(said.slice(full)).toContain('thud');
   });
 });

@@ -631,6 +631,11 @@ const PLAYED = {
     audio.splash(0.5);
     [1046.5, 1318.5, 1567.98, 2093].forEach((freq, i) => audio.note(freq, 0.1 + i * 0.07, 0.12));
   } },
+  // Apples tumbling out of the tree, and hopping into the basket, each a note higher.
+  thud: { then: () => audio.knock(0) },
+  plop: { then: (freq) => audio.note(freq, 0, 0.25) },
+  // Something all done: a basket full of apples.
+  cheer: { bits: CONFETTI, then: () => audio.fanfare() },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who
 // hands theirs to the next, and so on down the line.

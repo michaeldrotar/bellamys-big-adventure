@@ -49,6 +49,9 @@ nothing to win or lose:
   rocky ledge into a pool. Walk through a stream and Bellamy turns its colour, with a splash and a
   chime of its own, from low C for red up to high C for violet. Walk along the falls for a scale.
   Wade into the sparkling pool beside the falls and the colour washes off in a twirl of bubbles.
+- **Apple tree (autumn):** bump the big apple tree and it shakes, and down tumble a few apples.
+  They roll over to the basket beside it and hop in, each with a note higher than the last, and a
+  full basket gets a cheer. A while later the apples have grown back on the tree.
 
 Landmarks stand in the same places every game, so you can learn your way about Jinglewood. Each
 season has a giant tree you can see from far off: a huge blossom tree in spring with golden bells
