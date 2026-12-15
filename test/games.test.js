@@ -5,6 +5,7 @@ import { moles } from '../src/moles.js';
 import { createRng } from '../src/noise.js';
 import { race } from '../src/race.js';
 import { groundAt } from '../src/terrain.js';
+import { turtles } from '../src/turtles.js';
 import { SPAWN } from '../src/world.js';
 
 // A game set up in a clearing of its own, with the bell standing where it starts. `run` plays it
@@ -46,5 +47,16 @@ describe('little games', () => {
     run(1);
     expect(said).toContain('bonk');
     expect(peeking.top).toBeLessThan(groundAt(peeking.dir).height);
+  });
+
+  it('has a turtle stretch out to gobble berries when the bell lands on its shell', () => {
+    const { world, bell, said, run } = setUp(turtles);
+    bell.height = world.platforms[0].top;
+    for (let i = 0; i < 40 && !said.includes('gulp'); i++) {
+      bell.landed = true;
+      run(1);
+    }
+    expect(said[0]).toBe('snap');
+    expect(said).toContain('gulp');
   });
 });

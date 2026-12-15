@@ -31,6 +31,9 @@ nothing to win or lose:
   it and it counts down, ding, ding, DING, then off it goes, once round the track. Race it!
 - **Moles (summer):** moles peek out of their molehills one by one. Jump on one, or walk into it to
   hop on top, to bonk it on the head, and down it ducks with a squeak.
+- **Hungry turtles (summer):** four turtles sit round a sandy ring with berries rolling about in the
+  middle. Jump on a turtle's shell, or walk into it to hop on top, and it stretches its neck right
+  out to gobble up any berries in reach. Gobbled berries grow back.
 
 Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever

@@ -558,6 +558,9 @@ const PLAYED = {
   // A mole peeking out, and bonked on the head, bouncing the bell back up.
   peek: { then: (_, dir) => critterSays('mole', 'hi', dir) },
   bonk: { bits: SPARKLE, then: (_, dir) => (audio.boop(1, false), critterSays('mole', 'giggle', dir), hop(0.5)) },
+  // A turtle stretching out its neck, and gobbling a berry.
+  snap: { then: () => audio.boing() },
+  gulp: { bits: SPARKLE, then: () => audio.gulp() },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who
 // hands theirs to the next, and so on down the line.

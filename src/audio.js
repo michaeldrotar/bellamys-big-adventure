@@ -347,6 +347,12 @@ export function createAudio() {
       bell(PENTATONIC[Math.floor(Math.random() * 5)] * low, { gain: 0.14, decay: 1.4 });
       if (giggle) [1.5, 1.33, 1.2].forEach((step, i) => bell(659.25 * step * low, { when: 0.12 + i * 0.08, gain: 0.05, decay: 0.6 }));
     },
+    // A hungry turtle gobbling a berry: a gulp and a happy little chirp.
+    gulp() {
+      if (!ready()) return;
+      glide({ wave: 'sine', from: 420, to: 140, length: 0.18, gain: 0.2 });
+      glide({ wave: 'sine', from: 900, to: 1400, length: 0.1, gain: 0.06, when: 0.2 });
+    },
     // A flower's note, as the bell runs through.
     flower(freq) {
       if (!ready()) return;
