@@ -248,11 +248,11 @@ function sunflower() {
   return kit.build();
 }
 
-// A round, ribbed pumpkin with a curly stem.
-function pumpkin() {
+// A round, ribbed pumpkin with a curly stem, in `color`, or else tinted for each copy.
+export function pumpkin(color) {
   const kit = new Kit();
   for (let i = 0; i < 6; i++) {
-    kit.add('tint', sphere(1, 14, 10), WHITE, { at: [0, 0.55, 0], rot: [0, (i / 6) * Math.PI, 0], scale: [0.78, 0.6, 0.42] });
+    kit.add(color ? 'base' : 'tint', sphere(1, 14, 10), color ?? WHITE, { at: [0, 0.55, 0], rot: [0, (i / 6) * Math.PI, 0], scale: [0.78, 0.6, 0.42] });
   }
   kit.add('base', cylinder(0.07, 0.11, 0.35, 6), 0x6a8a3a, { at: [0.03, 1.22, 0], rot: [0, 0, -0.3] });
   kit.add('base', sphere(1, 8, 5), 0x7bc06a, { at: [0.25, 1.12, 0.1], rot: [0, 0.6, 0.3], scale: [0.26, 0.04, 0.14] });

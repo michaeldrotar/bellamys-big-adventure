@@ -603,7 +603,7 @@ const PLAYED = {
   // A turtle stretching out its neck, and gobbling a berry.
   snap: { then: () => audio.boing() },
   gulp: { bits: SPARKLE, then: () => audio.gulp() },
-  // Dominoes falling one after the next, and standing back up to a tune.
+  // Dominoes, or skittles, falling one after the next, and standing back up to a tune.
   clack: { then: (step) => audio.knock(step) },
   standup: { then: (step) => audio.flower(FLOWER_TUNE[step % FLOWER_TUNE.length]) },
   // The chain-reaction machine, from its button to its big bell.
@@ -634,7 +634,9 @@ const PLAYED = {
   // Apples tumbling out of the tree, and hopping into the basket, each a note higher.
   thud: { then: () => audio.knock(0) },
   plop: { then: (freq) => audio.note(freq, 0, 0.25) },
-  // Something all done: a basket full of apples.
+  // The bowling pumpkin pushed off down the lane, or bouncing home.
+  roll: { then: () => audio.boop(2.5, false) },
+  // Something all done: a basket full of apples, or every skittle down.
   cheer: { bits: CONFETTI, then: () => audio.fanfare() },
 };
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who

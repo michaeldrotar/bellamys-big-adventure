@@ -52,6 +52,9 @@ nothing to win or lose:
 - **Apple tree (autumn):** bump the big apple tree and it shakes, and down tumble a few apples.
   They roll over to the basket beside it and hop in, each with a note higher than the last, and a
   full basket gets a cheer. A while later the apples have grown back on the tree.
+- **Pumpkin bowling (autumn):** bump the big pumpkin at the end of the lane and it rolls off the way
+  it was pushed. Knock the skittles at the far end down with a clatter, all of them for a cheer. A
+  while after it all stops, the skittles hop back up and the pumpkin bounces home.
 
 Landmarks stand in the same places every game, so you can learn your way about Jinglewood. Each
 season has a giant tree you can see from far off: a huge blossom tree in spring with golden bells

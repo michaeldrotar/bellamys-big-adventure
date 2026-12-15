@@ -1,4 +1,5 @@
 import { apples } from './apples.js';
+import { bowling } from './bowling.js';
 import { dominoes } from './dominoes.js';
 import { machine } from './machine.js';
 import { moles } from './moles.js';
@@ -9,7 +10,7 @@ import { waterfall } from './waterfall.js';
 
 // Little games to stumble on round Jinglewood, each in a clearing of its own. Nothing is scored.
 // Whatever happens is told to `on(what, at, kind)`, as with everything else to play with.
-export const GAMES = [race, moles, turtles, dominoes, machine, slide, waterfall, apples];
+export const GAMES = [race, moles, turtles, dominoes, machine, slide, waterfall, apples, bowling];
 
 // Set up every game, and every landmark, in the clearing the world kept for it. Returns
 // `update(t, dt, bell, on)`, with the bell's { dir, height, vel, grounded, radius }.

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { apples } from '../src/apples.js';
+import { bowling } from '../src/bowling.js';
 import { layout, pickClearings } from '../src/clearing.js';
 import { dominoes } from '../src/dominoes.js';
 import { machine } from '../src/machine.js';
@@ -133,5 +134,17 @@ describe('little games', () => {
     goTo(site.dir);
     run(1.5);
     expect(said.slice(full)).toContain('thud');
+  });
+
+  it('bowls the pumpkin down the lane into the skittles, then sets them up and bounces it home', () => {
+    const { site, said, run, goTo } = setUp(bowling);
+    run(5);
+    expect(said[0]).toBe('roll');
+    expect(said.at(-1)).toBe('cheer');
+    const fell = said.filter((what) => what === 'clack').length;
+    goTo(stepFrom(site.dir, tangentAt(site.dir, Math.PI / 2), 20));
+    run(5);
+    expect(said.filter((what) => what === 'standup').length).toBe(fell);
+    expect(said.filter((what) => what === 'roll').length).toBe(2);
   });
 });
