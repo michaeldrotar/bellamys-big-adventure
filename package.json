@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A little bell's big adventure on a tiny round planet, for kids who can't read yet.",
+  "description": "A musical hide-and-seek game on the tiny planet Wibblewom.",
   "scripts": {
     "dev": "vite --port 5173",
     "build": "vite build",

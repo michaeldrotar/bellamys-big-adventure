@@ -2,8 +2,8 @@
 
 # Bellamy's Big Adventure
 
-A 3D browser game for kids who can't read yet. Bellamy is a little golden bell on a little round
-planet called Wibblewom, full of bell houses and critters. Run in any direction and you'll loop
+A musical hide-and-seek game you can play in your browser. Bellamy is a little golden bell on
+Wibblewom, a round planet full of bell houses and critters. Run in any direction and you'll loop
 right around.
 
 Wibblewom goes round the seasons as you go round the Jingle Tower, each season filling a quarter

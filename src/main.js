@@ -158,7 +158,7 @@ const wish = new THREE.Vector3();
 const step = new THREE.Vector3();
 const flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
 
-// Little ringers can't read yet, so a bouncing button shows them what to press next.
+// The next button to press catches the light.
 const cue = (id) => hud.nudge(id);
 
 /* ---------- input ---------- */

@@ -1,4 +1,4 @@
-// What the game says. Little ringers can't read yet, so it's a picture first and only a word or two.
+// What the game says, with a picture first and a few words.
 // Each `icon` is one of the pictures drawn in index.html.
 
 export const SAY = {
