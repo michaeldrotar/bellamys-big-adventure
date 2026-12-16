@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIND_REACH, NOTES, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, hideFriends, wander } from '../src/choir.js';
+import { FIND_REACH, NOTES, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, heardRing, hideFriends, wander } from '../src/choir.js';
 import { GAMES } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
 import { NORTH, arcBetween, stepFrom, tangentAt } from '../src/sphere.js';
@@ -59,11 +59,13 @@ describe('bell friends', () => {
     for (const count of hiding) expect(count).toBeGreaterThanOrEqual(5);
   });
 
-  it('are found by a ring nearby, and line up behind the bell in turn', () => {
+  it('are found by a ring nearby once its wave reaches them, and line up behind the bell in turn', () => {
     const friends = hideFriends(world, world.hideRng);
     const [first, second] = friends;
-    expect(findFriends(friends, near(first.dir, FIND_REACH + 1))).toEqual([]);
-    expect(findFriends(friends, near(first.dir, 1))).toEqual([first]);
+    expect(heardRing(friends, near(first.dir, FIND_REACH + 1).dir, 5)).toEqual([]);
+    const rang = near(first.dir, 10).dir;
+    expect(heardRing(friends, rang, 0.2)).toEqual([]);
+    expect(heardRing(friends, rang, 0.6)).toEqual([first]);
     expect(findFriends(friends, near(second.dir, 1))).toEqual([second]);
     expect([first.state, first.place, second.place]).toEqual(['following', 0, 1]);
   });

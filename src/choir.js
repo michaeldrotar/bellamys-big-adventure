@@ -23,6 +23,8 @@ export const NOTES = [
 ];
 // How close a ring has to be to find one, and how close the bell has to come to bump into one.
 export const FIND_REACH = 16;
+// How fast a ring's wave spreads out from where it rang.
+export const WAVE_SPEED = 22.5;
 export const TOUCH_REACH = 2.5;
 // How close to the tower the bell has to come for the friends following it to go home.
 export const TOWER_REACH = 12;
@@ -154,6 +156,10 @@ export function findFriends(friends, bell, reach = FIND_REACH) {
   for (const friend of spotted) Object.assign(friend, { state: 'following', place: place++ });
   return spotted;
 }
+
+// Find every friend a ring at `dir` has reached `age` seconds after ringing, as its wave spreads out
+// to FIND_REACH, and line them up behind the bell. Returns the ones it found.
+export const heardRing = (friends, dir, age) => findFriends(friends, { dir }, Math.min(FIND_REACH, age * WAVE_SPEED));
 
 // Once the bell brings its line of friends to the tower, with none left hiding, they all go home.
 // Returns the ones that did.

@@ -9,7 +9,7 @@ import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, SUDS, createBits } from './bits.js';
 import { reach } from './camera.js';
-import { FIND_REACH, FLOAT, SEND_OFF, TOUCH_REACH, TOWER_REACH, bringHome, chimes, createFriendModels, findFriends, found, gathering, hideFriends, nearestHiding } from './choir.js';
+import { FIND_REACH, FLOAT, SEND_OFF, TOUCH_REACH, TOWER_REACH, WAVE_SPEED, bringHome, chimes, createFriendModels, findFriends, found, gathering, heardRing, hideFriends, nearestHiding } from './choir.js';
 import { readIntent } from './controls.js';
 import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
@@ -460,7 +460,7 @@ function ring() {
   bell.ring();
   play.ring(elapsed, player.dir, played);
   callFriends();
-  addRing(tmp.copy(bell.object.position).addScaledVector(player.dir, 1), { color: 0xfff3a0, grow: 36, life: 1.6, opacity: 0.9 });
+  addRing(tmp.copy(bell.object.position).addScaledVector(player.dir, 1), { color: 0xfff3a0, grow: WAVE_SPEED * 1.6, life: 1.6, opacity: 0.9 });
 }
 
 // A ring lying flat at `at`, spreading out `grow` times wider and fading over `life` seconds.
@@ -488,18 +488,25 @@ function chime(dark, dt) {
   }
 }
 
-// A ring finds any bell friend hiding nearby, awake or asleep. With none left hiding, the tower
-// answers instead, from anywhere, louder the closer it is.
+// A ring finds any bell friend hiding nearby, awake or asleep, as its wave reaches them. With none
+// left hiding, the tower answers instead, from anywhere, louder the closer it is.
 const TOWER_ANSWER = { reach: 120, least: 0.15 };
+// Where the last ring rang, and when, while its wave is still spreading.
+let call = null;
 function callFriends() {
-  const spotted = findFriends(friends, player);
-  if (spotted.length) {
-    joinLine(spotted, 0.4);
+  if (friends.every(found)) {
+    audio.tinkle(Math.max(TOWER_ANSWER.least, hearing(NORTH, TOWER_ANSWER.reach).volume));
+    cue(null);
     return;
   }
-  if (!friends.every(found)) return;
-  audio.tinkle(Math.max(TOWER_ANSWER.least, hearing(NORTH, TOWER_ANSWER.reach).volume));
-  cue(null);
+  call = { dir: player.dir.clone(), at: elapsed };
+}
+function hearCall() {
+  if (!call) return;
+  const age = elapsed - call.at;
+  const spotted = heardRing(friends, call.dir, age);
+  if (spotted.length) joinLine(spotted, 0);
+  if (age * WAVE_SPEED > FIND_REACH) call = null;
 }
 
 // Bumping into a bell friend hiding finds it too.
@@ -964,6 +971,7 @@ function frame(now) {
   if (game.started && !game.won) {
     updatePlayer(dt);
     touchFriends();
+    hearCall();
     welcomeHome();
   } else if (!game.started) {
     view.forward.applyAxisAngle(player.dir, dt * 0.08);
