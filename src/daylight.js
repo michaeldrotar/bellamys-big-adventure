@@ -1,6 +1,6 @@
 import { smoothstep } from './noise.js';
 
-// One day in Jinglewood, from sunrise round to sunrise again, lasts this many seconds. Days run
+// One day in Wibblewom, from sunrise round to sunrise again, lasts this many seconds. Days run
 // longer than nights.
 export const DAY_LENGTH = 240;
 const LONGER_DAYS = 0.3;

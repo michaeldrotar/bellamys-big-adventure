@@ -6,7 +6,7 @@ import { Kit, model } from './props.js';
 import { arcBetween, flatten, pointAt, standUp, tangentAt, travel } from './sphere.js';
 import { groundAt } from './terrain.js';
 
-// Floating bells: bell balloons drifting all over Jinglewood, lots of golden ones with a glowing
+// Floating bells: bell balloons drifting all over Wibblewom, lots of golden ones with a glowing
 // star on top and about as many again in every colour. Each wanders about, swinging side to side
 // and looping round, rising and sinking as it goes, and sinks down low and slows when the bell
 // comes near, so a little hop reaches its string. Or grab one by its string, from afar, to pull it

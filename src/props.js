@@ -80,7 +80,7 @@ export class Kit {
 }
 
 // Base and tint layers are lit like everything else; glow layers shine on their own.
-// Swaying ones (trees, flowers and grass in Jinglewood) bend in the wind, and `alive` ones bob about
+// Swaying ones (trees, flowers and grass in Wibblewom) bend in the wind, and `alive` ones bob about
 // and, being big, let the bell be seen through them.
 export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, alive = false, see = alive } = {}) =>
   layer === 'glow'
@@ -297,7 +297,7 @@ function cloud() {
   return kit.build();
 }
 
-// What grows in Jinglewood and how much of it: everywhere, or only in its `season` or seasons. `radius` is
+// What grows in Wibblewom and how much of it: everywhere, or only in its `season` or seasons. `radius` is
 // what the bell bumps into, up to its `top`, if it has one, which may be a `platform` to stand
 // on that far round, and `bouncy`; `altitude` lifts a prop off the ground, and copies kept `apart`
 // stand at least that far from each other. `alive` ones bob about and giggle when booped, unless

@@ -3,10 +3,10 @@
 # Bellamy's Big Adventure
 
 A 3D browser game for kids who can't read yet. Bellamy is a little golden bell on a little round
-planet called Jinglewood, full of bell houses and critters. Run in any direction and you'll loop
+planet called Wibblewom, full of bell houses and critters. Run in any direction and you'll loop
 right around.
 
-Jinglewood goes round the seasons as you go round the Jingle Tower, each season filling a quarter
+Wibblewom goes round the seasons as you go round the Jingle Tower, each season filling a quarter
 of the planet and blending into the next:
 
 - **Spring:** blossom trees, bellflowers and rainbows, with petals on the breeze.
@@ -19,13 +19,13 @@ Every season has something to play with. Splash in the spring puddles, blow the 
 along. A snowball grows as it rolls, and once it's big enough it turns into a snowman with a
 scarf and a smile. Blown dandelions and scattered leaves grow back after a while.
 
-Hats are hidden all around Jinglewood too: a flower crown or bunny ears in spring, a sun hat or a
+Hats are hidden all around Wibblewom too: a flower crown or bunny ears in spring, a sun hat or a
 propeller cap in summer, an acorn cap or a starry wizard hat in autumn, and a woolly hat or a top
 hat in winter. Walk into one and Bellamy puts it on. Any hat Bellamy had on goes to the first
 friend in line, whose own hat goes to the next, and so on down the line, so everyone can have a
 hat. A hat that's been picked up grows back after a while.
 
-Little games are tucked away in clearings all around Jinglewood, waiting to be stumbled on, with
+Little games are tucked away in clearings all around Wibblewom, waiting to be stumbled on, with
 nothing to win or lose:
 
 - **Rabbit race (spring):** a rabbit in a sweatband waits at the start of a race track. Come up to
@@ -62,7 +62,7 @@ nothing to win or lose:
   rainbow. Hop onto one and it rings its note, from C on red up to C on violet, and hop on the spot
   to ring it again. Hop all the way along, either way, for a whole scale and a cheer.
 
-Landmarks stand in the same places every game, so you can learn your way about Jinglewood. Each
+Landmarks stand in the same places every game, so you can learn your way about Wibblewom. Each
 season has a giant tree you can see from far off: a huge blossom tree in spring with golden bells
 hanging under it, a sunflower taller than a house in summer, a great broad oak in autumn, and in
 winter a tall snowy pine with a star on top and fairy lights that twinkle. Each season has a
@@ -74,7 +74,7 @@ square. Up on a spring hilltop a windmill turns a pinwheel for sails, spinning f
 wind blows, and by a summer pond stands a red and white lighthouse with a golden bell for a roof,
 sweeping its light round and round.
 
-Everything big in Jinglewood is alive. Houses, trees, pumpkins and the clouds at the feet of every
+Everything big in Wibblewom is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever
 Bellamy comes close. Bump into one or tap it to boop it, and it jiggles and giggles a note, or,
 for a pumpkin, just rings it. Flowers bend out of Bellamy's way, and running through them plays a
@@ -137,7 +137,7 @@ lose.
 It's noon, and Bellamy's seven bell friends want to play hide and seek. Each is its own colour
 and rings its own note. They stand in a ring with Bellamy in front of the Jingle Tower, ring their
 notes with a twirl, and dash off one after another to hide, each by a different game or landmark
-anywhere in Jinglewood, where they potter about near their hiding spots by day and fall asleep there
+anywhere in Wibblewom, where they potter about near their hiding spots by day and fall asleep there
 at night. Awake, each rings its note
 every few seconds, but you only hear the ones close by, louder the closer you get and from their
 side. Bump into a hiding friend, awake or asleep, or ring anywhere near it, and it's found and hops
@@ -159,7 +159,7 @@ hide and seek button and the friends ring their notes, twirl and dash off to hid
 hats and all, for another round of finding them, and the Pegasus flies back round to its spot and
 goes back to sleep.
 
-Floating bells drift all over Jinglewood, rising and sinking, swinging side to side and looping
+Floating bells drift all over Wibblewom, rising and sinking, swinging side to side and looping
 round, and they sink down low when Bellamy comes near. Jump up and catch one, or tap one or its
 string from anywhere to pull it down to Bellamy, and it pops in a burst of its colour. Catch a
 golden one, with a star on top, and a rainbow shines up from the nearest friend still hiding, or,

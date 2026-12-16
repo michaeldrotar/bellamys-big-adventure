@@ -7,7 +7,7 @@ import { rabbit } from './race.js';
 
 const FIELD_OF_VIEW = 30;
 
-// Pictures of Bellamy, a bell friend, the Jingle Tower and things to do in Jinglewood, drawn from
+// Pictures of Bellamy, a bell friend, the Jingle Tower and things to do in Wibblewom, drawn from
 // their 3D models, so the cards and HUD can show who's who and what's what instead of saying it.
 // Returns image URLs by name, or none if the pictures can't be drawn.
 export function drawPortraits(size = 256) {

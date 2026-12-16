@@ -98,7 +98,7 @@ function smileySun() {
   return sun;
 }
 
-// The sleepy moon that lights Jinglewood at night.
+// The sleepy moon that lights Wibblewom at night.
 function sleepyMoon() {
   const moon = new THREE.Group();
   const flat = (color, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), fog: false });
@@ -135,7 +135,7 @@ function starryNight(count = 700) {
   return stars;
 }
 
-// Pastel planets hanging in Jinglewood's sky. They stay put while the bell walks, so they
+// Pastel planets hanging in Wibblewom's sky. They stay put while the bell walks, so they
 // wheel overhead as it goes around the world.
 function skyPlanets() {
   const group = new THREE.Group();

@@ -9,7 +9,7 @@ import { groundAt } from './terrain.js';
 
 // Little ringers' bell friends: seven bells, each with its own colour and its own note of the
 // song, from the big low G to the little high A. They dash off to hide, each by a different game or
-// landmark round Jinglewood, potter about at their spots by day and fall asleep there at night. Bump into one, or ring
+// landmark round Wibblewom, potter about at their spots by day and fall asleep there at night. Bump into one, or ring
 // anywhere near it, to find it, awake or asleep, and it hops along behind Bellamy. Once they're all found, lead them to the
 // Jingle Tower and they join the choir there.
 export const NOTES = [

@@ -134,7 +134,7 @@ const giant = (trunkReach, build) => (world, ground, site) => {
 
 const prop = (name) => PROPS.find((def) => def.name === name);
 
-// Stand copies of a prop like those all over Jinglewood at `spots` in a clearing, each
+// Stand copies of a prop like those all over Wibblewom at `spots` in a clearing, each
 // { x, z, yaw, size }, facing along z turned `yaw` round, coloured in turn from its palette.
 function standAt(world, ground, def, spots) {
   const room = { add: (c) => world.colliders.push(c) };

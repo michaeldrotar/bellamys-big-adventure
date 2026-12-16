@@ -1,6 +1,6 @@
 import { fbm, smoothstep } from './noise.js';
 
-// Jinglewood goes round the seasons as you go round the Jingle Tower: spring, summer, autumn and
+// Wibblewom goes round the seasons as you go round the Jingle Tower: spring, summer, autumn and
 // winter each fill a quarter of the planet, from the tower right round to the far pole, and blend
 // into the next where they meet along a wiggly edge.
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];

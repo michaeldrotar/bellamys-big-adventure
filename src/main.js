@@ -822,7 +822,7 @@ function updateWind(t, dt) {
   petals.update({ t, dt, center: bell.object.position, up: player.dir, wind: WIND.dir.value, strength: WIND.strength.value, season: seasonAt(player.dir) });
 }
 
-// Floating bells drift all over Jinglewood, sinking low as Bellamy comes near. Jump up to one, or
+// Floating bells drift all over Wibblewom, sinking low as Bellamy comes near. Jump up to one, or
 // pull one down by its string, and it pops in a burst of its colour, or, for a golden one, a
 // rainbow shines up from the nearest friend still hiding, or from the tower once they're all found.
 function updatePrizes(t, dt) {
@@ -948,7 +948,7 @@ pointAt(player.dir, player.height, bell.object.position);
 view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
 let last = performance.now();
 let elapsed = 0;
-// Seconds into Jinglewood's day, counted from sunrise. Play starts at noon, with the sun high up.
+// Seconds into Wibblewom's day, counted from sunrise. Play starts at noon, with the sun high up.
 let clock = DAY_LENGTH / 4;
 
 function frame(now) {

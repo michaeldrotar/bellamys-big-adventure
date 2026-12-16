@@ -69,7 +69,7 @@ function addSway(shader) {
     );
 }
 
-// Big things in Jinglewood are alive: each copy bobs and sways on its own beat, and bounces for
+// Big things in Wibblewom are alive: each copy bobs and sways on its own beat, and bounces for
 // joy when the bell comes close. Anything that moves at all jiggles when it's booped: the last few
 // boops are where (xyz) and when (w) they happened.
 const BOOPS = 8;

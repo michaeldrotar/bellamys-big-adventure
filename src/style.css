@@ -344,7 +344,7 @@ kbd {
   display: none !important;
 }
 
-/* A little picture of Jinglewood: a pale sun up in the corner and a round green hill along the
+/* A little picture of Wibblewom: a pale sun up in the corner and a round green hill along the
    bottom, dotted with flowers, for the buttons to stand on. */
 .card {
   width: min(92vw, 540px);
@@ -438,7 +438,7 @@ kbd {
   font-weight: 600;
 }
 
-/* Things to do out in Jinglewood, as pictures. */
+/* Things to do out in Wibblewom, as pictures. */
 .todo {
   display: flex;
   justify-content: center;

@@ -9,7 +9,7 @@ import { PLANET_RADIUS, arcBetween } from '../src/sphere.js';
 import { heightAt } from '../src/terrain.js';
 import { SPAWN, buildWorld } from '../src/world.js';
 
-describe('Jinglewood', () => {
+describe('Wibblewom', () => {
   const sites = [...GAMES, ...LANDMARKS];
   const world = buildWorld({ hideSeed: 1, sites });
 
