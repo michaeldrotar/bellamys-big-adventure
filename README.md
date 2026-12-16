@@ -183,3 +183,6 @@ The built file holds the whole game. Open it in a browser to play, no server nee
 
 The [third-party notices](THIRD_PARTY_NOTICES.txt) for Three.js and Fredoka are included in the
 standalone HTML.
+
+While developing, http://localhost:5173/?found starts with every friend already found and following
+Bellamy, ready to bring home to the tower.

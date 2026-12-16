@@ -416,6 +416,11 @@ function hideEverything(from) {
   beamFriend = null;
 }
 hideEverything(gathering(player.dir, player.heading));
+// While developing, `?found` starts with every friend already found, following Bellamy.
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('found')) {
+  for (const friend of friends) friend.state = 'hiding';
+  findFriends(friends, player, Infinity);
+}
 
 // The friends twirl one after another, the first `at` seconds from now and the rest `gap` apart.
 function twirlFriends(at, gap) {
