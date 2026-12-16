@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
   const icon = `data:image/svg+xml,${encodeURIComponent(readFileSync('assets/icon.svg', 'utf8'))}`;
   return {
     base: './',
+    build: { modulePreload: false },
     plugins: [
       {
         name: 'inline-icon',
@@ -21,8 +22,13 @@ export default defineConfig(({ mode }) => {
           order: 'post',
           handler(_, bundle) {
             const page = bundle['index.html'];
+            const notices = readFileSync('THIRD_PARTY_NOTICES.txt', 'utf8');
             delete bundle['index.html'];
-            this.emitFile({ type: 'asset', fileName: 'bellamys-big-adventure.html', source: page.source });
+            this.emitFile({
+              type: 'asset',
+              fileName: 'bellamys-big-adventure.html',
+              source: `<!--\n${notices}-->\n${page.source}`,
+            });
           },
         },
       },

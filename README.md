@@ -176,3 +176,6 @@ npm run build  # build dist/bellamys-big-adventure.html
 ```
 
 The built file holds the whole game. Open it in a browser to play, no server needed.
+
+The [third-party notices](THIRD_PARTY_NOTICES.txt) for Three.js and Fredoka are included in the
+standalone HTML.
