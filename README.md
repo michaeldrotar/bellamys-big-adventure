@@ -154,10 +154,14 @@ friends sing *Frère Jacques* as a round, each friend ringing only its own notes
 coming in after the last. They keep singing it, over and over, and you only hear them near the
 tower. Play the bells yourself and they stop to listen: once you stop, the choir sings your tune
 back to you, then starts the song again. The Pegasus, fast asleep on the plaza by the tower till
-then, wakes up and flies round and round the tower while they sing. Whenever you like, press the
-hide and seek button and the friends ring their notes, twirl and dash off to hide somewhere new,
-hats and all, for another round of finding them, and the Pegasus flies back round to its spot and
-goes back to sleep.
+then, wakes up and wanders about near the tower. Walk into it and Bellamy hops up onto its back for
+a ride: off it flies over every game and landmark in Wibblewom, in a new order each time, and round
+them all again for as long as you like. Turn to look about from its back. Once Bellamy's settled on,
+jump, or move forward, back or sideways, and Bellamy hops off and floats straight down, slowing as it
+nears the ground, and the Pegasus flies back to the tower and lands.
+Whenever you like, press the hide and seek button and the friends ring their notes, twirl and dash
+off to hide somewhere new, hats and all, for another round of finding them, and the Pegasus walks
+back to its bed and goes back to sleep.
 
 Floating bells drift all over Wibblewom, rising and sinking, swinging side to side and looping
 round, and they sink down low when Bellamy comes near. Jump up and catch one, or tap one or its

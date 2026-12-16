@@ -137,8 +137,8 @@ export function createBeam() {
 
 // The one and only Pegasus: a small white winged horse with a big chibi head and a rainbow mane.
 // Asleep, it lies down with its legs tucked in, its wings folded and its eyes shut, breathing
-// slowly; awake, it flies up `FLY_HIGH` over where it stands, flapping its wings.
-const FLY_HIGH = 7.8;
+// slowly; awake, it stands with its back `BACK` high, trotting about, or flies, flapping its wings.
+export const BACK = 2.25;
 export function createPegasus() {
   const root = new THREE.Group();
   root.userData.kind = 'pegasus';
@@ -241,16 +241,19 @@ export function createPegasus() {
 
   return {
     object: root,
-    // From asleep (`awake` 0), through opening its eyes, to up and flying (1).
-    animate(t, awake) {
+    // From asleep (`awake` 0), through opening its eyes, to up on its feet (1), and from there to
+    // flying (`fly` 1). On its feet, it trots as far as it's gone, `stride`, at `pace` from 0 to 1.
+    animate(t, { awake, fly = 0, stride = 0, pace = 0 }) {
       const eyesOpen = THREE.MathUtils.smoothstep(awake, 0, 0.15);
       const up = THREE.MathUtils.smoothstep(awake, 0.15, 1);
-      const lerp = (asleep, flying) => THREE.MathUtils.lerp(asleep, flying, up);
-      body.position.y = lerp(-0.95 + Math.sin(t * 1.2) * 0.03, FLY_HIGH + Math.sin(t * 0.8) + Math.sin(t * 2) * 0.3);
-      for (const { group, side } of wings) group.rotation.set(0, side * lerp(1.3, 0), side * lerp(-0.15, Math.sin(t * 9) * 0.6 + 0.25));
-      tail.rotation.y = Math.sin(t * lerp(0.8, 3)) * lerp(0.1, 0.4);
-      head.rotation.x = lerp(0.75, 0.3 + Math.sin(t * 1.3) * 0.08);
-      legs.forEach((hip, i) => (hip.rotation.x = lerp(-1.4, Math.sin(t * 3 + i * 1.7) * 0.25)));
+      const stand = (asleep, standing) => THREE.MathUtils.lerp(asleep, standing, up);
+      const air = (standing, flying) => THREE.MathUtils.lerp(standing, flying, fly);
+      body.position.y = stand(-0.95 + Math.sin(t * 1.2) * 0.03, -0.16);
+      for (const { group, side } of wings) group.rotation.set(0, side * air(1.3, 0), side * air(-0.15, Math.sin(t * 9) * 0.6 + 0.25));
+      tail.rotation.y = Math.sin(t * stand(0.8, air(1.6, 3))) * stand(0.1, air(0.25, 0.4));
+      head.rotation.x = stand(0.75, 0.3 + Math.sin(t * 1.3) * 0.08);
+      // Trotting, each leg swings with the one across from it.
+      legs.forEach((hip, i) => (hip.rotation.x = stand(-1.4, air(Math.sin(stride + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5 * pace, Math.sin(t * 3 + i * 1.7) * 0.25))));
       for (const eye of eyes) eye.scale.y = THREE.MathUtils.lerp(0.12, 1.3, eyesOpen);
       snooze(t, awake === 0);
       for (let i = 0; i < sparkleCount; i++) {
