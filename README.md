@@ -140,7 +140,7 @@ notes with a twirl, and dash off one after another to hide, each by a different 
 anywhere in Wibblewom, where they potter about near their hiding spots by day and fall asleep there
 at night. Awake, each rings its note
 every few seconds, but you only hear the ones close by, louder the closer you get and from their
-side. Bump into a hiding friend, awake or asleep, or ring anywhere near it, and it's found and hops
+side. Bump into a hiding friend, awake or asleep, or ring near it, and once the ring's wave reaches it, it's found and hops
 along quietly behind Bellamy in a line. With every friend found, the tower answers a ring with a tinkle, louder the
 closer you get.
 
