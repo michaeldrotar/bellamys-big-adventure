@@ -18,16 +18,17 @@ import { createHud } from './hud.js';
 import { LANDMARKS } from './landmarks.js';
 import { ALIVE, SEE, WIND, boop, glow } from './materials.js';
 import { createRng } from './noise.js';
-import { createBeam, createPegasus } from './pegasus.js';
+import { BACK, createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
 import { around, findWay, hoppable, pastThings, thingAhead } from './pathing.js';
 import { bumped, moundUnder, platformUnder, pushOut } from './physics.js';
 import { createPlay } from './play.js';
 import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, spawnPrizes, stepPrizes } from './prizes.js';
+import { createRide } from './ride.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { BEAT, notesBetween, roundBeats } from './song.js';
-import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, travel, turnToward } from './sphere.js';
+import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
 import { groundAt, groundHit } from './terrain.js';
 import { createTouchControls } from './touch.js';
 import { breezeAt } from './wind.js';
@@ -126,6 +127,8 @@ const player = {
   compass: towardNorth(SPAWN.dir),
   grounded: true,
   liquid: null,
+  // Hopped off the Pegasus up in the air, floating straight down.
+  floating: false,
 };
 const CAMERA = { pitch: 0.36, distance: 11 };
 const view = { forward: player.heading.clone(), ...CAMERA, reach: CAMERA.distance, target: new THREE.Vector3() };
@@ -543,9 +546,11 @@ function updatePlayer(dt) {
   right.crossVectors(player.heading, up);
   wish.copy(player.heading).multiplyScalar(intent.ahead).addScaledVector(right, intent.strafe).clampLength(0, 1);
   if (intent.ahead || intent.strafe || intent.turn) clearGoal();
+  if (rideAlong(intent)) return;
   if (landing) landOn(landing);
   else if (goal) headForGoal(dt);
   else hopUp();
+  if (player.floating) wish.set(0, 0, 0);
 
   const speed = SPEED * (player.liquid === 'water' ? SWIM : 1);
   const grip = 1 - Math.exp(-GRIP[player.grounded ? (player.liquid === 'ice' ? 'ice' : 'ground') : 'air'] * dt);
@@ -558,6 +563,10 @@ function updatePlayer(dt) {
   }
   jumpQueued = false;
   player.vy -= GRAVITY * dt;
+  if (player.floating) {
+    const above = player.height - groundAt(player.dir).height;
+    player.vy = Math.max(player.vy, -THREE.MathUtils.clamp(above * DESCENT.ease, DESCENT.least, DESCENT.most));
+  }
   player.height += player.vy * dt;
 
   // No walls: walking just carries the bell on around the planet.
@@ -585,6 +594,38 @@ function updatePlayer(dt) {
   player.liquid = liquid;
   if (liquid === 'water') ripple(dt);
   if (!liquid && !onTop) runThroughFlowers(dt);
+}
+
+// Up on the Pegasus's back, Bellamy rides along, and turning turns it round on its back. Jumping,
+// or moving forward, back or sideways, once it's settled, hops it off to float straight down,
+// falling no faster than `most` and slowing as it nears the ground, at `ease` times its height, to
+// `least`.
+const DESCENT = { most: 12, least: 2, ease: 1.5 };
+// Which way Bellamy's turned round on the Pegasus's back, from facing the way it flies, and the way
+// it faced at the end of the last step, to tell how far it's turned since.
+const saddle = { yaw: 0, was: new THREE.Vector3() };
+function rideAlong(intent) {
+  const { horse } = ride;
+  if (!horse.rider) return false;
+  const moving = jumpQueued || goal || intent.ahead || intent.strafe;
+  jumpQueued = false;
+  clearGoal();
+  if (moving && ride.hopOff()) {
+    player.vel.set(0, 0, 0);
+    Object.assign(player, { vy: JUMP * 0.4, grounded: false, floating: true });
+    audio.hop();
+    return false;
+  }
+  // Turned by keys, the stick or dragging since the last step.
+  saddle.yaw += Math.atan2(tmp.crossVectors(saddle.was, player.heading).dot(player.dir), saddle.was.dot(player.heading));
+  travel(player.dir, step.subVectors(horse.dir, player.dir).multiplyScalar(PLANET_RADIUS), [view.forward, player.compass]);
+  player.dir.copy(horse.dir);
+  player.heading.copy(horse.heading).applyAxisAngle(player.dir, saddle.yaw);
+  saddle.was.copy(player.heading);
+  for (const v of [view.forward, player.compass]) flatten(v, player.dir).normalize();
+  Object.assign(player, { height: horse.height + BACK, vy: 0, grounded: true, liquid: null });
+  player.vel.set(0, 0, 0);
+  return true;
 }
 
 // The bell, as things to play with see it.
@@ -716,7 +757,7 @@ function standOn(height) {
     return false;
   }
   if (!wasGrounded && player.vy < -6) bell.land(Math.min(1, -player.vy / 20));
-  Object.assign(player, { height, vy: 0, grounded: true });
+  Object.assign(player, { height, vy: 0, grounded: true, floating: false });
   return true;
 }
 
@@ -855,41 +896,26 @@ function updatePrizes(t, dt) {
   aimBeam();
 }
 
-// The Pegasus lives at the Jingle Tower, asleep on the plaza `reach` from the tower's middle till
-// the friends are home, lying there `size` across and `tall`, too big to walk through or hop onto.
-// While they sing it wakes up, taking `wake` seconds, and flies round and round the tower this
-// fast. Once they run off to hide again, it flies on round to its bed and goes back to sleep.
-const PEGASUS = { yaw: Math.PI / 4, reach: 10, size: 1.7, tall: 2.6, speed: 0.45, wake: 2 };
-const flight = { awake: 0, round: 0 };
-const flyDir = new THREE.Vector3();
-const flyAhead = new THREE.Vector3();
-// Where the Pegasus is once it's flown `round` the tower from its bed.
-const roundTower = (round, out) => stepFrom(NORTH, tangentAt(NORTH, PEGASUS.yaw - round, tmp), PEGASUS.reach, out);
-// Asleep in its bed, it's in the way. Up and awake, it's gone from there.
-const bed = { dir: roundTower(0, new THREE.Vector3()), r: PEGASUS.size };
-const bedGround = groundAt(bed.dir).height;
-world.colliders.push(bed);
+// The Pegasus at the Jingle Tower, asleep till the friends are home, then up and about to give
+// Bellamy a ride.
+const ride = createRide(world.colliders, world.sites, Math.random);
+const RIDE_SAYS = {
+  on: () => {
+    saddle.yaw = 0;
+    saddle.was.copy(player.heading);
+    bell.twirl();
+    audio.pickup();
+    bits.burst(bell.object.position, player.dir, SPARKLE);
+  },
+  up: () => audio.swish(),
+};
 function updatePegasus(t, dt) {
-  const loop = Math.PI * 2;
-  if (song.part === 'round') {
-    flight.awake = Math.min(1, flight.awake + dt / PEGASUS.wake);
-    flight.round += PEGASUS.speed * flight.awake * dt;
-  } else {
-    // How much further round it has to fly to get back to its bed.
-    const left = Math.ceil((flight.round - 0.01) / loop) * loop - flight.round;
-    if (left > 0.5) {
-      flight.round += PEGASUS.speed * dt;
-    } else {
-      flight.round += left * (1 - Math.exp(-PEGASUS.speed * 2 * dt));
-      flight.awake = Math.max(0, flight.awake - dt / PEGASUS.wake);
-    }
-  }
-  bed.top = bedGround + (flight.awake ? 0 : PEGASUS.tall);
-  roundTower(flight.round, flyDir);
-  pointAt(flyDir, groundAt(flyDir).height, pegasus.object.position);
-  // It faces on round the tower, the way it flies.
-  standUp(flyDir, roundTower(flight.round + 0.1, flyAhead).sub(flyDir), pegasus.object.quaternion);
-  pegasus.animate(t, flight.awake);
+  const said = ride.update(dt, song.part === 'round', game.started && !game.won ? playing() : null);
+  if (said) RIDE_SAYS[said]();
+  const { horse } = ride;
+  pointAt(horse.dir, horse.height, pegasus.object.position);
+  standUp(horse.dir, horse.heading, pegasus.object.quaternion);
+  pegasus.animate(t, horse);
 }
 
 function updateWaves(dt) {
@@ -925,10 +951,11 @@ function insideHouse(point) {
 function updateCamera(dt) {
   up.copy(player.dir);
   // The camera swings back round behind the bell whenever it isn't being dragged, and rises while
-  // friends follow the bell, so they don't hide it.
+  // friends follow the bell, so they don't hide it, and while it rides the Pegasus, to look down
+  // over Wibblewom.
   if (game.started && !drag) {
     turnToward(view.forward, player.heading, up, 1 - Math.exp(-6 * dt));
-    const pitch = CAMERA.pitch + (friends.some((f) => f.state === 'following') ? 0.28 : 0);
+    const pitch = CAMERA.pitch + (friends.some((f) => f.state === 'following') ? 0.28 : 0) + (ride.horse.rider ? 0.3 : 0);
     view.pitch += (pitch - view.pitch) * (1 - Math.exp(-2 * dt));
   }
   flatten(view.forward, up).normalize();
@@ -968,6 +995,7 @@ function frame(now) {
   game.nudgeCooldown = Math.max(0, game.nudgeCooldown - dt);
   game.boost = Math.max(0, game.boost - dt);
 
+  updatePegasus(elapsed, dt);
   if (game.started && !game.won) {
     updatePlayer(dt);
     touchFriends();
@@ -1002,7 +1030,6 @@ function frame(now) {
   nudgeNear();
   sing(dt);
   singBack(dt);
-  updatePegasus(elapsed, dt);
   updatePrizes(elapsed, dt);
   updateWind(elapsed, dt);
   bits.update(dt);
