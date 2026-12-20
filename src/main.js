@@ -222,9 +222,6 @@ const endDrag = (event) => {
 };
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
-canvas.addEventListener('wheel', (event) => {
-  view.distance = THREE.MathUtils.clamp(view.distance + event.deltaY * 0.01, 6, 24);
-}, { passive: true });
 
 hud.onButton('start-btn', () => start());
 hud.onButton('mute-btn', () => heard(audio.toggleMute()));

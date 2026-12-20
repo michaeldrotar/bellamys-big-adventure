@@ -106,7 +106,7 @@ call out at night.
 | <kbd>R</kbd> | Ring and listen |
 | <kbd>M</kbd> | Hush, or turn the sound back up |
 | <kbd>Enter</kbd> | Hide and seek, once everyone's home |
-| Drag / scroll | Turn / zoom |
+| Drag | Turn |
 | Tap or click the ground | Go right there |
 | Tap or click a house, tree or critter | Boop it, and go on past it |
 | Tap or click the sky | Go a good way that way |
