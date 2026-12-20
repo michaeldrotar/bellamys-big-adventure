@@ -554,7 +554,38 @@ body.touch #jump-btn {
 #ring-btn { grid-area: ring; }
 #jump-btn { grid-area: jump; }
 
-/* Phones play sideways: held upright, a picture asks to turn it. */
+/* Phones play sideways. Held upright, the start card says why and asks to turn it, and once
+   playing a picture asks, unless the phone wouldn't turn and is playing upright anyway. */
+.sideways {
+  display: none;
+}
+
+.sideways p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sideways .turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  margin: 4px 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.sideways .turn .i {
+  width: 2.2em;
+  height: 2.2em;
+  animation: turn-phone 2s ease-in-out infinite;
+}
+
+.sideways .candy {
+  margin-left: 0.2em;
+  font-size: 1rem;
+}
+
 #turn-phone {
   display: none;
   z-index: 6;
@@ -576,8 +607,59 @@ body.touch #jump-btn {
 }
 
 @media (orientation: portrait) and (max-width: 600px) {
-  body.touch #turn-phone {
+  body.touch #start-btn {
+    display: none;
+  }
+
+  body.touch .sideways {
+    display: block;
+  }
+
+  body.touch:not(.upright) #start[hidden] ~ #turn-phone {
     display: flex;
+  }
+
+  /* Small enough to fit above the browser's bars. */
+  .card {
+    padding: 20px 20px 24px;
+  }
+
+  .card h1 {
+    font-size: 2.4rem;
+  }
+
+  .story .portrait {
+    width: 96px;
+    height: 96px;
+  }
+
+  .say {
+    margin: 6px 0 10px;
+  }
+
+  /* Playing upright, the top corners share a narrow screen, with what the game says just below. */
+  .volume {
+    top: 8px;
+    left: 8px;
+  }
+
+  .top-right {
+    top: 8px;
+    right: 8px;
+  }
+
+  #volume {
+    width: 48px;
+  }
+
+  #choir .i {
+    width: 18px;
+    height: 18px;
+  }
+
+  #toast {
+    top: 76px;
+    width: max-content;
   }
 }
 
