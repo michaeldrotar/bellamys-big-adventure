@@ -10,6 +10,7 @@ class Element extends EventTarget {
     add: (name) => this.classes.add(name),
     remove: (name) => this.classes.delete(name),
     contains: (name) => this.classes.has(name),
+    toggle: (name, show) => show ? this.classes.add(name) : this.classes.delete(name),
   };
   style = {
     setProperty(name, value) { this[name] = value; },
@@ -88,7 +89,9 @@ describe('reload and recovery', () => {
     const zone = elements['refresh-zone'];
     pointer(zone, 'pointerdown');
     pointer(zone, 'pointermove', { clientY: 120 });
-    expect(elements['refresh-text'].textContent).toBe('Release to reload');
+    expect(elements['refresh-text'].textContent).toBe('Pull down to reload');
+    expect(elements['refresh-hint'].classList.contains('refresh-ready')).toBe(true);
+    expect(elements['refresh-hint'].style.getPropertyValue('--pull-progress')).toBe('1');
     expect(Number.parseFloat(elements['game-view'].style.getPropertyValue('--pull-distance'))).toBeGreaterThanOrEqual(100);
     expect(reload).not.toHaveBeenCalled();
     pointer(zone, 'pointerup');
@@ -105,6 +108,7 @@ describe('reload and recovery', () => {
     pointer(zone, 'pointermove', { clientY: 60 });
     expect(elements['game-view'].style.getPropertyValue('--pull-distance')).toBe('50px');
     expect(elements['refresh-text'].textContent).toBe('Pull down to reload');
+    expect(elements['refresh-hint'].style.getPropertyValue('--pull-progress')).toBe('0.5');
     pointer(zone, 'pointerup');
     expect(elements['game-view'].style.getPropertyValue('--pull-distance')).toBe('0px');
     expect(reload).not.toHaveBeenCalled();
@@ -116,6 +120,7 @@ describe('reload and recovery', () => {
     pointer(zone, 'pointermove', { clientY: 130 });
     pointer(zone, 'pointermove', { clientY: 60 });
     expect(elements['refresh-text'].textContent).toBe('Pull down to reload');
+    expect(elements['refresh-hint'].classList.contains('refresh-ready')).toBe(false);
     pointer(zone, 'pointerup');
     expect(reload).not.toHaveBeenCalled();
     expect(elements['game-view'].style.getPropertyValue('--pull-distance')).toBe('0px');

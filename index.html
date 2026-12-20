@@ -120,7 +120,10 @@
 
     <div id="refresh-hint" role="status" aria-hidden="true">
       <div class="refresh-prompt">
-        <svg class="i" aria-hidden="true"><use href="#i-reload" /></svg>
+        <span class="refresh-indicator" aria-hidden="true">
+          <svg class="refresh-progress" viewBox="0 0 56 56"><circle cx="28" cy="28" r="25" pathLength="1" /></svg>
+          <svg class="i"><use href="#i-reload" /></svg>
+        </span>
         <span id="refresh-text">Pull down to reload</span>
       </div>
     </div>
