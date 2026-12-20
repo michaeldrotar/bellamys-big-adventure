@@ -69,21 +69,34 @@ function lowestGround(reach) {
 }
 
 // Everything stood on the ground so far, filed in cells 12 across, so a new prop only looks for
-// room among its neighbours: no prop and its gap reach further than that.
+// room among its neighbours: no prop and its gap reach further than that. Things that move, or
+// that are put straight in `colliders`, are filed again after a `refile`.
 const CELL = 12 / PLANET_RADIUS;
 function neighbourhood(colliders) {
   const cells = new Map();
   const cell = (d, x = 0, y = 0, z = 0) =>
     (Math.floor(d.x / CELL) + x + 9) * 400 + (Math.floor(d.y / CELL) + y + 9) * 20 + Math.floor(d.z / CELL) + z + 9;
+  const file = (c) => {
+    const key = cell(c.dir);
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(c);
+  };
   const near = [];
+  let stale = false;
   return {
     add(c) {
       colliders.push(c);
-      const key = cell(c.dir);
-      if (!cells.has(key)) cells.set(key, []);
-      cells.get(key).push(c);
+      file(c);
+    },
+    refile() {
+      stale = true;
     },
     around(d) {
+      if (stale) {
+        for (const filed of cells.values()) filed.length = 0;
+        colliders.forEach(file);
+        stale = false;
+      }
       near.length = 0;
       for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) near.push(...(cells.get(cell(d, x, y, z)) ?? []));
       return near;
@@ -301,7 +314,12 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   root.traverse((object) => {
     if (object.userData.animate) world.animators.push(object.userData.animate);
   });
+  // Whatever's within 12 of `d` that something could bump into, filed afresh each step, since
+  // some of it moves.
+  room.refile();
+  world.near = (d) => room.around(d);
   world.update = (t, dt, player, dark, say) => {
+    room.refile();
     for (const animate of world.animators) animate(t);
     critters(t, dt, player, dark, say);
   };

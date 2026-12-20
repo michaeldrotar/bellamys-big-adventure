@@ -339,7 +339,6 @@ function swarm(world, def, rng) {
   const wings = def.wing ? [0, 1].map(() => instanced(group, def.wing, def.count, { ...options, doubleSided: true })) : [];
   world.root.add(group);
 
-  const { colliders } = world;
   let frame = 0;
   // Every few seconds by day, one near the bell chatters away.
   let chatter = 3;
@@ -399,7 +398,7 @@ function swarm(world, def, rng) {
       travel(c.dir, step.copy(c.facing).multiplyScalar(speed * elapsed), [c.heading, c.facing, c.away]);
       const ground = groundAt(c.dir);
       const keepOut = ground.liquid ? ground.liquid !== def.swim : def.pond && wasWet && !c.state;
-      if (offSeason(c.dir) || (!def.fly && (keepOut || isBlocked(colliders, c.dir, 0.4)))) {
+      if (offSeason(c.dir) || (!def.fly && (keepOut || isBlocked(world.near(c.dir), c.dir, 0.4)))) {
         // Something's in the way: stay put and go round it, always turning the same way, rather
         // than turning straight back into it.
         c.dir.copy(before);
