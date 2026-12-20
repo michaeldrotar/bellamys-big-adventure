@@ -16,7 +16,7 @@ import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
 import { createHud } from './hud.js';
 import { LANDMARKS } from './landmarks.js';
-import { ALIVE, SEE, WIND, boop, glow } from './materials.js';
+import { ALIVE, SEE, WIND, boop, castShadows, glow } from './materials.js';
 import { createRng } from './noise.js';
 import { BACK, createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
@@ -1118,6 +1118,7 @@ function frame(now) {
 // what only turns up later on, is ready to draw, so nothing shows up empty and play never stops to
 // get something ready. The first frame, drawn behind the card, readies the rest.
 const later = new THREE.Group().add(marker);
+castShadows(scene);
 scene.add(later);
 renderer.setRenderTarget(composer.readBuffer);
 const compiled = renderer.compileAsync(scene, camera);

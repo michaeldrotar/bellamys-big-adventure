@@ -193,16 +193,27 @@ function moving(material, { sway, alive, see }) {
   return material;
 }
 
+// Copies each tinted their own colour (`tint`) get a material of their own, so drawing them never
+// swaps programs back and forth with copies that aren't.
 export function toon(
-  color, { vertexColors = false, emissive = 0x000000, side = THREE.FrontSide, rim = true, opacity = 1, sway = false, alive = false, see = false } = {},
+  color, { vertexColors = false, emissive = 0x000000, side = THREE.FrontSide, rim = true, opacity = 1, sway = false, alive = false, see = false, tint = false } = {},
 ) {
-  return cached(`toon:${color}:${vertexColors}:${emissive}:${side}:${rim}:${opacity}:${sway}:${alive}:${see}`, () => {
+  return cached(`toon:${color}:${vertexColors}:${emissive}:${side}:${rim}:${opacity}:${sway}:${alive}:${see}:${tint}`, () => {
     const material = new THREE.MeshToonMaterial({
       color, vertexColors, emissive, side, opacity, transparent: opacity < 1, gradientMap: toonGradient(),
     });
     material.customProgramCacheKey = () => 'toon';
     if (rim) rimmed(material);
     return moving(material, { sway, alive, see });
+  });
+}
+
+// Copies cast their shadows with a material of their own, those each tinted their own colour apart
+// from the rest, so drawing shadows never swaps programs back and forth either.
+const CASTS = { tinted: new THREE.MeshDepthMaterial(), plain: new THREE.MeshDepthMaterial() };
+export function castShadows(root) {
+  root.traverse((object) => {
+    if (object.isInstancedMesh && object.castShadow) object.customDepthMaterial = object.instanceColor ? CASTS.tinted : CASTS.plain;
   });
 }
 
