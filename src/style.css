@@ -527,13 +527,51 @@ body.touch #refresh-zone { pointer-events: auto; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-weight: 600;
+  gap: 4px;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .refresh-prompt .i {
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
+}
+
+.refresh-indicator {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  transform-origin: 50% 100%;
+  transition: transform 0.18s ease-out;
+}
+
+.refresh-progress {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--pull-progress, 0));
+}
+
+.refresh-ready .refresh-indicator {
+  transform: scale(1.1);
+  animation: refresh-glow 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes refresh-glow {
+  from { filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.5)); }
+  to { filter: drop-shadow(0 0 8px rgb(255 255 255 / 0.9)); }
 }
 
 .refreshing .i {
@@ -546,6 +584,11 @@ body.touch #refresh-zone { pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   #game-view { transition: none; }
+  .refresh-indicator { transition: none; }
+  .refresh-ready .refresh-indicator {
+    animation: none;
+    filter: drop-shadow(0 0 4px #fff);
+  }
   .refreshing .i { animation: none; }
 }
 

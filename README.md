@@ -121,8 +121,8 @@ gives it back; iPhones don't allow it. Added to a home screen, the game opens li
 browser's bars.
 
 On a touch screen, pull down from the top edge to slide the game down and reveal a reload icon
-and instructions on a pink background. Release when it says "Release to reload" to start a new
-game, including when opened from the home screen.
+and instructions on a pink background. Release when the ring around the icon fills and glows to
+start a new game, including when opened from the home screen.
 
 Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, over or
 onto rocks and pumpkins, and bouncing off any mushroom in the way, and lands right on the spot. Tap

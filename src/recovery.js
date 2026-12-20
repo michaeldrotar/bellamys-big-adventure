@@ -1,3 +1,5 @@
+const PULL_REACH = 100;
+
 export function createRecovery({ reload = () => location.reload() } = {}) {
   const overlay = document.getElementById('recovery');
   const message = document.getElementById('recovery-message');
@@ -16,8 +18,10 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
     reloading = true;
     pull = null;
     view.classList.remove('pulling');
-    view.style.setProperty('--pull-distance', '100px');
+    view.style.setProperty('--pull-distance', `${PULL_REACH}px`);
     hint.setAttribute('aria-hidden', 'false');
+    hint.classList.remove('refresh-ready');
+    hint.style.setProperty('--pull-progress', '1');
     hint.classList.add('refreshing');
     text.textContent = 'Reloading…';
     reload();
@@ -46,6 +50,8 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
     view.classList.remove('pulling');
     view.style.setProperty('--pull-distance', '0px');
     hint.setAttribute('aria-hidden', 'true');
+    hint.classList.remove('refresh-ready');
+    hint.style.setProperty('--pull-progress', '0');
   };
   window.addEventListener('pointerdown', (event) => {
     if (pull && event.pointerId !== pull.id) cancel();
@@ -54,6 +60,7 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
     if (reloading || event.pointerType !== 'touch' || event.isPrimary === false) return;
     pull = { id: event.pointerId, x: event.clientX, y: event.clientY, armed: false };
     text.textContent = 'Pull down to reload';
+    hint.style.setProperty('--pull-progress', '0');
     hint.setAttribute('aria-hidden', 'false');
     view.classList.add('pulling');
     zone.setPointerCapture(event.pointerId);
@@ -62,10 +69,11 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
     if (event.pointerId !== pull?.id) return;
     const down = event.clientY - pull.y;
     if (Math.abs(event.clientX - pull.x) > 40 || down < -8) return cancel();
-    const distance = Math.max(0, Math.min(down, 100) + Math.min(40, Math.max(0, down - 100) * 0.35));
+    const distance = Math.max(0, Math.min(down, PULL_REACH) + Math.min(40, Math.max(0, down - PULL_REACH) * 0.35));
     view.style.setProperty('--pull-distance', `${distance}px`);
-    pull.armed = down >= 100;
-    text.textContent = pull.armed ? 'Release to reload' : 'Pull down to reload';
+    pull.armed = down >= PULL_REACH;
+    hint.style.setProperty('--pull-progress', String(Math.min(1, Math.max(0, down) / PULL_REACH)));
+    hint.classList.toggle('refresh-ready', pull.armed);
   });
   zone.addEventListener('pointerup', (event) => {
     if (event.pointerId !== pull?.id) return;
