@@ -107,7 +107,7 @@ call out at night.
 | <kbd>M</kbd> | Hush, or turn the sound back up |
 | <kbd>Enter</kbd> | Hide and seek, once everyone's home |
 | Drag / scroll | Turn / zoom |
-| Tap or click the ground | Go there, or a good way that way if it's close |
+| Tap or click the ground | Go right there |
 | Tap or click a house, tree or critter | Boop it, and go on past it |
 | Tap or click the sky | Go a good way that way |
 | Tap or click a floating bell or its string | Pull it down to Bellamy and pop it |
@@ -117,7 +117,7 @@ On a phone or tablet, move with the thumbstick, drag anywhere else to turn, and 
 buttons to jump and ring. Phones play sideways.
 
 Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, over or
-onto rocks and pumpkins, and bouncing off any mushroom in the way.
+onto rocks and pumpkins, and bouncing off any mushroom in the way, and lands right on the spot.
 
 The camera always follows behind Bellamy, swinging back round after you look about. Whenever a
 house, a tree, the tower or something else big comes between them, it opens a soft round window

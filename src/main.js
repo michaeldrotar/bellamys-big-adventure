@@ -238,14 +238,14 @@ window.addEventListener('resize', () => {
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
-// A tap sends the bell at least this far that way.
+// A tap up in the sky sends the bell this far that way.
 const TAP_STEP = 15;
 const along = new THREE.Vector3();
 
-// Tap the ground to head that way on its own, until a key, the thumbstick or a drag takes over:
-// right through anything in the way to the ground behind it, and a good way on toward a tap close
-// by or up in the sky, and on past anything standing there. Tap something alive, or a critter, to
-// boop it on the way. Tap a floating bell, or its string, to pull it down instead.
+// Tap the ground to head right there on its own, until a key, the thumbstick or a drag takes over:
+// right through anything in the way to the ground behind it, and on past anything standing there.
+// Tap the sky to go a good way that way. Tap something alive, or a critter, to boop it on the way.
+// Tap a floating bell, or its string, to pull it down instead.
 function tap({ clientX, clientY }) {
   if (!game.started || game.won) return;
   pointer.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
@@ -258,11 +258,11 @@ function tap({ clientX, clientY }) {
   // How far off the tap is, or none for the sky; right by the bell, it goes the way the tap faces.
   const away = ground ? arcBetween(ground, player.dir) : 0;
   flatten(away > 1 ? along.subVectors(ground, player.dir) : along.copy(ray.direction), player.dir).normalize();
-  const dir = pastThings(world.colliders, away > TAP_STEP ? ground : stepFrom(player.dir, along, TAP_STEP), along, bell.radius);
-  const point = pointAt(dir, groundAt(dir).height);
-  goal = { point, best: Infinity, stall: 0, side: 1, skip: 1 };
+  const dir = pastThings(world.colliders, ground ?? stepFrom(player.dir, along, TAP_STEP), along, bell.radius);
+  const top = groundAt(dir).height;
+  goal = { dir, top, point: pointAt(dir, top), best: Infinity, stall: 0, side: 1, skip: 1 };
   standUp(player.dir, player.heading, marker.quaternion).multiply(flat);
-  marker.position.copy(point).addScaledVector(player.dir, 0.15);
+  marker.position.copy(goal.point).addScaledVector(player.dir, 0.15);
   scene.add(marker);
 }
 
@@ -347,14 +347,18 @@ function hopOnto(thing) {
   landing = thing.reach ? thing : null;
 }
 
-// Walk to the goal, giving up when it's reached or the bell can't get any closer.
+// Walk to the goal, giving up when it's reached or the bell can't get any closer. Once it's there,
+// it hops with a twirl to come down right on the spot.
 function headForGoal(dt) {
   flatten(tmp.subVectors(goal.point, bell.object.position), up);
   const distance = tmp.length();
   goal.stall += dt;
   if (distance < goal.best - 0.3) Object.assign(goal, { best: distance, stall: 0 });
   if (distance < 0.6 || goal.stall > 3) {
-    if (distance < 0.6 && player.grounded) hop(0.6, true);
+    if (distance < 0.6) {
+      hop(0.6, true);
+      landing = goal;
+    }
     clearGoal();
     return;
   }
@@ -919,6 +923,7 @@ function updatePrizes(t, dt) {
 const ride = createRide(world.colliders, world.sites, Math.random);
 const RIDE_SAYS = {
   on: () => {
+    landing = null;
     saddle.yaw = 0;
     saddle.was.copy(player.heading);
     bell.twirl();
