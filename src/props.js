@@ -226,7 +226,12 @@ function bellflower() {
   const kit = new Kit();
   kit.add('base', cylinder(0.035, 0.045, 0.8, 5), 0x5fbf6a, { at: [0, 0.4, 0] });
   kit.add('base', sphere(1, 6, 4), 0x6fcf7a, { at: [0.12, 0.25, 0], rot: [0, 0, -0.5], scale: [0.18, 0.04, 0.09] });
-  kit.add('tint', bellGeometry(0.22, 0.32, 10), WHITE, { at: [0.06, 0.72, 0], rot: [0, 0, -0.35] });
+  // Keep the lip and crown of the bell profile with fewer points along its sides.
+  const profile = [0, 2, 3, 5, 7, 9, 10, 11].map((i) => {
+    const [radius, height] = BELL_PROFILE[i];
+    return new THREE.Vector2(radius * 0.22, height * 0.32);
+  });
+  kit.add('tint', new THREE.LatheGeometry(profile, 8), WHITE, { at: [0.06, 0.72, 0], rot: [0, 0, -0.35] });
   return kit.build();
 }
 
@@ -263,8 +268,21 @@ export function pumpkin(color) {
 // A few fallen leaves, lying where they dropped.
 function fallenLeaves() {
   const kit = new Kit();
+  const leaf = sphere(1, 6, 3);
+  // Keep the original rings on top and at the widest point. The underside needs only a fan.
+  const { position, normal } = leaf.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i);
+    if (Math.abs(y) > 0.9) continue;
+    const height = y > 0 ? Math.SQRT1_2 : 0;
+    const width = Math.sqrt((1 - height ** 2) / (1 - y ** 2));
+    const x = position.getX(i) * width;
+    const z = position.getZ(i) * width;
+    position.setXYZ(i, x, height, z);
+    normal.setXYZ(i, x, height, z);
+  }
   [[0, 0, 0], [0.35, 0.18, 1.7], [-0.28, 0.3, 3.4], [0.1, -0.32, 4.6]].forEach(([x, z, a]) => {
-    kit.add('tint', sphere(1, 6, 4), WHITE, { at: [x, 0.05, z], rot: [0, a, 0], scale: [0.22, 0.03, 0.12] });
+    kit.add('tint', leaf, WHITE, { at: [x, 0.05, z], rot: [0, a, 0], scale: [0.22, 0.03, 0.12] });
   });
   return kit.build();
 }
