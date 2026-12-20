@@ -30,7 +30,7 @@ import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { BEAT, notesBetween, roundBeats } from './song.js';
 import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
 import { groundAt, groundHit } from './terrain.js';
-import { createTouchControls } from './touch.js';
+import { createTouchControls, touchFirst } from './touch.js';
 import { createWave } from './wave.js';
 import { breezeAt } from './wind.js';
 import { SAY } from './words.js';
@@ -226,6 +226,7 @@ hud.onButton('mute-btn', () => heard(audio.toggleMute()));
 hud.onVolume((volume) => heard(audio.setVolume(volume)));
 hud.onButton('seek-btn', () => hideAndSeek());
 hud.onButton('anyway-btn', () => playAnyway());
+hud.onButton('fullscreen-btn', () => toggleFullScreen());
 
 // Fill whatever room the browser gives the game, as the phone turns, goes full screen, or slides
 // its bars in and out.
@@ -464,7 +465,23 @@ function seeOff() {
   hud.toast(SAY.seek, SEE_OFF);
 }
 
-// A phone that won't turn sideways plays upright.
+// On a phone or tablet, a button in the corner takes the whole screen where the browser lets it,
+// hiding the browser's bars, and keeps a phone sideways, then gives it back. iPhones don't let it,
+// and opened from the home screen, the game has the whole screen already.
+const openedAsApp = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+const offerFullScreen = () => hud.showFullScreen(touchFirst() && !openedAsApp && document.fullscreenEnabled, Boolean(document.fullscreenElement));
+offerFullScreen();
+document.addEventListener('fullscreenchange', offerFullScreen);
+
+function toggleFullScreen() {
+  if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
+  const phone = matchMedia('(max-width: 600px), (max-height: 600px)').matches;
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    .then(() => phone && screen.orientation.lock('landscape'))
+    .catch(() => {});
+}
+
+// A phone that won't turn sideways plays upright, until full screen turns it where the browser can.
 function playAnyway() {
   document.body.classList.add('upright');
   start();
