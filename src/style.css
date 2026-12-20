@@ -11,6 +11,7 @@
   --ink: #3a2147;
   --paper: #fffaf3;
   --accent-2: #9f7aff;
+  --pink-gradient: linear-gradient(90deg, #ff8fb8, #ff6fa5);
   --lift: 0 10px 24px rgb(58 33 71 / 0.22);
   font-family: Fredoka, ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
 }
@@ -46,6 +47,20 @@ svg.i {
   height: 1.5em;
   flex: none;
   overflow: visible;
+}
+
+#game-view {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #000;
+  transform: translateY(var(--pull-distance, 0px));
+  transition: transform 0.22s ease-out;
+}
+
+#game-view.pulling {
+  transition: none;
+  will-change: transform;
 }
 
 /* The picture fills the same box as everything drawn over it, whatever room the browser's bars
@@ -164,7 +179,7 @@ svg.i {
   height: 12px;
   margin: 0;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ff8fb8, #ff6fa5) 0 / var(--fill) 100% no-repeat, #e9dcff;
+  background: var(--pink-gradient) 0 / var(--fill) 100% no-repeat, #e9dcff;
   box-shadow: inset 0 2px 3px rgb(58 33 71 / 0.2);
   cursor: pointer;
   appearance: none;
@@ -469,15 +484,6 @@ kbd {
   visibility: hidden;
 }
 
-.loading .volume {
-  visibility: visible;
-  padding: 0.3em;
-}
-
-.loading .volume > :not(#reload-btn) {
-  display: none;
-}
-
 .loader,
 .loading #start .card > :not(h1, .say, .loader, #startup-status) {
   display: none;
@@ -509,13 +515,38 @@ body.touch #refresh-zone { pointer-events: auto; }
 
 #refresh-hint {
   position: fixed;
-  top: calc(48px + env(safe-area-inset-top));
-  left: 50%;
-  z-index: 11;
-  margin: 0;
-  transform: translateX(-50%);
+  inset: 0;
+  background: var(--pink-gradient);
   pointer-events: none;
-  white-space: nowrap;
+}
+
+.refresh-prompt {
+  height: 100px;
+  padding-top: env(safe-area-inset-top);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.refresh-prompt .i {
+  width: 30px;
+  height: 30px;
+}
+
+.refreshing .i {
+  animation: reload-spin 0.8s linear infinite;
+}
+
+@keyframes reload-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game-view { transition: none; }
+  .refreshing .i { animation: none; }
 }
 
 #recovery {

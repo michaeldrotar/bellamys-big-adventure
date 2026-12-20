@@ -4,6 +4,8 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
   const status = document.getElementById('startup-status');
   const zone = document.getElementById('refresh-zone');
   const hint = document.getElementById('refresh-hint');
+  const text = document.getElementById('refresh-text');
+  const view = document.getElementById('game-view');
   let failed = false;
   let pull = null;
   let reloading = false;
@@ -12,6 +14,12 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
   const refresh = () => {
     if (reloading) return;
     reloading = true;
+    pull = null;
+    view.classList.remove('pulling');
+    view.style.setProperty('--pull-distance', '100px');
+    hint.setAttribute('aria-hidden', 'false');
+    hint.classList.add('refreshing');
+    text.textContent = 'Reloading…';
     reload();
   };
   for (const button of document.querySelectorAll('[data-reload]')) button.addEventListener('click', refresh);
@@ -33,31 +41,36 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
   // A downward pull from the top edge reloads in both the browser and the installed app.
   // This strip owns the gesture, leaving the thumbstick and camera drags to the game.
   const cancel = () => {
+    if (reloading) return;
     pull = null;
-    hint.hidden = true;
+    view.classList.remove('pulling');
+    view.style.setProperty('--pull-distance', '0px');
+    hint.setAttribute('aria-hidden', 'true');
   };
   window.addEventListener('pointerdown', (event) => {
     if (pull && event.pointerId !== pull.id) cancel();
   }, { capture: true });
   zone.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'touch' || event.isPrimary === false) return;
+    if (reloading || event.pointerType !== 'touch' || event.isPrimary === false) return;
     pull = { id: event.pointerId, x: event.clientX, y: event.clientY, armed: false };
-    hint.textContent = 'Pull down to reload';
-    hint.hidden = false;
+    text.textContent = 'Pull down to reload';
+    hint.setAttribute('aria-hidden', 'false');
+    view.classList.add('pulling');
     zone.setPointerCapture(event.pointerId);
   });
   zone.addEventListener('pointermove', (event) => {
     if (event.pointerId !== pull?.id) return;
     const down = event.clientY - pull.y;
     if (Math.abs(event.clientX - pull.x) > 40 || down < -8) return cancel();
+    const distance = Math.max(0, Math.min(down, 100) + Math.min(40, Math.max(0, down - 100) * 0.35));
+    view.style.setProperty('--pull-distance', `${distance}px`);
     pull.armed = down >= 100;
-    hint.textContent = pull.armed ? 'Release to reload' : 'Pull down to reload';
+    text.textContent = pull.armed ? 'Release to reload' : 'Pull down to reload';
   });
   zone.addEventListener('pointerup', (event) => {
     if (event.pointerId !== pull?.id) return;
-    const armed = pull.armed;
-    cancel();
-    if (armed) refresh();
+    if (pull.armed) refresh();
+    else cancel();
   });
   zone.addEventListener('pointercancel', cancel);
   zone.addEventListener('lostpointercapture', cancel);
