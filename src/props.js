@@ -188,10 +188,11 @@ function bellTree(topsy) {
 function bellPine() {
   const kit = new Kit();
   kit.add('base', cylinder(0.22, 0.34, 3.4, 8), 0xc98f6b, { at: [0, 1.7, 0] });
+  const tierSegments = 20;
   [[2.1, 2.1, 1.6], [1.65, 1.8, 3.0], [1.2, 1.5, 4.2]].forEach(([r, h, y]) => {
-    kit.add('tint', bellGeometry(r, h), WHITE, { at: [0, y, 0] });
-    kit.add('base', torus(r * 0.97, 0.16), WHITE, { at: [0, y + 0.06, 0], rot: [Math.PI / 2, 0, 0] });
-    kit.add('base', sphere(r * 0.62, 14, 8), WHITE, { at: [0, y + h * 0.78, 0], scale: [1, 0.45, 1] });
+    kit.add('tint', bellGeometry(r, h, tierSegments), WHITE, { at: [0, y, 0] });
+    kit.add('base', torus(r * 0.97, 0.16, Math.PI * 2, tierSegments), WHITE, { at: [0, y + 0.06, 0], rot: [Math.PI / 2, 0, 0] });
+    kit.add('base', sphere(r * 0.62, 12, 6), WHITE, { at: [0, y + h * 0.78, 0], scale: [1, 0.45, 1] });
   });
   kit.add('glow', new THREE.OctahedronGeometry(0.35), 0xfff3a0, { at: [0, 5.95, 0] });
   smiley(kit, { y: 2.2, depth: (x, y) => surfaceZ((y - 1.6) / 2.1, 2.1, x), size: 0.8 });
@@ -200,17 +201,20 @@ function bellPine() {
 
 function mushroom() {
   const kit = new Kit();
+  const capSegments = 16;
+  const spot = sphere(1, 6, 4);
   kit.add('base', cylinder(0.36, 0.46, 1.2, 14), 0xfff3e0, { at: [0, 0.6, 0] });
-  kit.add('tint', new THREE.SphereGeometry(1.1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), WHITE, { at: [0, 1.05, 0], scale: [1, 0.75, 1] });
-  kit.add('base', new THREE.CircleGeometry(1.1, 18), 0xffe6d0, { at: [0, 1.05, 0], rot: [Math.PI / 2, 0, 0] });
+  kit.add('tint', new THREE.SphereGeometry(1.1, capSegments, 7, 0, Math.PI * 2, 0, Math.PI / 2), WHITE, { at: [0, 1.05, 0], scale: [1, 0.75, 1] });
+  kit.add('base', new THREE.CircleGeometry(1.1, capSegments), 0xffe6d0, { at: [0, 1.05, 0], rot: [Math.PI / 2, 0, 0] });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     const tilt = i % 2 ? 0.5 : 0.95;
-    kit.add('base', sphere(0.17, 8, 6), WHITE, {
+    kit.add('base', spot, WHITE, {
       at: [Math.cos(a) * Math.sin(tilt) * 1.05, 1.05 + Math.cos(tilt) * 0.8, Math.sin(a) * Math.sin(tilt) * 1.05],
+      scale: 0.17,
     });
   }
-  kit.add('base', sphere(0.2, 8, 6), WHITE, { at: [0, 1.85, 0] });
+  kit.add('base', spot, WHITE, { at: [0, 1.85, 0], scale: 0.2 });
   // A shy little face on the stem.
   for (const side of [-1, 1]) {
     kit.add('base', sphere(0.075, 8, 6), INK, { at: [side * 0.13, 0.72, 0.36], scale: [1, 1.3, 0.6], castShadow: false });
@@ -253,9 +257,10 @@ function sunflower() {
     kit.add('base', sphere(1, 8, 5), 0x6fcf7a, { at: [side * 0.3, 0.9, 0], rot: [0, 0, side * 0.5], scale: [0.36, 0.06, 0.16] });
   }
   const face = [0, 2.35, 0.08];
+  const petal = sphere(1, 6, 4);
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
-    kit.add('tint', sphere(1, 8, 5), WHITE, {
+    kit.add('tint', petal, WHITE, {
       at: [face[0] + Math.cos(a) * 0.45, face[1] + Math.sin(a) * 0.45, face[2]], rot: [0, 0, a], scale: [0.3, 0.13, 0.05],
     });
   }
@@ -266,8 +271,9 @@ function sunflower() {
 // A round, ribbed pumpkin with a curly stem, in `color`, or else tinted for each copy.
 export function pumpkin(color) {
   const kit = new Kit();
+  const rib = sphere(1, 12, 8);
   for (let i = 0; i < 6; i++) {
-    kit.add(color ? 'base' : 'tint', sphere(1, 14, 10), color ?? WHITE, { at: [0, 0.55, 0], rot: [0, (i / 6) * Math.PI, 0], scale: [0.78, 0.6, 0.42] });
+    kit.add(color ? 'base' : 'tint', rib, color ?? WHITE, { at: [0, 0.55, 0], rot: [0, (i / 6) * Math.PI, 0], scale: [0.78, 0.6, 0.42] });
   }
   kit.add('base', cylinder(0.07, 0.11, 0.35, 6), 0x6a8a3a, { at: [0.03, 1.22, 0], rot: [0, 0, -0.3] });
   kit.add('base', sphere(1, 8, 5), 0x7bc06a, { at: [0.25, 1.12, 0.1], rot: [0, 0.6, 0.3], scale: [0.26, 0.04, 0.14] });
