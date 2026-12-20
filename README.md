@@ -120,9 +120,9 @@ beside the sound takes the whole screen, hiding the browser's bars and turning a
 gives it back; iPhones don't allow it. Added to a home screen, the game opens like an app, without the
 browser's bars.
 
-Use the reload button beside the sound controls to reload the game, including when opened from
-the home screen. On a touch screen, pull down from the top edge and release when it says
-"Release to reload". Reloading starts a new game.
+On a touch screen, pull down from the top edge to slide the game down and reveal a reload icon
+and instructions on a pink background. Release when it says "Release to reload" to start a new
+game, including when opened from the home screen.
 
 Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, over or
 onto rocks and pumpkins, and bouncing off any mushroom in the way, and lands right on the spot. Tap
