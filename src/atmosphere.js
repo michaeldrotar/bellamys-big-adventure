@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SHADOW_ONLY } from './visibility.js';
 import { darkness, keepBelow } from './daylight.js';
 import { RIM, softDot } from './materials.js';
 import { smoothstep } from './noise.js';
@@ -216,6 +217,7 @@ export function createAtmosphere(scene, bloom) {
   light.castShadow = true;
   light.shadow.mapSize.set(2048, 2048);
   const cam = light.shadow.camera;
+  cam.layers.enable(SHADOW_ONLY);
   cam.left = cam.bottom = -34;
   cam.right = cam.top = 34;
   cam.near = 1;
@@ -232,6 +234,7 @@ export function createAtmosphere(scene, bloom) {
   const look = new THREE.Vector3();
   const shown = new THREE.Vector3();
   return {
+    light,
     // `up` is the bell's up; `north` is a direction along the ground that travels with it, so the
     // sun and moon keep to the same path across the bell's sky wherever it wanders. `sunAngle`
     // and `sunHeight` say where the sun is in its day.

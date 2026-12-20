@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { befriend, bellySlide } from '../src/critters.js';
+import { befriend, bellySlide, createCritters } from '../src/critters.js';
+import { createRng } from '../src/noise.js';
+import { NORTH } from '../src/sphere.js';
 
 describe('critter pals', () => {
   it('come to say hello, tag along, and run off to be chased', () => {
@@ -46,4 +48,24 @@ describe('penguins', () => {
     expect(penguin.glide).toBe(0);
     expect(go(1)).toBe(1.6);
   });
+});
+
+it('packs visible critters and still lets an off-screen critter cast a shadow', () => {
+  const world = { root: new THREE.Group(), colliders: [], boopables: [], near: () => [] };
+  const swarm = createCritters(world, createRng(7));
+  const frame = 1 / 60;
+  for (let n = 0; n < 6; n++) swarm.update(n * frame, frame, { dir: NORTH }, 0, () => {});
+  swarm.cull({ sees: () => true, casts: () => true });
+  const [mesh] = world.boopables;
+  const total = mesh.count;
+  expect(total).toBeGreaterThan(1);
+  const target = mesh.userData.boop(total - 1).at;
+
+  swarm.cull({ sees: ({ center }) => center.distanceToSquared(target) < 1e-8, casts: () => true });
+  expect(mesh.count).toBe(1);
+  expect(mesh.userData.boop(0).at.distanceTo(target)).toBeLessThan(1e-6);
+  mesh.onBeforeShadow();
+  expect(mesh.count).toBe(total);
+  mesh.onAfterShadow();
+  expect(mesh.count).toBe(1);
 });
