@@ -108,7 +108,7 @@ const play = createPlay(world, createRng(5));
 const games = createGames(world, createRng(6));
 const petals = createPetals(world.root);
 hud.showPortraits(drawPortraits());
-const prizes = spawnPrizes(world.colliders, world.hideRng);
+const prizes = spawnPrizes(world.near, world.hideRng);
 const drawPrizes = createPrizeModels(world, prizes);
 // Bellamy's bell friends, and the floating bells' prize: a rainbow over a hiding one.
 const drawFriends = createFriendModels(world);
@@ -942,7 +942,7 @@ function updateWind(t, dt) {
 // pull one down by its string, and it pops in a burst of its colour, or, for a golden one, a
 // rainbow shines up from the nearest friend still hiding, or from the tower once they're all found.
 function updatePrizes(t, dt) {
-  stepPrizes(prizes, world.colliders, dt, world.hideRng, player);
+  stepPrizes(prizes, world.near, dt, world.hideRng, player);
   drawPrizes(prizes, t);
   // Once its friend's found, the rainbow moves on to the next one hiding, and once they're all
   // found, to the tower to bring them home to.
