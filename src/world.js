@@ -190,7 +190,8 @@ function placeProps(world, def, rng, room, bed) {
 const footprintOf = (def) => def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
 
 // Stand a copy of a prop at `dir`, `height` up, facing along `forward` and `size` times as big,
-// putting what it bumps into in the `room`. Returns where it stands.
+// putting what it bumps into in the `room`. Anything still to stand on can be tapped to go perch on
+// top of it. Returns where it stands.
 export function standOne(world, def, room, dir, height, forward, size) {
   standUp(dir, forward, quaternion);
   const placed = new THREE.Matrix4().compose(pointAt(dir, height, point), quaternion, scaling.setScalar(size));
@@ -203,6 +204,7 @@ export function standOne(world, def, room, dir, height, forward, size) {
   if (def.platform) {
     const mound = !def.bouncy && (def.top - (def.sink ?? 0.15)) * size <= MOUND;
     world.platforms.push(Object.assign(world.colliders.at(-1), { reach: def.platform * size, bouncy: Boolean(def.bouncy), mound }));
+    if (!def.alive && !def.bouncy) world.perches.push(world.platforms.at(-1));
   }
   return placed;
 }
@@ -263,7 +265,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   const rng = createRng(seed);
   const root = new THREE.Group();
   const world = {
-    root, colliders: [], platforms: [], animators: [], patches: [], boopables: [],
+    root, colliders: [], platforms: [], animators: [], patches: [], boopables: [], perches: [],
     sites: pickClearings(sites, createRng(seed + 1), SPAWN.dir),
   };
 
