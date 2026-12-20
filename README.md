@@ -124,7 +124,8 @@ house, a tree, the tower or something else big comes between them, it opens a so
 so you can still see Bellamy.
 
 The slider in the top corner sets how loud the game is, and the speaker next to it hushes it. The
-game remembers how loud you like it for next time.
+game remembers how loud you like it for next time. The sound fades away while you're off in another
+tab or app, and softly picks up again when you come back.
 
 Bellamy walks right up and over little pebbles, snow lumps and pumpkins. Walk into a bigger one
 and Bellamy hops up to stand on top of it, and walk or jump onto a mushroom to bounce high into the

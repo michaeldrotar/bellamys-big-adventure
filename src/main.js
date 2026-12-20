@@ -188,6 +188,7 @@ window.addEventListener('keydown', (event) => {
 });
 window.addEventListener('keyup', (event) => keys.delete(event.code));
 window.addEventListener('blur', () => keys.clear());
+document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 const touch = createTouchControls({ onJump: () => (jumpQueued = true) });
 
 // One finger (or the mouse) drags across to turn the bell, with the view swinging round behind it,
