@@ -117,7 +117,8 @@ On a phone or tablet, move with the thumbstick, drag anywhere else to turn, and 
 buttons to jump and ring. Phones play sideways: held upright, the start card asks to turn the phone,
 and if it won't turn, Play anyway starts the game upright. Where the browser allows it, a button
 beside the sound takes the whole screen, hiding the browser's bars and turning a phone sideways, and
-gives it back; iPhones don't allow it.
+gives it back; iPhones don't allow it. Added to a home screen, the game opens like an app, without the
+browser's bars.
 
 Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, over or
 onto rocks and pumpkins, and bouncing off any mushroom in the way, and lands right on the spot. Tap
