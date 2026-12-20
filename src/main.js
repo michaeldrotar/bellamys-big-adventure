@@ -244,8 +244,9 @@ const along = new THREE.Vector3();
 
 // Tap the ground to head right there on its own, until a key, the thumbstick or a drag takes over:
 // right through anything in the way to the ground behind it, and on past anything standing there.
-// Tap the sky to go a good way that way. Tap something alive, or a critter, to boop it on the way.
-// Tap a floating bell, or its string, to pull it down instead.
+// Tap the sky to go a good way that way, or a stone, or the ground right up against one, to go stand
+// on top of it. Tap something alive, or a critter, to boop it on the way. Tap a floating bell, or
+// its string, to pull it down instead.
 function tap({ clientX, clientY }) {
   if (!game.started || game.won) return;
   pointer.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
@@ -255,15 +256,32 @@ function tap({ clientX, clientY }) {
   const far = ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity;
   if (tapFriend() || pullPrize(far)) return;
   tapThing(far);
+  const perch = tapPerch(far, ground);
   // How far off the tap is, or none for the sky; right by the bell, it goes the way the tap faces.
   const away = ground ? arcBetween(ground, player.dir) : 0;
   flatten(away > 1 ? along.subVectors(ground, player.dir) : along.copy(ray.direction), player.dir).normalize();
-  const dir = pastThings(world.colliders, ground ?? stepFrom(player.dir, along, TAP_STEP), along, bell.radius);
-  const top = groundAt(dir).height;
+  const dir = perch?.dir ?? pastThings(world.colliders, ground ?? stepFrom(player.dir, along, TAP_STEP), along, bell.radius);
+  const top = perch?.top ?? groundAt(dir).height;
   goal = { dir, top, point: pointAt(dir, top), best: Infinity, stall: 0, side: 1, skip: 1 };
   standUp(player.dir, player.heading, marker.quaternion).multiply(flat);
   marker.position.copy(goal.point).addScaledVector(player.dir, 0.15);
   scene.add(marker);
+}
+
+// The nearest thing to perch on that a tap hits in front of the ground `far` away, taken as a dome
+// as round as its foot and as high as its top, or else the one a tap on the `ground` is right up
+// against.
+const dome = new THREE.Sphere();
+function tapPerch(far, ground) {
+  let nearest = far + 1;
+  let hit = null;
+  for (const p of world.perches) {
+    dome.set(pointAt(p.dir, p.top - p.r, dome.center), p.r);
+    const at = raycaster.ray.intersectSphere(dome, tmp);
+    const distance = at ? raycaster.ray.origin.distanceTo(at) : Infinity;
+    if (distance < nearest) [nearest, hit] = [distance, p];
+  }
+  return hit ?? (ground && bumped(world.perches, ground, bell.radius));
 }
 
 // Boop the nearest thing a tap hits, if it's in front of the ground `far` away.
