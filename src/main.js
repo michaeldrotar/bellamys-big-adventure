@@ -525,11 +525,11 @@ function ring() {
 }
 
 // A ring lying flat at `at`, spreading out `grow` times wider and fading over `life` seconds.
+// Every ring is the same shape.
+const RING_SHAPE = new THREE.TorusGeometry(1, 0.08, 8, 64);
+const ringLook = (color) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false });
 function addRing(at, { color, grow, life, opacity }) {
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(1, 0.08, 8, 64),
-    new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }),
-  );
+  const ring = new THREE.Mesh(RING_SHAPE, ringLook(color));
   standUp(player.dir, view.forward, ring.quaternion).multiply(flat);
   ring.position.copy(at);
   ring.userData = { age: 0, grow, life, opacity };
@@ -1000,7 +1000,6 @@ function updateWaves(dt) {
     wave.material.opacity = Math.max(0, opacity * (1 - k));
     if (k >= 1) {
       scene.remove(wave);
-      wave.geometry.dispose();
       wave.material.dispose();
       waves.splice(i, 1);
     }
@@ -1116,8 +1115,9 @@ function frame(now) {
 
 // Play starts once every picture on the card is ready to show and everything Wibblewom draws, even
 // what only turns up later on, is ready to draw, so nothing shows up empty and play never stops to
-// get something ready. The first frame, drawn behind the card, readies the rest.
-const later = new THREE.Group().add(marker);
+// get something ready. The first frame, drawn behind the card, readies the rest. The ring and
+// wave kept here keep them ready to draw, however long it's been since the last one faded away.
+const later = new THREE.Group().add(marker, new THREE.Mesh(RING_SHAPE, ringLook(0xffffff)), createWave(NORTH, 0xffffff).object);
 castShadows(scene);
 scene.add(later);
 renderer.setRenderTarget(composer.readBuffer);
