@@ -189,7 +189,7 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => keys.delete(event.code));
 window.addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
-const touch = createTouchControls({ onJump: () => (jumpQueued = true) });
+const touch = createTouchControls({ onJump: () => (jumpQueued = true), onRing: () => ring() });
 
 // One finger (or the mouse) drags across to turn the bell, with the view swinging round behind it,
 // and a tap says where to go.
@@ -221,7 +221,6 @@ canvas.addEventListener('wheel', (event) => {
 }, { passive: true });
 
 hud.onButton('start-btn', () => start());
-hud.onButton('ring-btn', () => ring());
 hud.onButton('mute-btn', () => heard(audio.toggleMute()));
 hud.onVolume((volume) => heard(audio.setVolume(volume)));
 hud.onButton('seek-btn', () => hideAndSeek());
