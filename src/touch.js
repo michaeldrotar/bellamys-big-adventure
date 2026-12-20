@@ -16,7 +16,7 @@ export function stickPush(dx, dy, reach = REACH) {
   return { x: dx * scale, y: -dy * scale };
 }
 
-export function createTouchControls({ onJump }) {
+export function createTouchControls({ onJump, onRing }) {
   const stick = document.getElementById('stick');
   const knob = document.getElementById('stick-knob');
   const push = { x: 0, y: 0 };
@@ -49,10 +49,14 @@ export function createTouchControls({ onJump }) {
   stick.addEventListener('pointerup', letGo);
   stick.addEventListener('pointercancel', letGo);
 
-  // The jump button, shown on every screen, jumps the moment it's pressed, not when it's let go.
-  document.getElementById('jump-btn').addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    onJump();
-  });
+  // The jump and ring buttons, shown on every screen, go the moment they're pressed, not when
+  // they're let go, so they work with another finger on the thumbstick too.
+  const press = (id, handler) =>
+    document.getElementById(id).addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      handler();
+    });
+  press('jump-btn', onJump);
+  press('ring-btn', onRing);
   return { push };
 }
