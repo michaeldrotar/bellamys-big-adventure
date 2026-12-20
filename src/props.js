@@ -85,7 +85,7 @@ export class Kit {
 export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, alive = false, see = alive } = {}) =>
   layer === 'glow'
     ? glow(WHITE, { vertexColors: true, intensity, sway, alive, see })
-    : toon(WHITE, { vertexColors: true, sway, alive, see });
+    : toon(WHITE, { vertexColors: true, sway, alive, see, tint: layer === 'tint' });
 
 // One of something built from a kit's layers, standing on its own.
 export function model(layers, options) {
