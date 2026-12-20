@@ -1,0 +1,15 @@
+{
+  "name": "Bellamy's Big Adventure",
+  "short_name": "Bellamy",
+  "description": "A musical hide-and-seek game on the tiny planet Wibblewom.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#7cc8ff",
+  "theme_color": "#7cc8ff",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
