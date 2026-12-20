@@ -69,7 +69,9 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
 
+// The scene itself stays put, so only what moves in it works out where it is each frame.
 const scene = new THREE.Scene();
+scene.matrixAutoUpdate = false;
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
 
 // Render in HDR so bright things (lamps, windows, rainbows) can bloom, then tone map at the end.

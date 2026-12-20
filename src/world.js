@@ -140,14 +140,17 @@ function patchUp(def, placed) {
   return [...patches.values()];
 }
 
-// Show only the patches with something that could peek over the horizon from `eye`.
+// Show only the patches with something that could peek over the horizon from `eye`: those whose
+// middle is closer round to straight below it than the horizon and their `reach` together,
+// compared by cosines.
 function cull(patches, eye) {
   const far = eye.length();
   dir.copy(eye).divideScalar(far);
-  const horizon = Math.acos(Math.min(1, PLANET_RADIUS / far));
+  const cos = Math.min(1, PLANET_RADIUS / far);
+  const sin = Math.sqrt(1 - cos * cos);
   for (const mesh of patches) {
-    const { middle, spread, tall } = mesh.userData.patch;
-    mesh.visible = middle.angleTo(dir) < horizon + tall + spread;
+    const { middle, reach } = mesh.userData.patch;
+    mesh.visible = middle.dot(dir) > cos * reach.cos - sin * reach.sin;
   }
 }
 
@@ -250,7 +253,9 @@ export function standCopies(world, def, layers, placed, colors) {
     mesh.castShadow = def.shadow !== false && layer !== 'glow';
     mesh.receiveShadow = layer !== 'glow';
     if (patch.middle) {
-      mesh.userData.patch = { ...patch, tall };
+      // How far round from its middle a patch can be seen over the horizon. It never moves.
+      mesh.userData.patch = { ...patch, reach: { cos: Math.cos(tall + patch.spread), sin: Math.sin(tall + patch.spread) } };
+      mesh.matrixAutoUpdate = false;
       world.patches.push(mesh);
     } else {
       mesh.frustumCulled = false;
@@ -288,7 +293,9 @@ function ponds() {
 // for each of the `sites` to play games in.
 export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 ** 32), sites = [] } = {}) {
   const rng = createRng(seed);
+  // Wibblewom itself never moves.
   const root = new THREE.Group();
+  root.matrixAutoUpdate = false;
   const world = {
     root, colliders: [], platforms: [], animators: [], patches: [], boopables: [], perches: [],
     sites: pickClearings(sites, createRng(seed + 1), SPAWN.dir),
