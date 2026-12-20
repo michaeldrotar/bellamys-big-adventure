@@ -3,7 +3,7 @@ import { layout } from './clearing.js';
 import { ALIVE, softDot } from './materials.js';
 import { RAINBOW } from './pegasus.js';
 import { Kit, model, smiley } from './props.js';
-import { pointAt } from './sphere.js';
+import { arcBetween, pointAt } from './sphere.js';
 import { groundAt } from './terrain.js';
 
 // A rainbow waterfall in a spring meadow: seven streams, one in each colour of the rainbow, pour
@@ -173,6 +173,7 @@ export const waterfall = {
 
     // Which stream the bell's under, if any, so it changes colour once each time it walks into one,
     // and whether it's in the sparkling pool, so it's washed once each time it wades or hops in.
+    // Only near the falls, as straight through the planet the ground measures up just the same.
     const flat = new THREE.Vector2();
     const bathAt = new THREE.Vector2(BATH.x, BATH.z);
     let under = -1;
@@ -180,12 +181,13 @@ export const waterfall = {
     function update(t, dt, bell, on) {
       ground.xz(bell.dir, flat);
       const floor = groundAt(bell.dir).height;
+      const near = arcBetween(bell.dir, site.dir) < site.r;
       const band = Math.floor((flat.x + FALLS.wide / 2) / STREAM);
-      const inside = Math.abs(flat.y - CURTAIN) < UNDER && band >= 0 && band < RAINBOW.length && bell.height < floor + FALLS.high;
+      const inside = near && Math.abs(flat.y - CURTAIN) < UNDER && band >= 0 && band < RAINBOW.length && bell.height < floor + FALLS.high;
       const now = inside ? band : -1;
       if (now >= 0 && now !== under) on('rainbow', pointAt(bell.dir, bell.height + 1, new THREE.Vector3()), { color: RAINBOW[now], freq: CHIMES[now] });
       under = now;
-      const wading = flat.distanceTo(bathAt) < BATH.r && bell.height < floor + 0.5;
+      const wading = near && flat.distanceTo(bathAt) < BATH.r && bell.height < floor + 0.5;
       if (wading && !bathing) on('wash', pointAt(bell.dir, bell.height, new THREE.Vector3()));
       bathing = wading;
     }
