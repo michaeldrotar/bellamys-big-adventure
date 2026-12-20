@@ -211,6 +211,7 @@ canvas.addEventListener('pointermove', (event) => {
   drag.moved += Math.hypot(across, event.clientY - drag.y);
   Object.assign(drag, { x: event.clientX, y: event.clientY });
   if (drag.moved < TAP_SLOP) return;
+  canvas.classList.add('dragging');
   clearGoal();
   player.heading.applyAxisAngle(player.dir, across * DRAG_TURN);
   view.forward.applyAxisAngle(player.dir, across * DRAG_TURN);
@@ -219,6 +220,7 @@ const endDrag = (event) => {
   if (event.pointerId !== drag?.id) return;
   if (event.type === 'pointerup' && drag.moved < TAP_SLOP) tap(event);
   drag = null;
+  canvas.classList.remove('dragging');
 };
 canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);

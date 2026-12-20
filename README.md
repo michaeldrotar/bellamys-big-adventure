@@ -124,6 +124,9 @@ On a touch screen, pull down from the top edge to slide the game down and reveal
 and instructions on a pink background. Release when the ring around the icon fills and glows to
 start a new game, including when opened from the home screen.
 
+On a computer, a guide in the bottom corner shows the keys to move with and what the mouse does,
+and every button shows its key.
+
 Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, over or
 onto rocks and pumpkins, and bouncing off any mushroom in the way, and lands right on the spot. Tap
 a pebble or a snow lump, or the ground right up against one, even the big flat stone in the middle
