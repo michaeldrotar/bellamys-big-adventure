@@ -123,6 +123,17 @@ describe('little games', () => {
     expect(kinds.map((kind) => kind?.color)).toEqual([RAINBOW[0], RAINBOW.at(-1), undefined]);
   });
 
+  it('leaves the bell be on the far side of the planet from the waterfall', () => {
+    const { site, said, run, goTo } = setUp(waterfall);
+    const ground = layout(site);
+    // Through a stream and the sparkling pool, but straight through the planet from them.
+    for (const [x, z] of [[-7.2, 1.95], [-11.5, 4.5]]) {
+      goTo(ground.dirAt(x, z).negate());
+      run(0.1);
+    }
+    expect(said).toEqual([]);
+  });
+
   it('shakes apples down to roll into the basket, each a note higher, and grows them back', () => {
     const { site, start, said, kinds, run, goTo } = setUp(apples);
     goTo(site.dir);
