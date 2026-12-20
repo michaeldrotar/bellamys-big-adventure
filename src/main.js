@@ -13,7 +13,7 @@ import { readIntent } from './controls.js';
 import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
-import { createHud } from './hud.js';
+import { createFpsCounter, createHud } from './hud.js';
 import { LANDMARKS } from './landmarks.js';
 import { ALIVE, SEE, WIND, boop, castShadows, glow } from './materials.js';
 import { createRng } from './noise.js';
@@ -60,6 +60,7 @@ const DRAG_TURN = 0.006;
 // Let the loading card show before the heavy lifting of building Wibblewom.
 await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
+const query = new URLSearchParams(location.search);
 const canvas = document.getElementById('game');
 const mobile = touchFirst();
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -461,7 +462,7 @@ function hideEverything(from) {
 }
 hideEverything(gathering(player.dir, player.heading));
 // While developing, `?found` starts with every friend already found, following Bellamy.
-if (import.meta.env.DEV && new URLSearchParams(location.search).has('found')) {
+if (import.meta.env.DEV && query.has('found')) {
   for (const friend of friends) friend.state = 'hiding';
   findFriends(friends, player, Infinity);
 }
@@ -1063,6 +1064,7 @@ function updateCamera(dt) {
 
 pointAt(player.dir, player.height, bell.object.position);
 view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
+const updateFps = query.has('fps') ? createFpsCounter() : null;
 let last = performance.now();
 let elapsed = 0;
 // Seconds into Wibblewom's day, counted from sunrise. Play starts at noon, with the sun high up.
@@ -1123,6 +1125,7 @@ function frame(now) {
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   world.cull(camera.position);
   composer.render();
+  updateFps?.(now);
   requestAnimationFrame(frame);
 }
 

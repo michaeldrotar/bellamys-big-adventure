@@ -8,6 +8,34 @@ function setIcon(svg, icon) {
   svg.querySelector('use').setAttribute('href', `#i-${icon}`);
 }
 
+export function createFpsCounter() {
+  const label = $('fps');
+  label.hidden = false;
+  let since;
+  let frames = 0;
+
+  document.addEventListener('visibilitychange', () => {
+    since = undefined;
+    frames = 0;
+  });
+
+  return (now) => {
+    if (document.hidden) return;
+    if (since === undefined) {
+      since = now;
+      return;
+    }
+
+    frames += 1;
+    const duration = now - since;
+    if (duration < 1000) return;
+
+    label.textContent = `${Math.round(frames * 1000 / duration)} FPS`;
+    since = now;
+    frames = 0;
+  };
+}
+
 export function createHud() {
   const toastEl = $('toast');
   const toastIcon = toastEl.querySelector('svg');
