@@ -111,7 +111,7 @@ call out at night.
 | Tap or click a house, tree or critter | Boop it, and go on past it |
 | Tap or click the sky | Go a good way that way |
 | Tap or click a floating bell or its string | Pull it down to Bellamy and pop it |
-| Tap or click a bell friend at home, or <kbd>1</kbd>–<kbd>7</kbd> | Ring its note |
+| Tap or click a bell friend at home or its little bell at the top, or <kbd>1</kbd>–<kbd>7</kbd> | Ring its note |
 
 On a phone or tablet, move with the thumbstick, drag anywhere else to turn, and tap the round
 buttons to jump and ring. Phones play sideways: held upright, the start card asks to turn the phone,
@@ -125,7 +125,8 @@ and instructions on a pink background. Release when the ring around the icon fil
 start a new game, including when opened from the home screen.
 
 On a computer, a guide in the bottom corner shows the keys to move with and what the mouse does,
-and every button shows its key.
+and every button shows its key. Once the friends are home, their little bells at the top show the
+number key that rings each one.
 
 Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, over or
 onto rocks and pumpkins, and bouncing off any mushroom in the way, and lands right on the spot. Tap
@@ -161,14 +162,15 @@ closer you get.
 Once every friend is found, lead them all to the Jingle Tower and they go home together, each
 ringing its note. Bring them any sooner and a picture says there are still more to find. A little
 bell for each friend, in its colour, is pale while it hides, brightens as it follows and fills in
-as it comes home. Tap a friend at home to ring its note.
+as it comes home, growing into a button. Tap a friend at home, or its little bell, to ring its note.
 
 Once all seven are home, everyone cheers: confetti flies, Bellamy and the friends twirl and the
 friends sing *Frère Jacques* as a round, each friend ringing only its own notes and each voice
 coming in after the last. They keep singing it, over and over, and you only hear them near the
 tower. Play the bells yourself and they stop to listen: once you stop, the choir sings your tune
-back to you, then starts the song again. The Pegasus, fast asleep on the plaza by the tower till
-then, wakes up and wanders about near the tower. Walk into it and Bellamy hops up onto its back for
+back to you, the little bells at the top swinging along, then starts the song again. The Pegasus,
+fast asleep on the plaza by the tower till then, wakes up and wanders about near the tower. Walk
+into it and Bellamy hops up onto its back for
 a ride: off it flies over every game and landmark in Wibblewom, in a new order each time, and round
 them all again for as long as you like. Turn to look about from its back. Once Bellamy's settled on,
 jump, or move forward, back or sideways, and Bellamy hops off and floats straight down, slowing as it

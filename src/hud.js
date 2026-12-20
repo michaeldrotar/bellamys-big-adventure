@@ -1,5 +1,8 @@
 const $ = (id) => document.getElementById(id);
 
+// How a little bell at the top swings from its loop as it rings.
+const SWING = [{ transform: 'none' }, { transform: 'rotate(-28deg) scale(1.2)' }, { transform: 'rotate(20deg) scale(1.2)' }, { transform: 'none' }];
+
 // Show one of the pictures drawn in index.html in an <svg>'s <use>.
 function setIcon(svg, icon) {
   svg.querySelector('use').setAttribute('href', `#i-${icon}`);
@@ -14,15 +17,34 @@ export function createHud() {
 
   return {
     // A little bell for each bell friend in its own colour: pale while it hides, brighter while it
-    // follows the bell, and full once it's home.
+    // follows the bell, and full once it's home, when it grows into a button that rings it, with
+    // the number key that rings it too.
     setChoir(friends) {
       const choir = $('choir');
       if (choir.children.length !== friends.length) {
-        choir.innerHTML = friends.map((friend) => `<svg class="i" style="--note: #${friend.color.toString(16).padStart(6, '0')}"><use href="#i-bell" /></svg>`).join('');
+        choir.innerHTML = friends.map((friend, i) => `<button style="--note: #${friend.color.toString(16).padStart(6, '0')}" aria-label="Ring ${friend.name}"><svg class="i"><use href="#i-bell" /></svg><kbd>${i + 1}</kbd></button>`).join('');
       }
       friends.forEach((friend, i) => {
-        if (choir.children[i].getAttribute('class') !== `i ${friend.state}`) choir.children[i].setAttribute('class', `i ${friend.state}`);
+        const bell = choir.children[i];
+        if (bell.className === friend.state) return;
+        bell.className = friend.state;
+        bell.disabled = friend.state !== 'home';
       });
+    },
+    // Hear about a little bell at the top being pressed, by its place in the choir. Like a piano
+    // key, it rings the moment it's pressed, and a finger on each rings them together.
+    onChoir(handler) {
+      const choir = $('choir');
+      choir.addEventListener('pointerdown', (event) => {
+        const bell = event.target.closest('button');
+        if (!bell || bell.disabled) return;
+        event.preventDefault();
+        handler([...choir.children].indexOf(bell));
+      });
+    },
+    // Swing the little bell at the top at place `i` as its friend rings.
+    ringChoir(i) {
+      $('choir').children[i].querySelector('.i').animate(SWING, { duration: 450, easing: 'ease-out' });
     },
     // Fill in every picture of a character on the page. Resolves once they're all ready to show.
     showPortraits(pictures) {
