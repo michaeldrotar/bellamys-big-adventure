@@ -61,7 +61,7 @@ const DRAG_TURN = 0.006;
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -226,12 +226,15 @@ hud.onButton('mute-btn', () => heard(audio.toggleMute()));
 hud.onVolume((volume) => heard(audio.setVolume(volume)));
 hud.onButton('seek-btn', () => hideAndSeek());
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+// Fill whatever room the browser gives the game, as the phone turns, goes full screen, or slides
+// its bars in and out.
+new ResizeObserver(() => {
+  const { clientWidth: width, clientHeight: height } = canvas;
+  camera.aspect = width / height;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
-});
+  renderer.setSize(width, height, false);
+  composer.setSize(width, height);
+}).observe(canvas);
 
 /* ---------- actions ---------- */
 
@@ -249,7 +252,8 @@ const along = new THREE.Vector3();
 // its string, to pull it down instead.
 function tap({ clientX, clientY }) {
   if (!game.started || game.won) return;
-  pointer.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+  const box = canvas.getBoundingClientRect();
+  pointer.set(((clientX - box.left) / box.width) * 2 - 1, -((clientY - box.top) / box.height) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
   const { ray } = raycaster;
   const ground = groundHit(ray.origin, ray.direction);
