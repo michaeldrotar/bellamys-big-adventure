@@ -39,6 +39,9 @@ const SPEED = 10;
 const JUMP = 10.5;
 const GRAVITY = 26;
 const TURN_SPEED = 2.6;
+// A running hop looks this far ahead in time and rises this far above the landing spot.
+const HOP_LEAD = 0.12;
+const HOP_CLEARANCE = 0.25;
 // A mushroom bounces the bell up this fast.
 const BOUNCE = 17;
 // Swimming, the bell goes this much slower.
@@ -382,9 +385,10 @@ let landing = null;
 const nearby = () => around(world.colliders, player.dir).filter((c) => player.height < (c.top ?? Infinity) - 0.3);
 
 // Hop up onto `thing`, coming down right on top of it if there's room to stand.
-function hopOnto(thing) {
-  hop(1);
-  landing = thing.reach ? thing : null;
+function hopOnto(thing, running = false) {
+  const rise = thing.top - player.height + HOP_CLEARANCE;
+  hop(running ? Math.min(1, (2 * GRAVITY * rise) / JUMP ** 2) : 1);
+  landing = thing.reach ? { thing, running } : null;
 }
 
 // Walk to the goal, giving up when it's reached or the bell can't get any closer. Once it's there,
@@ -397,7 +401,7 @@ function headForGoal(dt) {
   if (distance < 0.6 || goal.stall > 3) {
     if (distance < 0.6) {
       hop(0.6, true);
-      landing = goal;
+      landing = { thing: goal, running: false };
     }
     clearGoal();
     return;
@@ -433,12 +437,14 @@ function hop(height, twirl = false) {
 // its own.
 function hopUp() {
   if (!player.grounded || wish.lengthSq() < 0.25) return;
-  const ahead = thingAhead(nearby(), player.dir, tmp.copy(wish).normalize(), bell.radius, 1.2);
-  if (ahead && hoppable(ahead.thing, player.height)) hopOnto(ahead.thing);
+  const toward = tmp.copy(wish).normalize();
+  const look = 1.2 + Math.max(0, player.vel.dot(toward)) * HOP_LEAD;
+  const ahead = thingAhead(nearby(), player.dir, toward, bell.radius, look);
+  if (ahead && hoppable(ahead.thing, player.height)) hopOnto(ahead.thing, true);
 }
 
 // In the air, steer to come down right on top of `thing`.
-function landOn(thing) {
+function landOn({ thing, running }, dt) {
   if (player.grounded) {
     landing = null;
     return;
@@ -449,9 +455,10 @@ function landOn(thing) {
   const time = (player.vy + Math.sqrt(Math.max(0, player.vy ** 2 + 2 * GRAVITY * (player.height - thing.top)))) / GRAVITY;
   way.normalize();
   // Right over the top, the way to it swings about, so stop turning.
-  if (across > 0.5) turnToward(player.heading, way, up, 0.3);
+  if (across > 0.5) turnToward(player.heading, way, up, running ? 1 - Math.exp(-8 * dt) : 0.3);
   wish.copy(way).multiplyScalar(Math.min(1.2, across / Math.max(0.1, time) / SPEED));
-  player.vel.copy(wish).multiplyScalar(SPEED);
+  // Running hops steer with the ordinary air grip so they ease into the landing.
+  if (!running) player.vel.copy(wish).multiplyScalar(SPEED);
 }
 
 // The friends dash off from where they stand, `from`, to hide somewhere new. To start with,
@@ -631,7 +638,7 @@ function updatePlayer(dt) {
   wish.copy(player.heading).multiplyScalar(intent.ahead).addScaledVector(right, intent.strafe).clampLength(0, 1);
   if (intent.ahead || intent.strafe || intent.turn) clearGoal();
   if (rideAlong(intent)) return;
-  if (landing) landOn(landing);
+  if (landing) landOn(landing, dt);
   else if (goal) headForGoal(dt);
   else hopUp();
   if (player.floating) wish.set(0, 0, 0);
