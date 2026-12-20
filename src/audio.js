@@ -17,6 +17,11 @@ const NIGHT_SLOW = 1.35;
 const LOOKAHEAD = 0.5;
 // How loud everything is with the volume all the way up.
 const LOUDEST = 0.9;
+// How quickly the sound fades away when the game is hidden, and back in when it's seen again, as
+// time constants in seconds. It rests once it has faded.
+const HIDE_FADE = 0.08;
+const SHOW_FADE = 0.4;
+const REST_AFTER = HIDE_FADE * 5;
 // Critters' calls: a little glide in pitch through a `wave`, said through a mouth `formant` if
 // they have one, and said more times, higher, the more there is to say.
 const VOICES = {
@@ -37,7 +42,12 @@ export function createAudio() {
   // How loud it is, from 0 (silent) to 1, and how loud it was before it was last hushed.
   let volume = 0.88;
   let unhushed = volume;
+  // Whether the game is out of sight, and the wait before the sound rests once it is.
+  let hidden = false;
+  let resting;
   const level = () => LOUDEST * volume * volume;
+  // Fade to how loud it should be, silent while hidden, with a time constant of `seconds`.
+  const fade = (seconds) => master.gain.setTargetAtTime(hidden ? 0 : level(), ctx.currentTime, seconds);
   // The music, and how loud it plays: it hushes while the bell friends' song is heard.
   let music;
   let musicLevel = 1;
@@ -274,12 +284,12 @@ export function createAudio() {
     osc.stop(t0 + length + 0.02);
   }
 
-  const ready = () => ctx && volume > 0;
+  const ready = () => ctx && volume > 0 && !hidden;
 
   function setVolume(next) {
     volume = Math.min(1, Math.max(0, next)) || 0;
     if (volume > 0) unhushed = volume;
-    if (ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.05);
+    if (ctx) fade(0.05);
     return volume;
   }
 
@@ -303,6 +313,16 @@ export function createAudio() {
       const now = ctx.currentTime;
       wind.gain.gain.setTargetAtTime((0.015 + cold * 0.025) * (0.4 + gust), now, 0.4);
       wind.filter.frequency.setTargetAtTime(280 + gust * 520 + cold * 250, now, 0.4);
+    },
+    // While the game is hidden, everything fades quickly away and rests, then picks up softly again
+    // where it left off once the game is seen.
+    setHidden(next) {
+      hidden = next;
+      if (!ctx) return;
+      clearTimeout(resting);
+      fade(hidden ? HIDE_FADE : SHOW_FADE);
+      if (hidden) resting = setTimeout(() => ctx.suspend(), REST_AFTER * 1000);
+      else ctx.resume();
     },
     get volume() {
       return volume;
