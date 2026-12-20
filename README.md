@@ -114,7 +114,8 @@ call out at night.
 | Tap or click a bell friend at home, or <kbd>1</kbd>–<kbd>7</kbd> | Ring its note |
 
 On a phone or tablet, move with the thumbstick, drag anywhere else to turn, and tap the round
-buttons to jump and ring. Phones play sideways.
+buttons to jump and ring. Phones play sideways: held upright, the start card asks to turn the phone,
+and if it won't turn, Play anyway starts the game upright.
 
 Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, over or
 onto rocks and pumpkins, and bouncing off any mushroom in the way, and lands right on the spot. Tap

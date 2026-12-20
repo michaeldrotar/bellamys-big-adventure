@@ -225,6 +225,7 @@ hud.onButton('start-btn', () => start());
 hud.onButton('mute-btn', () => heard(audio.toggleMute()));
 hud.onVolume((volume) => heard(audio.setVolume(volume)));
 hud.onButton('seek-btn', () => hideAndSeek());
+hud.onButton('anyway-btn', () => playAnyway());
 
 // Fill whatever room the browser gives the game, as the phone turns, goes full screen, or slides
 // its bars in and out.
@@ -461,6 +462,12 @@ function seeOff() {
   friends.forEach((f, i) => audio.note(f.freq, 0.3 + i * SEND_OFF.gap));
   twirlFriends(0.3, SEND_OFF.gap);
   hud.toast(SAY.seek, SEE_OFF);
+}
+
+// A phone that won't turn sideways plays upright.
+function playAnyway() {
+  document.body.classList.add('upright');
+  start();
 }
 
 function start() {
