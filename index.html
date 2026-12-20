@@ -101,6 +101,15 @@
         <path id="i-rainbow-cloud" d="M5 39a3.5 3.5 0 0 1 0-7 5 5 0 0 1 9.5-1.5 4.3 4.3 0 0 1 1 8.5Z" fill="#fff" stroke="#3a2147" stroke-width="3" stroke-linejoin="round" />
         <use href="#i-rainbow-cloud" transform="matrix(-1 0 0 1 48 0)" />
       </symbol>
+      <!-- A computer mouse, its left button pink for clicking. -->
+      <symbol id="i-mouse" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="12" y="5" width="24" height="38" rx="12" fill="#fff" />
+          <path d="M12 21v-4A12 12 0 0 1 24 5v16Z" fill="#ff8fb8" />
+          <path d="M12 21h24" fill="none" />
+          <rect x="21.5" y="10" width="5" height="8" rx="2.5" fill="#b79bff" />
+        </g>
+      </symbol>
       <symbol id="i-phone" viewBox="0 0 48 48">
         <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round">
           <rect x="13" y="3" width="22" height="42" rx="6" fill="#9f7aff" />
@@ -143,10 +152,18 @@
       </div>
       <div id="toast" class="hud panel"><span class="badge"><svg class="i"><use /></svg></span><span class="text"></span></div>
 
+      <!-- How to get about with the keys and the mouse, where the thumbstick sits on a touch screen. -->
       <div class="hud controls panel">
-        <span><kbd>W</kbd><kbd>S</kbd> hop <kbd>A</kbd><kbd>D</kbd> turn <kbd>Q</kbd><kbd>E</kbd> step</span>
-        <span><kbd>Space</kbd> jump</span>
-        <span>drag to turn</span>
+        <figure class="move">
+          <span class="keys"><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+          <span class="or">or</span>
+          <span class="keys arrows"><kbd class="up">↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+          <figcaption>move</figcaption>
+        </figure>
+        <figure class="mouse">
+          <svg class="i"><use href="#i-mouse" /></svg>
+          <figcaption><b>click</b> to go<br><b>drag</b> to turn</figcaption>
+        </figure>
       </div>
       <div class="hud buttons">
         <button id="ring-btn" class="candy pink" aria-label="Ring"><svg class="i"><use href="#i-bell" /></svg><span class="label">Ring</span><kbd>R</kbd></button>
@@ -169,7 +186,7 @@
             <figure><img class="portrait" data-portrait="hat" alt="a wizard hat"><figcaption>Find hats</figcaption></figure>
             <figure><img class="portrait" data-portrait="game" alt="the racing rabbit"><figcaption>Play games</figcaption></figure>
           </div>
-          <button id="start-btn" class="candy pink big nudge"><svg class="i"><use href="#i-play" /></svg>Play</button>
+          <button id="start-btn" class="candy pink big nudge" aria-label="Play"><svg class="i"><use href="#i-play" /></svg>Play<kbd>Enter</kbd></button>
           <svg class="i loader" role="img" aria-label="Loading"><use href="#i-bell" /></svg>
           <p id="startup-status" role="status" hidden>Still waking up Wibblewom… You can wait or pull down from the top to reload.</p>
           <!-- A phone held upright is asked to turn sideways first, with a way to play if it won't. -->
