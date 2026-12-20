@@ -6,6 +6,7 @@ import { Kit, bellGeometry, layerMaterial, smiley } from './props.js';
 import { seasonAt } from './seasons.js';
 import { PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, travel, turnToward } from './sphere.js';
 import { WATER_LEVEL, groundAt } from './terrain.js';
+import { SHADOW_ONLY } from './visibility.js';
 
 // Little creatures that wander the planet so it feels alive.
 
@@ -166,7 +167,6 @@ const before = new THREE.Vector3();
 const probe = new THREE.Vector3();
 const lean = new THREE.Quaternion();
 const SIDEWAYS = new THREE.Vector3(1, 0, 0);
-const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // A happy critter twirls once round, and hops higher for a while.
 export function cheer(c, joy) {
@@ -281,6 +281,35 @@ export function instanced(group, layers, count, { colors, shadow, doubleSided = 
   });
 }
 
+// Measure from the critter's feet so the bound includes either wing at any flap angle.
+function extent(meshes) {
+  return meshes.reduce((largest, { geometry }) => {
+    geometry.computeBoundingSphere();
+    const { center, radius } = geometry.boundingSphere;
+    return Math.max(largest, center.length() + radius);
+  }, 0);
+}
+
+function setCopy(meshes, i, pose, color) {
+  for (const mesh of meshes) {
+    mesh.setMatrixAt(i, pose);
+    if (mesh.instanceColor) mesh.setColorAt(i, color);
+  }
+}
+
+function showCopies(meshes, visible, total) {
+  for (const mesh of meshes) {
+    const shadow = mesh.castShadow ? total : visible;
+    mesh.visible = shadow > 0;
+    mesh.layers.set(visible ? 0 : SHADOW_ONLY);
+    mesh.count = mesh.userData.visibleCount = visible;
+    mesh.userData.shadowCount = shadow;
+    if (!mesh.visible) continue;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+}
+
 // Critters with a `season` or seasons keep to them.
 function swarm(world, def, rng) {
   const seasons = def.season && [def.season].flat();
@@ -312,6 +341,10 @@ function swarm(world, def, rng) {
       timer: 0,
       dash: 0,
       joy: 0,
+      bounds: new THREE.Sphere(),
+      pose: new THREE.Matrix4(),
+      flap: 0,
+      lying: false,
       // Sliding on its belly: how far it's run up, how fast it's sliding, what's left of its dive,
       // how long till the next go, and how far down on its belly it is, from 0 up to 1 lying down.
       run: 0,
@@ -321,28 +354,41 @@ function swarm(world, def, rng) {
       belly: 0,
     });
   }
-  const colors = critters.map(() => new THREE.Color(rng.pick(def.palette ?? [0xffffff])));
+  const colors = critters.map((c) => (c.color = new THREE.Color(rng.pick(def.palette ?? [0xffffff]))));
   const options = { colors, shadow: def.shadow };
   const bodies = instanced(group, def.body, def.count, options);
   const bellies = def.belly ? instanced(group, def.belly, def.count, options) : [];
+  const wings = def.wing ? [0, 1].map(() => instanced(group, def.wing, def.count, { ...options, doubleSided: true })) : [];
+  const standing = [];
+  const sliding = [];
+  const shadowOnly = [];
+  const bodyExtent = extent([...bodies, ...wings.flat()]);
+  const bellyExtent = extent(bellies);
+  const casts = group.children.some((mesh) => mesh.castShadow);
   if (def.voice) {
     for (const mesh of [...bodies, ...bellies]) {
       // They wander everywhere, so a tap could find them anywhere.
       mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), PLANET_RADIUS + 20);
+      const slots = bodies.includes(mesh) ? standing : sliding;
       mesh.userData.boop = (i) => {
-        cheer(critters[i], 1.5);
+        cheer(slots[i], 1.5);
         return { at: new THREE.Vector3().setFromMatrixPosition(mesh.getMatrixAt(i, matrix)), voice: def.voice };
       };
       world.boopables.push(mesh);
     }
   }
-  const wings = def.wing ? [0, 1].map(() => instanced(group, def.wing, def.count, { ...options, doubleSided: true })) : [];
+  for (const mesh of group.children) {
+    if (!mesh.castShadow) continue;
+    // Visible copies are first in the same buffer. Only the shadow pass draws the extra copies.
+    mesh.onBeforeShadow = () => (mesh.count = mesh.userData.shadowCount);
+    mesh.onAfterShadow = () => (mesh.count = mesh.userData.visibleCount);
+  }
   world.root.add(group);
 
   let frame = 0;
   // Every few seconds by day, one near the bell chatters away.
   let chatter = 3;
-  return (t, dt, player, dark, say) => {
+  function update(t, dt, player, dark, say) {
     frame++;
     const shown = def.night ? dark : 1;
     group.visible = shown > 0.01;
@@ -434,28 +480,54 @@ function swarm(world, def, rng) {
       if (def.belly) quaternion.multiply(lean.setFromAxisAngle(SIDEWAYS, lying ? (1 - c.belly) * 0.8 : c.belly * 1.4));
       const size = c.size * shown;
       scale.set(size * (2 - squash), size * squash, size * (2 - squash));
-      matrix.compose(position, quaternion, scale);
-      for (const mesh of bodies) mesh.setMatrixAt(i, lying ? hidden : matrix);
-      for (const mesh of bellies) mesh.setMatrixAt(i, lying ? matrix : hidden);
-      if (def.wing) {
-        const flap = Math.sin(t * def.flap[0] + c.phase) * def.flap[1];
-        wings.forEach((meshes, w) => {
-          flapMatrix.makeRotationZ(w ? flap : -flap);
-          wingMatrix.multiplyMatrices(matrix, flapMatrix);
-          if (!w) wingMatrix.multiply(mirror);
-          for (const mesh of meshes) mesh.setMatrixAt(i, wingMatrix);
-        });
-      }
+      c.pose.compose(position, quaternion, scale);
+      c.bounds.set(position, (lying ? bellyExtent : bodyExtent) * Math.max(scale.x, scale.y, scale.z));
+      c.lying = lying;
+      if (def.wing) c.flap = Math.sin(t * def.flap[0] + c.phase) * def.flap[1];
     });
-    for (const mesh of group.children) mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  function place(c) {
+    const slots = c.lying ? sliding : standing;
+    const i = slots.push(c) - 1;
+    setCopy(c.lying ? bellies : bodies, i, c.pose, c.color);
+    wings.forEach((meshes, w) => {
+      flapMatrix.makeRotationZ(w ? c.flap : -c.flap);
+      wingMatrix.multiplyMatrices(c.pose, flapMatrix);
+      if (!w) wingMatrix.multiply(mirror);
+      setCopy(meshes, i, wingMatrix, c.color);
+    });
+  }
+
+  return {
+    update,
+    cull(view) {
+      if (!group.visible) return;
+      standing.length = sliding.length = shadowOnly.length = 0;
+      for (const c of critters) {
+        if (c.bounds.isEmpty()) continue;
+        if (view.sees(c.bounds)) place(c);
+        else if (casts && view.casts(c.bounds)) shadowOnly.push(c);
+      }
+      const standingVisible = standing.length;
+      const slidingVisible = sliding.length;
+      for (const c of shadowOnly) place(c);
+      showCopies(bodies, standingVisible, standing.length);
+      showCopies(bellies, slidingVisible, sliding.length);
+      for (const meshes of wings) showCopies(meshes, standingVisible, standing.length);
+    },
   };
 }
 
-// Returns an update function that moves every swarm, with the bell at `player` ({ dir }) and it
-// `dark` from 0 by day to 1 at night. Pals `say` what they're up to: a `voice`, `what` and where.
+// Move every swarm independently of which critters the camera can see.
 export function createCritters(world, rng) {
-  const updates = SWARMS.map((def) => swarm(world, def, rng));
-  return (t, dt, player, dark, say) => {
-    for (const update of updates) update(t, dt, player, dark, say);
+  const swarms = SWARMS.map((def) => swarm(world, def, rng));
+  return {
+    update(t, dt, player, dark, say) {
+      for (const swarm of swarms) swarm.update(t, dt, player, dark, say);
+    },
+    cull(view) {
+      for (const swarm of swarms) swarm.cull(view);
+    },
   };
 }

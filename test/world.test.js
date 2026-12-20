@@ -37,11 +37,13 @@ describe('Wibblewom', () => {
   });
 
   it('draws the flowers and grass near the camera, but not over the horizon', () => {
-    const eye = new THREE.Vector3(0, PLANET_RADIUS + 5, 0);
-    world.cull(eye);
-    const shown = (inView) => world.patches.filter((m) => m.visible && m.userData.patch.middle.y > 0 === inView).length;
-    expect(shown(true)).toBeGreaterThan(0);
-    expect(shown(false)).toBe(0);
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 300);
+    camera.position.set(0, PLANET_RADIUS + 5, 0);
+    camera.lookAt(0, 0, 0);
+    world.cull(camera);
+    const shown = world.patches.filter((mesh) => mesh.visible);
+    expect(shown.some((mesh) => mesh.boundingSphere.center.y > PLANET_RADIUS / 2)).toBe(true);
+    expect(shown.some((mesh) => mesh.boundingSphere.center.y + mesh.boundingSphere.radius < 0)).toBe(false);
   });
 
   it('stands every landmark in its clearing, with big things there to boop', () => {

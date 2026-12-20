@@ -8,6 +8,7 @@ import { PROPS, jingleTower, layerMaterial } from './props.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { NORTH, PLANET_RADIUS, arcBetween, pointAt, standUp, tangentAt } from './sphere.js';
 import { WATER_LEVEL, createPlanetGeometry, groundAt, heightAt } from './terrain.js';
+import { SHADOW_ONLY, createVisibility } from './visibility.js';
 
 export const SPAWN = { dir: new THREE.Vector3(0, 1, 0.22).normalize() };
 
@@ -104,9 +105,8 @@ function neighbourhood(colliders) {
   };
 }
 
-// Things on the ground are split into patches round the planet, so only the patches that could be
-// above the horizon are drawn. Each face of a cube round the planet is split into squares, more of
-// them for bigger crowds, from `least` up to `most` across, so a patch holds about `each` copies.
+// Put nearby copies in the same patch so they can be culled together. Each cube face is split
+// into more squares for bigger crowds, so a patch holds about `each` copies.
 const PATCH = { each: 40, least: 2, most: 8 };
 
 // Which square of the cube `d` points through, with `cells` across each face.
@@ -119,18 +119,16 @@ function cubeCell(d, cells) {
   return (face * cells + square(u)) * cells + square(v);
 }
 
-// Which copies go in each patch: all of them together if they're up in the sky, else the ones in
-// each square, round the middle of them.
-function patchUp(def, placed) {
-  if (def.altitude) return [{ members: placed.map((_, i) => i) }];
+function patchUp(placed) {
   const cells = THREE.MathUtils.clamp(Math.round(Math.sqrt(placed.length / (6 * PATCH.each))), PATCH.least, PATCH.most);
   const patches = new Map();
   placed.forEach((m, i) => {
     dir.setFromMatrixPosition(m).normalize();
     const key = cubeCell(dir, cells);
-    if (!patches.has(key)) patches.set(key, { middle: new THREE.Vector3(), members: [], spread: 0 });
-    patches.get(key).members.push(i);
-    patches.get(key).middle.add(dir);
+    if (!patches.has(key)) patches.set(key, { members: [], middle: new THREE.Vector3() });
+    const patch = patches.get(key);
+    patch.members.push(i);
+    patch.middle.add(dir);
   });
   for (const patch of patches.values()) {
     patch.middle.normalize();
@@ -140,17 +138,28 @@ function patchUp(def, placed) {
   return [...patches.values()];
 }
 
-// Show only the patches with something that could peek over the horizon from `eye`: those whose
-// middle is closer round to straight below it than the horizon and their `reach` together,
-// compared by cosines.
-function cull(patches, eye) {
+const movedBounds = new THREE.Sphere();
+
+function cull(patches, view, eye) {
   const far = eye.length();
   dir.copy(eye).divideScalar(far);
   const cos = Math.min(1, PLANET_RADIUS / far);
   const sin = Math.sqrt(1 - cos * cos);
   for (const mesh of patches) {
-    const { middle, reach } = mesh.userData.patch;
-    mesh.visible = middle.dot(dir) > cos * reach.cos - sin * reach.sin;
+    const patch = mesh.userData.patch;
+    if (patch && patch.middle.dot(dir) <= cos * patch.reach.cos - sin * patch.reach.sin) {
+      mesh.visible = false;
+      mesh.layers.set(SHADOW_ONLY);
+      continue;
+    }
+    let bounds = mesh.boundingSphere;
+    if (mesh.matrixAutoUpdate) {
+      mesh.updateMatrixWorld();
+      bounds = movedBounds.copy(bounds).applyMatrix4(mesh.matrixWorld);
+    }
+    const seen = view.sees(bounds, mesh.userData.motion);
+    mesh.visible = seen || (mesh.castShadow && view.casts(bounds));
+    mesh.layers.set(seen ? 0 : SHADOW_ONLY);
   }
 }
 
@@ -240,11 +249,14 @@ export function standOne(world, def, room, dir, height, forward, size) {
 // Draw a prop's `layers` at every one of the `placed` matrices, each tinted its own colour from
 // `colors`, as a few instanced meshes. Alive ones can be booped.
 export function standCopies(world, def, layers, placed, colors) {
-  // How far round from its foot the top of the tallest copy can still be seen over the horizon.
   const biggest = placed.reduce((most, m) => Math.max(most, m.getMaxScaleOnAxis()), 0);
   const top = Math.max(...layers.map(([, g]) => (g.computeBoundingBox(), g.boundingBox.max.y))) * biggest;
   const tall = Math.acos(PLANET_RADIUS / (PLANET_RADIUS + top));
-  return patchUp(def, placed).flatMap((patch) => layers.map(([layer, geometry]) => {
+  if (def.occluder) {
+    const [height, radius] = def.occluder;
+    for (const at of placed) world.occluders.push(new THREE.Sphere(new THREE.Vector3(0, height, 0), radius).applyMatrix4(at));
+  }
+  return patchUp(placed).flatMap((patch) => layers.map(([layer, geometry]) => {
     const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, def), patch.members.length);
     patch.members.forEach((k, i) => {
       mesh.setMatrixAt(i, placed[k]);
@@ -252,14 +264,19 @@ export function standCopies(world, def, layers, placed, colors) {
     });
     mesh.castShadow = def.shadow !== false && layer !== 'glow';
     mesh.receiveShadow = layer !== 'glow';
-    if (patch.middle) {
-      // How far round from its middle a patch can be seen over the horizon. It never moves.
-      mesh.userData.patch = { ...patch, reach: { cos: Math.cos(tall + patch.spread), sin: Math.sin(tall + patch.spread) } };
-      mesh.matrixAutoUpdate = false;
-      world.patches.push(mesh);
-    } else {
-      mesh.frustumCulled = false;
+    mesh.computeBoundingSphere();
+    let motion = 0;
+    if (def.sway || def.alive) {
+      // Leave room for wind, hops and the bend away from Bellamy in the vertex shaders.
+      const height = geometry.boundingSphere.center.length() + geometry.boundingSphere.radius;
+      if (def.sway) motion += 0.2 * (0.08 * height + 0.02 * height ** 2) + 0.5 * height * biggest;
+      if (def.alive) motion += (0.14 * height + 0.35) * biggest;
     }
+    mesh.userData.motion = motion;
+    if (!def.altitude) mesh.userData.patch = { middle: patch.middle, reach: { cos: Math.cos(tall + patch.spread), sin: Math.sin(tall + patch.spread) } };
+    mesh.matrixAutoUpdate = Boolean(def.altitude);
+    mesh.frustumCulled = false;
+    world.patches.push(mesh);
     if (def.alive) {
       mesh.userData.boop = (i) => ({ at: new THREE.Vector3().setFromMatrixPosition(mesh.getMatrixAt(i, booping)), giggle: def.giggle !== false });
       world.boopables.push(mesh);
@@ -297,7 +314,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   const root = new THREE.Group();
   root.matrixAutoUpdate = false;
   const world = {
-    root, colliders: [], platforms: [], animators: [], patches: [], boopables: [], perches: [],
+    root, colliders: [], platforms: [], animators: [], patches: [], boopables: [], perches: [], occluders: [],
     sites: pickClearings(sites, createRng(seed + 1), SPAWN.dir),
   };
 
@@ -308,6 +325,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   const tower = jingleTower();
   tower.object.position.copy(pointAt(NORTH, 0));
   root.add(tower.object);
+  world.occluders.push(new THREE.Sphere(pointAt(NORTH, 2.6), 2.1));
   const room = neighbourhood(world.colliders);
   room.add({ dir: NORTH.clone(), r: tower.radius, height: tower.height });
 
@@ -333,8 +351,14 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
       filed = 0;
     }
     for (const animate of world.animators) animate(t);
-    critters(t, dt, player, dark, say);
+    critters.update(t, dt, player, dark, say);
   };
-  world.cull = (eye) => cull(world.patches, eye);
+  let visibility;
+  world.cull = (camera, light) => {
+    visibility ??= createVisibility(world.occluders);
+    visibility.update(camera, light);
+    cull(world.patches, visibility, camera.position);
+    critters.cull(visibility);
+  };
   return world;
 }
