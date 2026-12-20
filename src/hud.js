@@ -64,6 +64,13 @@ export function createHud() {
     showSeek(show) {
       $('seek-btn').hidden = !show;
     },
+    // A button to take the whole screen, or give it back once it's taken.
+    showFullScreen(show, full) {
+      const button = $('fullscreen-btn');
+      button.hidden = !show;
+      button.setAttribute('aria-label', full ? 'Leave full screen' : 'Full screen');
+      setIcon(button, full ? 'exit-fullscreen' : 'fullscreen');
+    },
     hideStart() {
       $('start').hidden = true;
     },
