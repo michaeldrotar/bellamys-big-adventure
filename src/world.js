@@ -321,12 +321,17 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   root.traverse((object) => {
     if (object.userData.animate) world.animators.push(object.userData.animate);
   });
-  // Whatever's within 12 of `d` that something could bump into, filed afresh each step, since
-  // some of it moves.
+  // Whatever's within 12 of `d` that something could bump into, filed afresh every tenth of a
+  // second, since some of it moves, though never far enough in that time to slip out of reach.
   room.refile();
   world.near = (d) => room.around(d);
+  let filed = 0;
   world.update = (t, dt, player, dark, say) => {
-    room.refile();
+    filed += dt;
+    if (filed > 0.1) {
+      room.refile();
+      filed = 0;
+    }
     for (const animate of world.animators) animate(t);
     critters(t, dt, player, dark, say);
   };
