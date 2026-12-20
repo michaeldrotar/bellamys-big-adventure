@@ -24,11 +24,15 @@ export function createHud() {
         if (choir.children[i].getAttribute('class') !== `i ${friend.state}`) choir.children[i].setAttribute('class', `i ${friend.state}`);
       });
     },
-    // Fill in every picture of a character on the page.
+    // Fill in every picture of a character on the page. Resolves once they're all ready to show.
     showPortraits(pictures) {
+      const showing = [];
       for (const img of document.querySelectorAll('img[data-portrait]')) {
-        if (pictures[img.dataset.portrait]) img.src = pictures[img.dataset.portrait];
+        if (!pictures[img.dataset.portrait]) continue;
+        img.src = pictures[img.dataset.portrait];
+        showing.push(img.decode().catch(() => {}));
       }
+      return Promise.all(showing);
     },
     // Make the button to press next bounce, or none.
     nudge(id) {
@@ -70,6 +74,10 @@ export function createHud() {
       button.hidden = !show;
       button.setAttribute('aria-label', full ? 'Leave full screen' : 'Full screen');
       setIcon(button, full ? 'exit-fullscreen' : 'fullscreen');
+    },
+    // Everything's ready: show the start card's pictures and its buttons.
+    showReady() {
+      document.body.classList.remove('loading');
     },
     hideStart() {
       $('start').hidden = true;

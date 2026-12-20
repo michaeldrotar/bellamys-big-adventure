@@ -58,6 +58,9 @@ const ECHO_NOTES = 16;
 const TAP_SLOP = 16;
 const DRAG_TURN = 0.006;
 
+// Let the loading card show before the heavy lifting of building Wibblewom.
+await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -107,7 +110,7 @@ const bits = createBits(scene);
 const play = createPlay(world, createRng(5));
 const games = createGames(world, createRng(6));
 const petals = createPetals(world.root);
-hud.showPortraits(drawPortraits());
+const portraits = hud.showPortraits(drawPortraits());
 const prizes = spawnPrizes(world.near, world.hideRng);
 const drawPrizes = createPrizeModels(world, prizes);
 // Bellamy's bell friends, and the floating bells' prize: a rainbow over a hiding one.
@@ -134,7 +137,7 @@ const player = {
 const CAMERA = { pitch: 0.36, distance: 11 };
 const view = { forward: player.heading.clone(), ...CAMERA, reach: CAMERA.distance, target: new THREE.Vector3() };
 const game = {
-  started: false, won: false,
+  ready: false, started: false, won: false,
   ringCooldown: 0, nudgeCooldown: 0,
   // Seconds left of a floating bell's rainbow.
   boost: 0,
@@ -488,7 +491,7 @@ function playAnyway() {
 }
 
 function start() {
-  if (game.started) return;
+  if (!game.ready || game.started) return;
   game.started = true;
   audio.start();
   hud.hideStart();
@@ -1110,4 +1113,17 @@ function frame(now) {
   composer.render();
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+
+// Play starts once every picture on the card is ready to show and everything Wibblewom draws, even
+// what only turns up later on, is ready to draw, so nothing shows up empty and play never stops to
+// get something ready. The first frame, drawn behind the card, readies the rest.
+const later = new THREE.Group().add(marker);
+scene.add(later);
+renderer.setRenderTarget(composer.readBuffer);
+const compiled = renderer.compileAsync(scene, camera);
+renderer.setRenderTarget(null);
+scene.remove(later);
+await Promise.all([portraits, document.fonts.ready, compiled]);
+frame(performance.now());
+game.ready = true;
+hud.showReady();
