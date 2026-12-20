@@ -9,7 +9,7 @@ import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, SUDS, createBits } from './bits.js';
 import { reach } from './camera.js';
-import { FIND_REACH, FLOAT, SEND_OFF, TOUCH_REACH, TOWER_REACH, WAVE_SPEED, bringHome, chimes, createFriendModels, findFriends, found, gathering, heardRing, hideFriends, nearestHiding } from './choir.js';
+import { FIND_REACH, FLOAT, SEND_OFF, TOUCH_REACH, TOWER_REACH, WAVE_SPEED, bringHome, chimes, createFriendModels, findFriends, found, gathering, heardRing, hideFriends, nearestHiding, waveReach } from './choir.js';
 import { readIntent } from './controls.js';
 import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
@@ -31,6 +31,7 @@ import { BEAT, notesBetween, roundBeats } from './song.js';
 import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
 import { groundAt, groundHit } from './terrain.js';
 import { createTouchControls } from './touch.js';
+import { createWave } from './wave.js';
 import { breezeAt } from './wind.js';
 import { SAY } from './words.js';
 import { SPAWN, buildWorld } from './world.js';
@@ -468,7 +469,6 @@ function ring() {
   bell.ring();
   play.ring(elapsed, player.dir, played);
   callFriends();
-  addRing(tmp.copy(bell.object.position).addScaledVector(player.dir, 1), { color: 0xfff3a0, grow: WAVE_SPEED * 1.6, life: 1.6, opacity: 0.9 });
 }
 
 // A ring lying flat at `at`, spreading out `grow` times wider and fading over `life` seconds.
@@ -496,25 +496,38 @@ function chime(dark, dt) {
   }
 }
 
-// A ring finds any bell friend hiding nearby, awake or asleep, as its wave reaches them. With none
-// left hiding, the tower answers instead, from anywhere, louder the closer it is.
+// A ring's wave spreads out over the ground and finds any bell friend hiding that it reaches, awake
+// or asleep. As far as it goes, it dies away over this many seconds, so a friend just past it
+// plainly wasn't reached. With none left hiding, the tower answers instead, from anywhere, louder
+// the closer it is.
+const WAVE_FADE = 0.45;
 const TOWER_ANSWER = { reach: 120, least: 0.15 };
-// Where the last ring rang, and when, while its wave is still spreading.
+// Where the last ring rang, when, and its wave, till that's gone.
 let call = null;
 function callFriends() {
-  if (friends.every(found)) {
-    audio.tinkle(Math.max(TOWER_ANSWER.least, hearing(NORTH, TOWER_ANSWER.reach).volume));
-    cue(null);
-    return;
-  }
-  call = { dir: player.dir.clone(), at: elapsed };
+  call?.wave.dispose();
+  const dir = player.dir.clone();
+  call = { dir, at: elapsed, wave: createWave(dir, 0xfff3a0) };
+  scene.add(call.wave.object);
+  if (!friends.every(found)) return;
+  audio.tinkle(Math.max(TOWER_ANSWER.least, hearing(NORTH, TOWER_ANSWER.reach).volume));
+  cue(null);
 }
 function hearCall() {
   if (!call) return;
-  const age = elapsed - call.at;
-  const spotted = heardRing(friends, call.dir, age);
+  const spotted = heardRing(friends, call.dir, elapsed - call.at);
   if (spotted.length) joinLine(spotted, 0);
-  if (age * WAVE_SPEED > FIND_REACH) call = null;
+}
+function drawCall() {
+  if (!call) return;
+  const age = elapsed - call.at;
+  const fade = Math.max(0, age - FIND_REACH / WAVE_SPEED) / WAVE_FADE;
+  if (fade >= 1) {
+    call.wave.dispose();
+    call = null;
+    return;
+  }
+  call.wave.draw(waveReach(age), 1 - fade, 0.9 * (1 - fade));
 }
 
 // Bumping into a bell friend hiding finds it too.
@@ -1039,6 +1052,7 @@ function frame(now) {
   updateWind(elapsed, dt);
   bits.update(dt);
   updateWaves(dt);
+  drawCall();
   updateCamera(dt);
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   world.cull(camera.position);

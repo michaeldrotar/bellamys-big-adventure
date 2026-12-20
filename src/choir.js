@@ -21,10 +21,12 @@ export const NOTES = [
   { name: 'high G', freq: 783.99, color: 0x5ec8ff },
   { name: 'A', freq: 880, color: 0x7a7cff },
 ];
-// How close a ring has to be to find one, and how close the bell has to come to bump into one.
+// How far a ring's wave spreads out over the ground from where it rang, and how fast. It finds one
+// once it reaches its rim, about this far out from its middle.
 export const FIND_REACH = 16;
-// How fast a ring's wave spreads out from where it rang.
 export const WAVE_SPEED = 22.5;
+const RIM = 0.8;
+// How close the bell has to come to bump into one.
 export const TOUCH_REACH = 2.5;
 // How close to the tower the bell has to come for the friends following it to go home.
 export const TOWER_REACH = 12;
@@ -157,9 +159,13 @@ export function findFriends(friends, bell, reach = FIND_REACH) {
   return spotted;
 }
 
-// Find every friend a ring at `dir` has reached `age` seconds after ringing, as its wave spreads out
-// to FIND_REACH, and line them up behind the bell. Returns the ones it found.
-export const heardRing = (friends, dir, age) => findFriends(friends, { dir }, Math.min(FIND_REACH, age * WAVE_SPEED));
+// How far along the ground a ring's wave has spread `age` seconds after ringing, stopping at
+// FIND_REACH.
+export const waveReach = (age) => Math.min(FIND_REACH, age * WAVE_SPEED);
+
+// Find every friend a ring at `dir` has reached `age` seconds after ringing, as its wave touches
+// their rims, and line them up behind the bell. Returns the ones it found.
+export const heardRing = (friends, dir, age) => findFriends(friends, { dir }, waveReach(age) + RIM);
 
 // Once the bell brings its line of friends to the tower, with none left hiding, they all go home.
 // Returns the ones that did.
