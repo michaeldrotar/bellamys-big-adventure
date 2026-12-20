@@ -91,28 +91,40 @@ function neighbourhood(colliders) {
   };
 }
 
-// Crowds of little things are split into patches round the planet, so only the patches that could
-// be above the horizon are drawn.
-const CROWD = 300;
-const PATCHES = Array.from({ length: 48 }, (_, i) => {
-  const y = 1 - ((i + 0.5) / 48) * 2;
-  const r = Math.sqrt(1 - y * y);
-  const a = i * Math.PI * (3 - Math.sqrt(5));
-  return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
-});
+// Things on the ground are split into patches round the planet, so only the patches that could be
+// above the horizon are drawn. Each face of a cube round the planet is split into squares, more of
+// them for bigger crowds, from `least` up to `most` across, so a patch holds about `each` copies.
+const PATCH = { each: 40, least: 2, most: 8 };
 
-// Which copies go in each patch: all of them together if there aren't many, or if they're up in
-// the sky, else the ones nearest each patch's middle.
+// Which square of the cube `d` points through, with `cells` across each face.
+function cubeCell(d, cells) {
+  const ax = Math.abs(d.x);
+  const ay = Math.abs(d.y);
+  const az = Math.abs(d.z);
+  const [face, u, v, major] = ax >= ay && ax >= az ? [d.x > 0 ? 0 : 1, d.y, d.z, ax] : ay >= az ? [d.y > 0 ? 2 : 3, d.x, d.z, ay] : [d.z > 0 ? 4 : 5, d.x, d.y, az];
+  const square = (w) => Math.min(cells - 1, Math.floor(((w / major + 1) / 2) * cells));
+  return (face * cells + square(u)) * cells + square(v);
+}
+
+// Which copies go in each patch: all of them together if they're up in the sky, else the ones in
+// each square, round the middle of them.
 function patchUp(def, placed) {
-  if (def.altitude || placed.length < CROWD) return [{ members: placed.map((_, i) => i) }];
-  const patches = PATCHES.map((middle) => ({ middle, members: [], spread: 0 }));
+  if (def.altitude) return [{ members: placed.map((_, i) => i) }];
+  const cells = THREE.MathUtils.clamp(Math.round(Math.sqrt(placed.length / (6 * PATCH.each))), PATCH.least, PATCH.most);
+  const patches = new Map();
   placed.forEach((m, i) => {
     dir.setFromMatrixPosition(m).normalize();
-    const patch = patches.reduce((best, p) => (p.middle.dot(dir) > best.middle.dot(dir) ? p : best));
-    patch.members.push(i);
-    patch.spread = Math.max(patch.spread, patch.middle.angleTo(dir));
+    const key = cubeCell(dir, cells);
+    if (!patches.has(key)) patches.set(key, { middle: new THREE.Vector3(), members: [], spread: 0 });
+    patches.get(key).members.push(i);
+    patches.get(key).middle.add(dir);
   });
-  return patches.filter((p) => p.members.length);
+  for (const patch of patches.values()) {
+    patch.middle.normalize();
+    const farthest = Math.min(...patch.members.map((i) => patch.middle.dot(dir.setFromMatrixPosition(placed[i]).normalize())));
+    patch.spread = Math.acos(Math.min(1, farthest));
+  }
+  return [...patches.values()];
 }
 
 // Show only the patches with something that could peek over the horizon from `eye`.
