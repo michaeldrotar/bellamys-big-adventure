@@ -64,6 +64,9 @@
       <symbol id="i-play" viewBox="0 0 48 48">
         <path d="M17 11 37 24 17 37Z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round" />
       </symbol>
+      <symbol id="i-reload" viewBox="0 0 48 48">
+        <path d="M37 16a16 16 0 1 0 2 14M37 6v12H25" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
       <symbol id="i-arrow" viewBox="0 0 40 40">
         <path d="M20 3 34 31 20 24 6 31Z" fill="#ff8fb8" stroke="#3a2147" stroke-width="2.5" stroke-linejoin="round" />
       </symbol>
@@ -120,6 +123,7 @@
     <!-- Full screen comes first, in the corner where Safari on iPad puts its own button to leave it. -->
     <div class="hud volume panel">
       <button id="fullscreen-btn" class="candy" aria-label="Full screen" hidden><svg class="i"><use href="#i-fullscreen" /></svg></button>
+      <button id="reload-btn" class="candy" data-reload aria-label="Reload game" title="Reload game"><svg class="i"><use href="#i-reload" /></svg></button>
       <button id="mute-btn" class="candy" aria-label="Sound on or off"><svg class="i"><use href="#i-sound" /></svg></button>
       <input id="volume" type="range" min="0" max="1" step="0.05" aria-label="Volume" />
       <kbd>M</kbd>
@@ -157,6 +161,7 @@
         </div>
         <button id="start-btn" class="candy pink big nudge"><svg class="i"><use href="#i-play" /></svg>Play</button>
         <svg class="i loader" role="img" aria-label="Loading"><use href="#i-bell" /></svg>
+        <p id="startup-status" role="status" hidden>Still waking up Wibblewom… You can wait or use the reload button.</p>
         <!-- A phone held upright is asked to turn sideways first, with a way to play if it won't. -->
         <div class="sideways">
           <p>Wibblewom is wide! Sideways, there's more to see and room for both thumbs.</p>
@@ -168,6 +173,16 @@
 
     <section id="turn-phone" class="overlay" aria-label="Turn your phone sideways"><svg class="i"><use href="#i-phone" /></svg></section>
 
-    <script type="module" src="./src/main.js"></script>
+    <div id="refresh-zone" aria-hidden="true"></div>
+    <p id="refresh-hint" class="panel" role="status" hidden></p>
+    <section id="recovery" class="overlay" aria-labelledby="recovery-title" hidden>
+      <div class="card">
+        <h2 id="recovery-title">Let's wake Wibblewom up!</h2>
+        <p id="recovery-message"></p>
+        <button class="candy pink big" data-reload><svg class="i"><use href="#i-reload" /></svg>Reload game</button>
+      </div>
+    </section>
+
+    <script type="module" src="./src/boot.js"></script>
   </body>
 </html>

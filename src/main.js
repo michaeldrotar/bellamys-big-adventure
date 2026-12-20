@@ -3,7 +3,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import './style.css';
 import { createAtmosphere } from './atmosphere.js';
 import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
@@ -62,8 +61,9 @@ const DRAG_TURN = 0.006;
 await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
 const canvas = document.getElementById('game');
+const mobile = touchFirst();
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -75,7 +75,7 @@ scene.matrixAutoUpdate = false;
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
 
 // Render in HDR so bright things (lamps, windows, rainbows) can bloom, then tone map at the end.
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: mobile ? 0 : 4 }));
 composer.setPixelRatio(renderer.getPixelRatio());
 composer.setSize(window.innerWidth, window.innerHeight);
 composer.addPass(new RenderPass(scene, camera));
@@ -493,7 +493,7 @@ function playAnyway() {
 }
 
 function start() {
-  if (!game.ready || game.started) return;
+  if (!game.ready || game.started || !document.getElementById('recovery').hidden) return;
   game.started = true;
   audio.start();
   hud.hideStart();
@@ -1059,6 +1059,7 @@ let elapsed = 0;
 let clock = DAY_LENGTH / 4;
 
 function frame(now) {
+  if (renderer.getContext().isContextLost()) return;
   const dt = THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05);
   last = now;
   elapsed += dt;
@@ -1129,4 +1130,3 @@ scene.remove(later);
 await Promise.all([portraits, document.fonts.ready, compiled]);
 frame(performance.now());
 game.ready = true;
-hud.showReady();

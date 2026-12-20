@@ -75,10 +75,6 @@ export function createHud() {
       button.setAttribute('aria-label', full ? 'Leave full screen' : 'Full screen');
       setIcon(button, full ? 'exit-fullscreen' : 'fullscreen');
     },
-    // Everything's ready: show the start card's pictures and its buttons.
-    showReady() {
-      document.body.classList.remove('loading');
-    },
     hideStart() {
       $('start').hidden = true;
     },
