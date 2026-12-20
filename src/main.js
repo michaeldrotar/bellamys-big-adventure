@@ -235,6 +235,7 @@ hud.onVolume((volume) => heard(audio.setVolume(volume)));
 hud.onButton('seek-btn', () => hideAndSeek());
 hud.onButton('anyway-btn', () => playAnyway());
 hud.onButton('fullscreen-btn', () => toggleFullScreen());
+hud.onChoir((i) => playFriend(friends[i]));
 
 // Fill whatever room the browser gives the game, as the phone turns, goes full screen, or slides
 // its bars in and out.
@@ -335,11 +336,17 @@ function pullPrize(far) {
 function playFriend(friend) {
   if (!game.started || friend?.state !== 'home') return;
   audio.note(friend.freq);
-  drawFriends.models[friend.index].ring();
+  ringFriend(friend);
   hush(ECHO_WAIT + ROUND_REST);
   if (echo.notes.length >= ECHO_NOTES) return;
   echo.notes.push({ friend, at: elapsed });
   echo.wait = ECHO_WAIT;
+}
+
+// A friend at home rings, and its little bell at the top swings along.
+function ringFriend(friend) {
+  drawFriends.models[friend.index].ring();
+  hud.ringChoir(friend.index);
 }
 
 function singBack(dt) {
@@ -351,7 +358,7 @@ function singBack(dt) {
   for (const { friend, at } of notes) {
     const when = 0.3 + at - notes[0].at;
     audio.note(friend.freq, when, 0.16);
-    setTimeout(() => drawFriends.models[friend.index].ring(), when * 1000);
+    setTimeout(() => ringFriend(friend), when * 1000);
   }
   hush(0.3 + notes.at(-1).at - notes[0].at + ROUND_REST);
 }

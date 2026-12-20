@@ -107,6 +107,16 @@ svg.i {
   padding: 0.3em 0.7em;
 }
 
+#choir button {
+  display: grid;
+  justify-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
 /* Each bell swings from its loop. Hiding ones lean over in a pale wash of their colour. */
 #choir .i {
   --bell: color-mix(in srgb, var(--note) 45%, #fff);
@@ -115,21 +125,46 @@ svg.i {
   opacity: 0.8;
   rotate: -14deg;
   transform-origin: 50% 15%;
-  transition: opacity 0.4s, rotate 0.4s;
+  transition: opacity 0.4s, rotate 0.4s, width 0.4s, height 0.4s;
 }
 
-#choir .following {
+#choir .following .i {
   --bell: color-mix(in srgb, var(--note) 75%, #fff);
   opacity: 1;
   rotate: 0deg;
   animation: wiggle 1.2s ease-in-out infinite;
 }
 
+/* Once they're all home, the bells grow into buttons that ring them, each showing the number key
+   that rings it too. */
 #choir .home {
+  padding: 0 3px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#choir .home .i {
   --bell: var(--note);
+  width: 40px;
+  height: 40px;
   opacity: 1;
   rotate: 0deg;
   animation: pop 0.5s ease-out;
+}
+
+/* What the game says drops below them while they're big. */
+body:has(#choir .home) #toast {
+  top: 108px;
+}
+
+#choir kbd {
+  display: none;
+  margin-top: 2px;
+}
+
+body:not(.touch) #choir .home kbd {
+  display: block;
 }
 
 @keyframes wiggle {
@@ -869,6 +904,21 @@ body.touch #jump-btn {
     top: 76px;
     width: max-content;
   }
+
+  /* Once they're all home, the big bells take a row of their own under the sound, with what the
+     game says below them. */
+  body:has(#choir .home) .top-right {
+    top: 64px;
+  }
+
+  #choir .home .i {
+    width: 34px;
+    height: 34px;
+  }
+
+  body:has(#choir .home) #toast {
+    top: 128px;
+  }
 }
 
 /* Short screens, like a phone held sideways. */
@@ -891,6 +941,15 @@ body.touch #jump-btn {
   #choir .i {
     width: 20px;
     height: 20px;
+  }
+
+  #choir .home .i {
+    width: 34px;
+    height: 34px;
+  }
+
+  body:has(#choir .home) #toast {
+    top: 60px;
   }
 
   #toast {
