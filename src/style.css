@@ -462,6 +462,35 @@ kbd {
   margin: 0 auto 6px;
 }
 
+/* Till everything's ready, a bell swings where the pictures and buttons will be, and nothing in
+   play shows. */
+.loading .hud {
+  visibility: hidden;
+}
+
+.loader,
+.loading .card > :not(h1, .say, .loader) {
+  display: none;
+}
+
+.loading .loader {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 4px auto 0;
+  transform-origin: 50% 15%;
+  animation: swing 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
 /* The button to press next keeps still, with a shine sweeping across it now and then. */
 .candy.nudge {
   background:
