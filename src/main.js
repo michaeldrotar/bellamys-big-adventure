@@ -191,8 +191,8 @@ window.addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 const touch = createTouchControls({ onJump: () => (jumpQueued = true), onRing: () => ring() });
 
-// One finger (or the mouse) drags across to turn the bell, with the view swinging round behind it,
-// and a tap says where to go.
+// One finger (or the mouse) drags across to turn the bell, with the view swinging round behind it
+// so the scene follows the drag, and a tap says where to go.
 let drag = null;
 canvas.addEventListener('pointerdown', (event) => {
   if (drag) return;
@@ -206,8 +206,8 @@ canvas.addEventListener('pointermove', (event) => {
   Object.assign(drag, { x: event.clientX, y: event.clientY });
   if (drag.moved < TAP_SLOP) return;
   clearGoal();
-  player.heading.applyAxisAngle(player.dir, -across * DRAG_TURN);
-  view.forward.applyAxisAngle(player.dir, -across * DRAG_TURN);
+  player.heading.applyAxisAngle(player.dir, across * DRAG_TURN);
+  view.forward.applyAxisAngle(player.dir, across * DRAG_TURN);
 });
 const endDrag = (event) => {
   if (event.pointerId !== drag?.id) return;
