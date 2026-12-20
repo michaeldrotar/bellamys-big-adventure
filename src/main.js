@@ -177,6 +177,8 @@ let jumpQueued = false;
 const held = (...codes) => codes.some((code) => keys.has(code));
 
 window.addEventListener('keydown', (event) => {
+  // Shortcuts like ⌘A are for the browser, and a key pressed with ⌘ may never say it's let go.
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
   if (!game.started) {
     if (event.code === 'Enter' || event.code === 'Space') start();
@@ -197,14 +199,16 @@ window.addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 const touch = createTouchControls({ onJump: () => (jumpQueued = true), onRing: () => ring() });
 
-// One finger (or the mouse) drags across to turn the bell, with the view swinging round behind it
-// so the scene follows the drag, and a tap says where to go.
+// One finger (or the mouse's main button) drags across to turn the bell, with the view swinging
+// round behind it so the scene follows the drag, and a tap says where to go. The mouse's other
+// buttons are left alone, and bring up no menu over the game.
 let drag = null;
 canvas.addEventListener('pointerdown', (event) => {
-  if (drag) return;
+  if (drag || event.button !== 0) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 };
   canvas.setPointerCapture(event.pointerId);
 });
+canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 canvas.addEventListener('pointermove', (event) => {
   if (event.pointerId !== drag?.id) return;
   const across = event.clientX - drag.x;
