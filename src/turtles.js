@@ -7,7 +7,8 @@ import { groundAt } from './terrain.js';
 
 // A sandy ring in a summer meadow with four hungry turtles round the edge and berries rolling
 // about in the middle. Jump on a turtle's shell (or walk into it and hop up) and it stretches its
-// neck right out to gobble up any berries in reach. Gobbled berries grow back a while later.
+// neck right out to gobble up any berries in reach, told as a `snap` of its shell's colour. Gobbled
+// berries grow back a while later.
 
 const SAND = 5;
 const SPOTS = 5.5;
@@ -24,6 +25,7 @@ const NECK = [0.15, 2.9];
 const BITE = 0.75;
 const STRETCH = { out: 0.22, hold: 0.12, back: 0.45 };
 const SHELLS = [0x6fd6a0, 0x5ec8ff, 0xc9a0ff, 0xffb347];
+const SHELL_NAMES = ['green', 'blue', 'purple', 'orange'];
 const SKIN = 0xa8e6a0;
 
 const dome = (r) => new THREE.SphereGeometry(r, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -89,7 +91,7 @@ export const turtles = {
       world.colliders.push(back);
       world.platforms.push(back);
       // Which way it faces, and when it last stretched out.
-      return { ...parts, x, z, dir, floor: groundAt(dir).height, way: new THREE.Vector2(-x, -z).normalize(), snapped: -Infinity };
+      return { ...parts, shell: SHELL_NAMES[i], x, z, dir, floor: groundAt(dir).height, way: new THREE.Vector2(-x, -z).normalize(), snapped: -Infinity };
     });
 
     const berries = Array.from({ length: 12 }, (_, i) => {
@@ -125,7 +127,7 @@ export const turtles = {
       for (const pal of pals) {
         if (bell.landed && t - pal.snapped > 0.5 && arcBetween(bell.dir, pal.dir) < 1 && bell.height > pal.floor + 0.6) {
           pal.snapped = t;
-          on('snap', ground.spot(pal.x, pal.z, 1.2));
+          on('snap', ground.spot(pal.x, pal.z, 1.2), pal.shell);
         }
         const since = t - pal.snapped;
         const neck = reach(since);

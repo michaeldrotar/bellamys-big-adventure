@@ -4,6 +4,8 @@ import { addSnooze } from './snooze.js';
 import { tangentAt } from './sphere.js';
 
 export const RAINBOW = [0xff5d73, 0xff9f45, 0xffe156, 0x7be07b, 0x5ec8ff, 0x7a7cff, 0xc77dff];
+// What each colour of the rainbow is called.
+export const RAINBOW_NAMES = ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'];
 
 const part = (geometry, material, scale) => {
   const mesh = new THREE.Mesh(geometry, material);

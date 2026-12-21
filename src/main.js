@@ -172,6 +172,8 @@ const towerFoot = pointAt(NORTH, 0);
 const song = { beat: 0, part: 'waiting' };
 // The tune a little ringer has just played on the bells, waiting to be sung back.
 let echo = { notes: [], wait: 0 };
+// The colour of the rainbow waterfall stream the bell last walked through, till it's washed off.
+let painted = null;
 // Where a tap sent the bell, marked on the ground, while it heads there on its own.
 let goal = null;
 const marker = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.1, 8, 32), glow(0xfff3a0, { intensity: 1.6 }));
@@ -620,7 +622,7 @@ function callFriends() {
 function hearCall() {
   if (!call) return;
   const spotted = heardRing(friends, call.dir, elapsed - call.at);
-  if (spotted.length) joinLine(spotted, 0);
+  if (spotted.length) joinLine(spotted, 0, 'ring');
 }
 function drawCall() {
   if (!call) return;
@@ -637,12 +639,14 @@ function drawCall() {
 // Bumping into a bell friend hiding finds it too.
 function touchFriends() {
   const touched = findFriends(friends, player, TOUCH_REACH);
-  if (touched.length) joinLine(touched, 0);
+  if (touched.length) joinLine(touched, 0, 'touch');
 }
 
-// Each friend found rings its note as it joins the line, the first `at` seconds from now.
-function joinLine(spotted, at) {
-  tally.did('friends_found', spotted.length);
+// Each friend found, by a `ring` or a `touch`, rings its note as it joins the line, the first `at`
+// seconds from now.
+function joinLine(spotted, at, how) {
+  tally.did('friends_found', spotted.length, how);
+  if (game.boost > 0 && spotted.includes(beamFriend)) tally.count('friends_found_in_rainbow');
   if (rounds.count === 1 && friends.filter(found).length === spotted.length) tally.count('first_friend_seconds', elapsed - rounds.began);
   spotted.forEach((f, i) => {
     audio.note(f.freq, at + i * 0.25);
@@ -790,7 +794,8 @@ const PLAYED = {
   swoosh: { bits: SNOW, then: (_, dir) => audio.swish(hearing(dir, CALL_REACH).volume) },
   // Walking under a stream of the rainbow waterfall: Bellamy turns its colour with a splash and a
   // chime.
-  rainbow: { then: ({ color, freq }, dir) => {
+  rainbow: { then: ({ color, name, freq }, dir) => {
+    painted = name;
     bell.paint(color);
     bell.ring();
     audio.splash(0.5);
@@ -799,6 +804,7 @@ const PLAYED = {
   } },
   // Wading into the sparkling pool beside the falls: the colour washes off in a twirl of bubbles.
   wash: { bits: SUDS, ring: 3, then: () => {
+    painted = null;
     bell.paint();
     bell.twirl();
     audio.splash(0.5);
@@ -829,7 +835,7 @@ function played(what, at, kind) {
   then(kind, above.copy(at).normalize());
   if (style) bits.burst(at, above, style);
   if (grow) addRing(at, { color: 0xeafaff, grow, life: 1, opacity: 0.8 });
-  tally.played(what, above);
+  tally.played(what, above, kind);
 }
 
 // Bumping into something alive boops it, though not again straight away.
@@ -851,6 +857,7 @@ function runThroughFlowers(dt) {
   if (!flower) return;
   flower.touched = elapsed;
   flowerTune.wait = 0.14;
+  tally.count('flowers');
   boop(flower.at);
   audio.flower(FLOWER_TUNE[flowerTune.step++ % FLOWER_TUNE.length]);
 }
@@ -858,6 +865,7 @@ function runThroughFlowers(dt) {
 // Up off a mushroom, squashing it, high into the air with a twirl, and on toward wherever the bell
 // was going.
 function bounce(mushroom) {
+  tally.count('bounces_mushroom');
   boop(mushroom.at);
   Object.assign(player, { vy: BOUNCE, grounded: false, liquid: null });
   landing = null;
@@ -1013,7 +1021,7 @@ function updatePrizes(t, dt) {
   const prize = catchPrize(prizes, player);
   if (!prize) return;
   if (!prize.gold) {
-    tally.did('floating_bells');
+    tally.did('floating_bells', 1, prize.name);
     audio.boop(1, false);
     bits.burst(bell.object.position, player.dir, { ...SPARKLE, colors: [prize.color, prize.color, 0xffffff] });
     return;
@@ -1130,7 +1138,11 @@ function frame(now) {
   game.boost = Math.max(0, game.boost - dt);
 
   updatePegasus(elapsed, dt);
-  if (game.started) tally.tick(seconds, player.dir, ride.horse.rider);
+  if (game.started) {
+    tally.tick(seconds, {
+      dir: player.dir, riding: Boolean(ride.horse.rider), muted: audio.volume === 0, upright: innerHeight > innerWidth, painted,
+    });
+  }
   if (game.started && !game.won) {
     updatePlayer(dt);
     touchFriends();
