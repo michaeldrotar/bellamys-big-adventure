@@ -17,6 +17,7 @@ export const PRIZES = 24;
 const BALLOONS = 28;
 const GOLD = 0xffd84a;
 const COLORS = [0xff6f91, 0x5ec8ff, 0xb58cff, 0x7be07b];
+const COLOR_NAMES = ['pink', 'blue', 'purple', 'green'];
 export const BOOST_TIME = 180;
 const RESPAWN_TIME = 25;
 // How fast they drift, how hard they swing round, and how fast they swing from one way to the
@@ -68,7 +69,7 @@ export function spawnPrizes(nearby, rng, count = PRIZES + BALLOONS) {
   const prizes = [];
   for (let i = 0; i < count; i++) {
     const gold = i < PRIZES;
-    const prize = { dir: new THREE.Vector3(), heading: new THREE.Vector3(), gold, color: gold ? GOLD : COLORS[i % COLORS.length] };
+    const prize = { dir: new THREE.Vector3(), heading: new THREE.Vector3(), gold, color: gold ? GOLD : COLORS[i % COLORS.length], name: gold ? 'gold' : COLOR_NAMES[i % COLORS.length] };
     respawn(prize, nearby, rng, prizes);
     prizes.push(prize);
   }

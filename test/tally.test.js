@@ -8,23 +8,31 @@ const moles = { name: 'moles', dir: new THREE.Vector3(0, 0, 1), r: 6 };
 const nearMoles = stepFrom(moles.dir, tangentAt(moles.dir, 0), 2);
 const farAway = new THREE.Vector3(0, 0, -1);
 
-// Play on for `seconds`, eight frames a second, with the bell at `dir`, maybe riding.
-function play(tally, seconds, dir, riding = false) {
-  for (let t = 0; t < seconds; t += 0.125) tally.tick(0.125, dir, riding);
+// Play on for `seconds`, eight frames a second, with the bell at `dir`, maybe riding or otherwise.
+function play(tally, seconds, dir, state = {}) {
+  for (let t = 0; t < seconds; t += 0.125) tally.tick(0.125, { dir, ...state });
 }
 
 describe('the tally of play', () => {
-  it('counts time only while someone is playing, or riding the Pegasus', () => {
+  it('counts time spent playing apart from time left alone, on the Pegasus or not', () => {
     const tally = createTally([]);
     tally.used('keys');
     play(tally, IDLE + 20, farAway);
-    tally.tick(120, farAway, false);
-    play(tally, 10, farAway, true);
+    tally.tick(120, { dir: farAway });
+    play(tally, 10, farAway, { riding: true });
+    tally.used('keys');
+    play(tally, 5, farAway, { riding: true });
     const summary = tally.take();
-    expect(summary.active_seconds).toBe(IDLE + 10);
-    expect(summary.pegasus_seconds).toBe(10);
+    expect(summary).toMatchObject({ active_seconds: IDLE + 5, idle_seconds: 30, pegasus_seconds: 5, pegasus_idle_seconds: 10, fps: 8 });
     expect(summary[`${seasonAt(farAway)}_seconds`]).toBe(summary.active_seconds);
-    expect(summary.fps).toBe(8);
+  });
+
+  it('counts play time with the sound off or on, the screen upright or sideways, and the bell painted', () => {
+    const tally = createTally([]);
+    tally.used('keys');
+    play(tally, 2, farAway, { muted: true, upright: true, painted: 'red' });
+    play(tally, 3, farAway);
+    expect(tally.take()).toMatchObject({ muted_seconds: 2, sound_seconds: 3, upright_seconds: 2, sideways_seconds: 3, painted_red_seconds: 2 });
   });
 
   it('counts the seconds each way to play is used, and which is used most', () => {
@@ -48,8 +56,8 @@ describe('the tally of play', () => {
     play(tally, 2, nearMoles);
     tally.played('bonk', nearMoles);
     tally.played('bonk', nearMoles);
-    play(tally, 2, nearMoles, true);
-    expect(tally.take()).toMatchObject({ moles_visits: 2, moles_seconds: 5, moles_plays: 1, first_activities: ['moles'] });
+    play(tally, 2, nearMoles, { riding: true });
+    expect(tally.take()).toMatchObject({ moles_visits: 2, moles_seconds: 5, moles_plays: 1, bounces_mole: 3, first_activities: ['moles'] });
   });
 
   it('notes the first few different things a player does, toys included', () => {
@@ -61,6 +69,15 @@ describe('the tally of play', () => {
     tally.did('pegasus_rides');
     tally.played('hat', farAway);
     expect(tally.take()).toMatchObject({ puddles: 2, friends_found: 2, boops: 1, hats: 1, first_activities: ['puddles', 'friends_found', 'pegasus_rides'] });
+  });
+
+  it('counts each kind of a thing apart, by the name the game gives it', () => {
+    const tally = createTally([]);
+    tally.played('hat', farAway, 'top hat');
+    tally.played('rainbow', farAway, { name: 'red', freq: 523.25 });
+    tally.played('pop', farAway, 1046.5);
+    tally.did('friends_found', 2, 'ring');
+    expect(tally.take()).toMatchObject({ hats_top_hat: 1, waterfall_streams_red: 1, bubbles_popped: 1, friends_found_ring: 2 });
   });
 
   it('hands over only what is new since it was last taken', () => {

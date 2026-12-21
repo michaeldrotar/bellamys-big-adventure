@@ -4,10 +4,10 @@ import { arcBetween } from './sphere.js';
 // A tally of how Wibblewom gets played, to learn what's fun without knowing who's playing: how
 // long someone actually plays, where they hang about, which games and toys they play with, what
 // they do first, and which ways they play, by keys, mouse, touch, the thumbstick or the buttons.
-// Time only counts while they're playing, not while the game sits there with nobody at it.
+// Time spent playing is counted apart from time the game sits there with nobody at it, which is
+// counted as idle, Pegasus rides included, so a ride left to fly on its own shows up as idle.
 
-// Seconds after the last press, click, tap or push that a player's taken to have wandered off,
-// unless they're up on the Pegasus, taking in the view.
+// Seconds after the last press, click, tap, push or drag that a player's taken to have wandered off.
 export const IDLE = 30;
 // Where the bell is gets looked at once every this many seconds of play.
 const SAMPLE = 1;
@@ -20,13 +20,22 @@ const FIRSTS = 3;
 const ON_THEIR_OWN = new Set(['peek', 'whee', 'swoosh', 'standup']);
 // Toys all about Wibblewom, by what they do, and what they're counted as.
 const TOYS = { splash: 'puddles', fluff: 'dandelions', leaves: 'leaf_piles', snowman: 'snowmen', hat: 'hats' };
+// Things done in the games that are counted too, besides being a play at the game.
+const DONE = { pop: 'bubbles_popped', bonk: 'bounces', snap: 'turtle_jumps', rainbow: 'waterfall_streams', wash: 'washes' };
+// The kind of each toy or thing done, counted apart from the other kinds of it, from what the game
+// says about it, where that's not already the kind's name. Anything else the game says, such as a
+// note to play, isn't a kind.
+const KINDS = { bonk: () => 'mole', rainbow: ({ name }) => name };
+const kindOf = (what, said) => KINDS[what]?.(said) ?? (typeof said === 'string' ? said : null);
 
 // A tally of play among `sites`, the games and landmarks, each { name, dir, r }.
 // - `used(how)` says a way to play, such as 'keys' or 'touch_tap', was just used.
-// - `tick(seconds, dir, riding)` moves time on by the real `seconds` since the last frame, with
-//   the bell at `dir` and maybe riding the Pegasus.
-// - `played(what, dir)` notes something that happened at `dir`, as the games and toys tell it.
-// - `did(what, n)` notes something the player did, which may be among the first things they did.
+// - `tick(seconds, { dir, riding, muted, upright, painted })` moves time on by the real `seconds`
+//   since the last frame, with the bell at `dir`, maybe riding the Pegasus, with the sound off, the
+//   screen taller than it's wide, or the bell `painted` a colour by the waterfall.
+// - `played(what, dir, kind)` notes something that happened at `dir`, as the games and toys tell it.
+// - `did(what, n, kind)` notes something the player did, which may be among the first things they
+//   did, maybe of some `kind`, counted apart from the other kinds of it.
 // - `count(what, n)` adds to anything else worth knowing.
 // - `take()` hands over everything since it was last taken, or nothing if there's nothing new.
 export function createTally(sites) {
@@ -47,22 +56,31 @@ export function createTally(sites) {
 
   const count = (what, n = 1) => (counts[what] = (counts[what] ?? 0) + n);
   const first = (what) => firsts.length < FIRSTS && !firsts.includes(what) && firsts.push(what);
-  function did(what, n = 1) {
-    count(what, n);
+  // Count `what`, or the `kind` of it.
+  const countKind = (what, n, kind) => count(kind ? `${what}_${kind.replaceAll(' ', '_')}` : what, n);
+  function did(what, n = 1, kind = null) {
+    countKind(what, n, kind);
     first(what);
   }
 
-  // Look at where the bell's been for the last `span` seconds.
-  function sample(span, dir, riding) {
+  // Look at where the bell's been and how it's been played for the last `span` seconds.
+  function sample(span, { dir, riding, muted, upright, painted }) {
     const site = riding ? null : sites.find((s) => arcBetween(dir, s.dir) < s.r) ?? null;
     if (site !== here) {
       here = site;
       playedHere = false;
       if (site) count(`${site.name}_visits`);
     }
-    if (!riding && clock - span - lastUsed >= IDLE) return;
+    if (clock - span - lastUsed >= IDLE) {
+      count('idle_seconds', span);
+      if (riding) count('pegasus_idle_seconds', span);
+      return;
+    }
     count('active_seconds', span);
     count(`${seasonAt(dir)}_seconds`, span);
+    count(muted ? 'muted_seconds' : 'sound_seconds', span);
+    count(upright ? 'upright_seconds' : 'sideways_seconds', span);
+    if (painted) count(`painted_${painted}_seconds`, span);
     if (here) count(`${here.name}_seconds`, span);
     if (riding) count('pegasus_seconds', span);
     for (const [how, at] of Object.entries(usedAt)) if (clock - at <= span) count(`input_${how}_seconds`, span);
@@ -73,18 +91,19 @@ export function createTally(sites) {
       usedAt[how] = clock;
       lastUsed = clock;
     },
-    tick(seconds, dir, riding) {
+    tick(seconds, state) {
       if (seconds > PAUSE) return;
       clock += seconds;
       frames++;
       shown += seconds;
       since += seconds;
       if (since < SAMPLE) return;
-      sample(since, dir, riding);
+      sample(since, state);
       since = 0;
     },
-    played(what, dir) {
-      if (TOYS[what]) return did(TOYS[what]);
+    played(what, dir, kind) {
+      if (TOYS[what]) return did(TOYS[what], 1, kindOf(what, kind));
+      if (DONE[what]) countKind(DONE[what], 1, kindOf(what, kind));
       if (ON_THEIR_OWN.has(what) || !here || playedHere || arcBetween(dir, here.dir) >= here.r) return;
       playedHere = true;
       count(`${here.name}_plays`);

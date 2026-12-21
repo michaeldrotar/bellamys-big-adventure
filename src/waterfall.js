@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { layout } from './clearing.js';
 import { ALIVE, softDot } from './materials.js';
-import { RAINBOW } from './pegasus.js';
+import { RAINBOW, RAINBOW_NAMES } from './pegasus.js';
 import { Kit, model, smiley } from './props.js';
 import { arcBetween, pointAt } from './sphere.js';
 import { groundAt } from './terrain.js';
@@ -185,7 +185,7 @@ export const waterfall = {
       const band = Math.floor((flat.x + FALLS.wide / 2) / STREAM);
       const inside = near && Math.abs(flat.y - CURTAIN) < UNDER && band >= 0 && band < RAINBOW.length && bell.height < floor + FALLS.high;
       const now = inside ? band : -1;
-      if (now >= 0 && now !== under) on('rainbow', pointAt(bell.dir, bell.height + 1, new THREE.Vector3()), { color: RAINBOW[now], freq: CHIMES[now] });
+      if (now >= 0 && now !== under) on('rainbow', pointAt(bell.dir, bell.height + 1, new THREE.Vector3()), { color: RAINBOW[now], name: RAINBOW_NAMES[now], freq: CHIMES[now] });
       under = now;
       const wading = near && flat.distanceTo(bathAt) < BATH.r && bell.height < floor + 0.5;
       if (wading && !bathing) on('wash', pointAt(bell.dir, bell.height, new THREE.Vector3()));
