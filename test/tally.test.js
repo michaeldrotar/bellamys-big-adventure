@@ -64,18 +64,27 @@ describe('the tally of play', () => {
     tally.played('bonk', nearMoles);
     tally.played('bonk', nearMoles);
     play(tally, 2, nearMoles, { riding: true });
-    expect(tally.take()).toMatchObject({ moles_visits: 2, moles_seconds: 5, moles_plays: 1, bounces_mole: 3, first_activities: ['moles'] });
+    expect(tally.take()).toMatchObject({ moles_visits: 2, moles_seconds: 5, moles_plays: 1, bounces_mole: 3 });
   });
 
-  it('notes the first few different things a player does, toys included', () => {
-    const tally = createTally([]);
-    tally.played('splash', farAway);
+  it('notes the pastimes a player keeps coming back to, in order, and the time spent at each', () => {
+    const tally = createTally([moles]);
+    tally.used('keys');
     tally.did('friends_found', 2);
-    tally.played('splash', farAway);
-    tally.count('boops');
-    tally.did('pegasus_rides');
-    tally.played('hat', farAway);
-    expect(tally.take()).toMatchObject({ puddles: 2, friends_found: 2, boops: 1, hats: 1, first_activities: ['puddles', 'friends_found', 'pegasus_rides'] });
+    for (let i = 0; i < 3; i++) tally.played('splash', farAway);
+    play(tally, 2, farAway);
+    for (let i = 0; i < 3; i++) tally.played('bonk', nearMoles);
+    tally.did('boops', 1, 'tap');
+    tally.count('boops_bump');
+    for (let s = 0; s < IDLE + 3; s++) {
+      tally.used('keys');
+      play(tally, 1, farAway);
+    }
+    play(tally, 1, farAway, { riding: true });
+    expect(tally.take()).toMatchObject({
+      puddles: 3, boops_tap: 1, pastimes_chosen: ['toys', 'games'],
+      pastime_toys_seconds: 2, pastime_critters_seconds: IDLE, pastime_wandering_seconds: 3, pastime_exploring_seconds: 1,
+    });
   });
 
   it('counts each kind of a thing apart, by the name the game gives it', () => {

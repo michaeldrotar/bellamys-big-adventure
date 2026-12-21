@@ -2,8 +2,9 @@ import { seasonAt } from './seasons.js';
 import { arcBetween } from './sphere.js';
 
 // A tally of how Wibblewom gets played, to learn what's fun without knowing who's playing: how
-// long someone actually plays, where they hang about, which games and toys they play with, what
-// they do first, and which ways they play, by keys, mouse, touch, the thumbstick or the buttons.
+// long someone actually plays, where they hang about, which games and toys they play with, which
+// pastimes they keep coming back to, and which ways they play, by keys, mouse, touch, the
+// thumbstick or the buttons.
 // Time spent playing is counted apart from time the game sits there with nobody at it, which is
 // counted as idle, Pegasus rides included, so a ride left to fly on its own shows up as idle.
 
@@ -17,8 +18,17 @@ const PAUSE = 1;
 // a hitch, a moment the game visibly stalls.
 const SLOW = 30;
 const HITCH = 0.1;
-// How many of the first things a player does get noted, in order.
-const FIRSTS = 3;
+// How many times a pastime gets taken up before it's taken as chosen, not just come across.
+const KEEPS = 3;
+// The pastime each thing done is part of. Everything played in the games is a game, and arriving
+// at a game or landmark is exploring.
+const PASTIMES = {
+  friends_found: 'hide_and_seek', golden_bells: 'hide_and_seek',
+  boops: 'critters',
+  bounces: 'toys', puddles: 'toys', dandelions: 'toys', leaf_piles: 'toys', snowmen: 'toys', hats: 'toys', floating_bells: 'toys',
+  notes: 'music', tunes_sung_back: 'music', flowers: 'music',
+  pegasus_rides: 'exploring',
+};
 // What goes on in the games with nobody playing: moles peeking out, penguins sliding, and things
 // standing back up.
 const ON_THEIR_OWN = new Set(['peek', 'whee', 'swoosh', 'standup']);
@@ -38,13 +48,12 @@ const kindOf = (what, said) => KINDS[what]?.(said) ?? (typeof said === 'string' 
 //   since the last frame, with the bell at `dir`, maybe riding the Pegasus, with the sound off, the
 //   screen taller than it's wide, or the bell `painted` a colour by the waterfall.
 // - `played(what, dir, kind)` notes something that happened at `dir`, as the games and toys tell it.
-// - `did(what, n, kind)` notes something the player did, which may be among the first things they
-//   did, maybe of some `kind`, counted apart from the other kinds of it.
+// - `did(what, n, kind)` notes something the player did, part of one of the pastimes, maybe of some
+//   `kind`, counted apart from the other kinds of it.
 // - `count(what, n)` adds to anything else worth knowing.
 // - `take()` hands over everything since it was last taken, or nothing if there's nothing new.
 export function createTally(sites) {
   let counts = {};
-  const firsts = [];
   // Seconds of play so far, when each way to play was last used, and when anything was.
   let clock = 0;
   const usedAt = {};
@@ -60,14 +69,26 @@ export function createTally(sites) {
   // The game or landmark the bell is at, and whether it's played there yet this time round.
   let here = null;
   let playedHere = false;
+  // How many times each pastime's been taken up, the ones chosen, in order, and the one last taken
+  // up, and when.
+  const tries = {};
+  const chosen = [];
+  let pastime = null;
+  let pastimeAt = -Infinity;
 
   const count = (what, n = 1) => (counts[what] = (counts[what] ?? 0) + n);
-  const first = (what) => firsts.length < FIRSTS && !firsts.includes(what) && firsts.push(what);
+  function takeUp(what) {
+    if (!what) return;
+    tries[what] = (tries[what] ?? 0) + 1;
+    if (tries[what] === KEEPS) chosen.push(what);
+    pastime = what;
+    pastimeAt = clock;
+  }
   // Count `what`, or the `kind` of it.
   const countKind = (what, n, kind) => count(kind ? `${what}_${kind.replaceAll(' ', '_')}` : what, n);
   function did(what, n = 1, kind = null) {
     countKind(what, n, kind);
-    first(what);
+    takeUp(PASTIMES[what]);
   }
 
   // Look at where the bell's been and how it's been played for the last `span` seconds.
@@ -76,7 +97,10 @@ export function createTally(sites) {
     if (site !== here) {
       here = site;
       playedHere = false;
-      if (site) count(`${site.name}_visits`);
+      if (site) {
+        count(`${site.name}_visits`);
+        takeUp('exploring');
+      }
     }
     if (clock - span - lastUsed >= IDLE) {
       count('idle_seconds', span);
@@ -85,6 +109,7 @@ export function createTally(sites) {
     }
     count('active_seconds', span);
     count(`${seasonAt(dir)}_seconds`, span);
+    count(`pastime_${riding ? 'exploring' : clock - span - pastimeAt < IDLE ? pastime : 'wandering'}_seconds`, span);
     count(muted ? 'muted_seconds' : 'sound_seconds', span);
     count(upright ? 'upright_seconds' : 'sideways_seconds', span);
     if (painted) count(`painted_${painted}_seconds`, span);
@@ -116,11 +141,15 @@ export function createTally(sites) {
     },
     played(what, dir, kind) {
       if (TOYS[what]) return did(TOYS[what], 1, kindOf(what, kind));
-      if (DONE[what]) countKind(DONE[what], 1, kindOf(what, kind));
+      const done = DONE[what];
+      if (done) {
+        countKind(done, 1, kindOf(what, kind));
+        takeUp('games');
+      }
       if (ON_THEIR_OWN.has(what) || !here || playedHere || arcBetween(dir, here.dir) >= here.r) return;
       playedHere = true;
       count(`${here.name}_plays`);
-      first(here.name);
+      if (!done) takeUp('games');
     },
     did,
     count,
@@ -129,7 +158,7 @@ export function createTally(sites) {
       const summary = Object.fromEntries(Object.entries(counts).map(([what, n]) => [what, Math.round(n)]));
       const inputs = Object.keys(summary).filter((what) => what.startsWith('input_'));
       if (inputs.length) summary.main_input = inputs.reduce((a, b) => (summary[b] > summary[a] ? b : a)).replace(/^input_|_seconds$/g, '');
-      if (firsts.length) summary.first_activities = [...firsts];
+      if (chosen.length) summary.pastimes_chosen = [...chosen];
       if (shown) summary.fps = Math.round(frames / shown);
       if (lowest < Infinity) summary.fps_low = Math.round(lowest);
       counts = {};

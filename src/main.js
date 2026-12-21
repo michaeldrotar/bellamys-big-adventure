@@ -330,7 +330,7 @@ function tapPerch(far, ground) {
 function tapThing(far) {
   const hit = raycaster.intersectObjects(world.boopables, false).find((h) => h.distance < far + 1);
   if (!hit) return;
-  tally.count('boops');
+  tally.did('boops', 1, 'tap');
   const { at, voice, giggle } = hit.object.userData.boop(hit.instanceId);
   if (voice) {
     critterSays(voice, 'giggle', at.clone().normalize());
@@ -384,7 +384,7 @@ function singBack(dt) {
   const { notes } = echo;
   echo = { notes: [], wait: 0 };
   if (notes.length < 2) return;
-  tally.count('tunes_sung_back');
+  tally.did('tunes_sung_back');
   for (const { friend, at } of notes) {
     const when = 0.3 + at - notes[0].at;
     audio.note(friend.freq, when, 0.16);
@@ -842,7 +842,7 @@ function played(what, at, kind) {
 function bumpInto(thing) {
   if (!thing?.at || elapsed - thing.booped < 1) return;
   thing.booped = elapsed;
-  tally.count('boops');
+  tally.count('boops_bump');
   boop(thing.at);
   audio.boop(thing.r, thing.giggle);
 }
@@ -857,7 +857,7 @@ function runThroughFlowers(dt) {
   if (!flower) return;
   flower.touched = elapsed;
   flowerTune.wait = 0.14;
-  tally.count('flowers');
+  tally.did('flowers');
   boop(flower.at);
   audio.flower(FLOWER_TUNE[flowerTune.step++ % FLOWER_TUNE.length]);
 }
@@ -865,7 +865,7 @@ function runThroughFlowers(dt) {
 // Up off a mushroom, squashing it, high into the air with a twirl, and on toward wherever the bell
 // was going.
 function bounce(mushroom) {
-  tally.count('bounces_mushroom');
+  tally.did('bounces', 1, 'mushroom');
   boop(mushroom.at);
   Object.assign(player, { vy: BOUNCE, grounded: false, liquid: null });
   landing = null;
