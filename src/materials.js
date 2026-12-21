@@ -179,6 +179,7 @@ function extend(material, name, change) {
 }
 
 const cache = new Map();
+const shadowMotion = new WeakMap();
 const cached = (key, make) => {
   if (!cache.has(key)) cache.set(key, make());
   return cache.get(key);
@@ -204,16 +205,19 @@ export function toon(
     });
     material.customProgramCacheKey = () => 'toon';
     if (rim) rimmed(material);
+    if (sway || alive) shadowMotion.set(material, { sway, alive });
     return moving(material, { sway, alive, see });
   });
 }
 
-// Copies cast their shadows with a material of their own, those each tinted their own colour apart
-// from the rest, so drawing shadows never swaps programs back and forth either.
-const CASTS = { tinted: new THREE.MeshDepthMaterial(), plain: new THREE.MeshDepthMaterial() };
+// Copies bend the same way when they draw and when they cast a shadow.
 export function castShadows(root) {
   root.traverse((object) => {
-    if (object.isInstancedMesh && object.castShadow) object.customDepthMaterial = object.instanceColor ? CASTS.tinted : CASTS.plain;
+    if (!object.isInstancedMesh || !object.castShadow) return;
+    const { sway = false, alive = false } = shadowMotion.get(object.material) ?? {};
+    const tint = Boolean(object.instanceColor);
+    object.customDepthMaterial = cached(`depth:${tint}:${sway}:${alive}`, () =>
+      moving(new THREE.MeshDepthMaterial(), { sway, alive }));
   });
 }
 

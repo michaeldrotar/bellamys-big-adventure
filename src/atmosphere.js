@@ -218,12 +218,13 @@ export function createAtmosphere(scene, bloom) {
   light.shadow.mapSize.set(2048, 2048);
   const cam = light.shadow.camera;
   cam.layers.enable(SHADOW_ONLY);
-  cam.left = cam.bottom = -34;
-  cam.right = cam.top = 34;
+  cam.left = cam.bottom = -24;
+  cam.right = cam.top = 24;
   cam.near = 1;
   cam.far = 160;
+  cam.updateProjectionMatrix();
   light.shadow.bias = -0.001;
-  light.shadow.normalBias = 0.08;
+  light.shadow.normalBias = 0.12;
   scene.add(hemi, light, light.target);
   scene.fog = new THREE.Fog(0xffffff, 45, 170);
 
@@ -269,8 +270,11 @@ export function createAtmosphere(scene, bloom) {
       moonDir.copy(east).multiplyScalar(-Math.cos(sunAngle)).addScaledVector(up, -sunHeight - 0.1).addScaledVector(north, -0.35).normalize();
       light.color.copy(color('sun', tmp));
       light.intensity = amount('sunPower') * (0.3 + 0.7 * smoothstep(0, 0.2, Math.abs(sunHeight)));
+      const lightDir = sunHeight >= 0 ? sunDir : moonDir;
+      // Long shadows from light near the horizon stay faint against the painted surfaces.
+      light.shadow.intensity = THREE.MathUtils.lerp(0.2, 0.8, smoothstep(0, 0.5, lightDir.dot(up)));
       light.target.position.copy(focus);
-      light.position.copy(focus).addScaledVector(sunHeight >= 0 ? sunDir : moonDir, 70);
+      light.position.copy(focus).addScaledVector(lightDir, 70);
       light.shadow.camera.up.copy(north);
 
       // However high they are, the sun and moon show a little below the top of the view, so
