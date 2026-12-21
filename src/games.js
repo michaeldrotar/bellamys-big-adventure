@@ -10,9 +10,11 @@ import { stepping } from './stepping.js';
 import { turtles } from './turtles.js';
 import { waterfall } from './waterfall.js';
 
-// Little games to stumble on round Wibblewom, each in a clearing of its own. Nothing is scored.
-// Whatever happens is told to `on(what, at, kind)`, as with everything else to play with.
-export const GAMES = [race, moles, turtles, dominoes, machine, slide, waterfall, apples, bowling, bubbles, stepping];
+// Little games to stumble on round Wibblewom, each in a clearing of its own and known by its
+// `name`. Nothing is scored. Whatever happens is told to `on(what, at, kind)`, as with everything
+// else to play with.
+export const GAMES = Object.entries({ race, moles, turtles, dominoes, machine, slide, waterfall, apples, bowling, bubbles, stepping })
+  .map(([name, game]) => ({ name, ...game }));
 
 // Set up every game, and every landmark, in the clearing the world kept for it. Returns
 // `update(t, dt, bell, on)`, with the bell's { dir, height, vel, grounded, radius }.
