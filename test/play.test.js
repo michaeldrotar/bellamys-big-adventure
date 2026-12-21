@@ -46,3 +46,27 @@ describe('dressing up', () => {
     expect(passDown(line.slice(0, 3), 'crown')).toBe('cap');
   });
 });
+
+it('blows and regrows a dandelion even while it is culled', () => {
+  const playWorld = { root: new THREE.Group(), colliders: [] };
+  const play = createPlay(playWorld, createRng(1));
+  const [, puffs] = playWorld.root.children.filter((mesh) => mesh.count === 60);
+  const at = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(puffs.instanceMatrix.array));
+  const dir = at.clone().normalize();
+  const bell = { dir, height: groundAt(dir).height + 5, vel: new THREE.Vector3(), radius: 0.9 };
+  const near = ({ center }) => center.distanceToSquared(at) < 1e-6;
+  const visible = { sees: near, casts: () => false };
+  const heard = [];
+
+  play.cull({ sees: () => false, casts: () => false });
+  expect(puffs.count).toBe(0);
+  play.ring(0, dir, (what, point) => { if (point.distanceToSquared(at) < 1e-6) heard.push(what); });
+  play.update(0, 0, bell, () => {});
+  play.cull(visible);
+  expect(heard).toEqual(['fluff']);
+  expect(puffs.count).toBe(0);
+
+  play.update(21, 1, bell, () => {});
+  play.cull(visible);
+  expect(puffs.count).toBe(1);
+});

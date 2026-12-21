@@ -4,6 +4,43 @@ import { PLANET_RADIUS } from './sphere.js';
 
 export const SHADOW_ONLY = 1;
 
+export function extentFromOrigin(meshes) {
+  return meshes.reduce((largest, { geometry }) => {
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    const { center, radius } = geometry.boundingSphere;
+    return Math.max(largest, center.length() + radius);
+  }, 0);
+}
+
+export function setCopy(meshes, i, pose, color) {
+  for (const mesh of meshes) {
+    mesh.setMatrixAt(i, pose);
+    if (mesh.instanceColor) mesh.setColorAt(i, color);
+  }
+}
+
+// Visible copies go first in the buffer, followed by copies that only cast a shadow.
+export function prepareCopyShadows(meshes) {
+  for (const mesh of meshes) {
+    if (!mesh.castShadow) continue;
+    mesh.onBeforeShadow = () => (mesh.count = mesh.userData.shadowCount);
+    mesh.onAfterShadow = () => (mesh.count = mesh.userData.visibleCount);
+  }
+}
+
+export function showCopies(meshes, visible, total) {
+  for (const mesh of meshes) {
+    const shadow = mesh.castShadow ? total : visible;
+    mesh.visible = shadow > 0;
+    mesh.layers.set(visible ? 0 : SHADOW_ONLY);
+    mesh.count = mesh.userData.visibleCount = visible;
+    mesh.userData.shadowCount = shadow;
+    if (!mesh.visible) continue;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
+}
+
 // This sphere sits below the lowest terrain, including the bottoms of ponds.
 const planet = new THREE.Sphere(new THREE.Vector3(), PLANET_RADIUS - 6);
 

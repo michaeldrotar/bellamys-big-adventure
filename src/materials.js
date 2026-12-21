@@ -78,6 +78,7 @@ export const ALIVE = {
   bell: { value: new THREE.Vector3(0, 1e6, 0) },
   boops: { value: Array.from({ length: BOOPS }, () => new THREE.Vector4(0, 1e6, 0, -100)) },
 };
+export const aliveMotion = (extent, scale) => (0.14 * extent + 0.35) * scale;
 let nextBoop = 0;
 
 // Boop whatever stands `at` this spot, so it jiggles and hops.
