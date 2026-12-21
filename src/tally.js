@@ -13,6 +13,10 @@ export const IDLE = 30;
 const SAMPLE = 1;
 // A gap longer than this many seconds between frames is the game put away and brought back.
 const PAUSE = 1;
+// Frames a second below which play's taken to be slow, and a frame longer than this many seconds is
+// a hitch, a moment the game visibly stalls.
+const SLOW = 30;
+const HITCH = 0.1;
 // How many of the first things a player does get noted, in order.
 const FIRSTS = 3;
 // What goes on in the games with nobody playing: moles peeking out, penguins sliding, and things
@@ -47,9 +51,12 @@ export function createTally(sites) {
   let lastUsed = -Infinity;
   // Seconds since where the bell is was last looked at.
   let since = 0;
-  // Frames drawn, and the seconds they took, for how smoothly the game runs.
+  // Frames drawn, and the seconds they took, for how smoothly the game runs, with the frames drawn
+  // since the bell was last looked at, and the fewest frames a second there's been.
   let frames = 0;
   let shown = 0;
+  let sampled = 0;
+  let lowest = Infinity;
   // The game or landmark the bell is at, and whether it's played there yet this time round.
   let here = null;
   let playedHere = false;
@@ -95,11 +102,17 @@ export function createTally(sites) {
       if (seconds > PAUSE) return;
       clock += seconds;
       frames++;
+      sampled++;
       shown += seconds;
       since += seconds;
+      if (seconds > HITCH) count('hitches');
       if (since < SAMPLE) return;
+      const rate = sampled / since;
+      if (rate < SLOW) count('slow_seconds', since);
+      lowest = Math.min(lowest, rate);
       sample(since, state);
       since = 0;
+      sampled = 0;
     },
     played(what, dir, kind) {
       if (TOYS[what]) return did(TOYS[what], 1, kindOf(what, kind));
@@ -118,9 +131,11 @@ export function createTally(sites) {
       if (inputs.length) summary.main_input = inputs.reduce((a, b) => (summary[b] > summary[a] ? b : a)).replace(/^input_|_seconds$/g, '');
       if (firsts.length) summary.first_activities = [...firsts];
       if (shown) summary.fps = Math.round(frames / shown);
+      if (lowest < Infinity) summary.fps_low = Math.round(lowest);
       counts = {};
       frames = 0;
       shown = 0;
+      lowest = Infinity;
       return summary;
     },
   };
