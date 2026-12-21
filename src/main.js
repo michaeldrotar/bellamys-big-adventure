@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { track } from './analytics.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
@@ -26,6 +27,7 @@ import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, spawnPrizes, stepPrizes } from './prizes.js';
 import { createRide } from './ride.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
+import { createTally } from './tally.js';
 import { BEAT, notesBetween, roundBeats } from './song.js';
 import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
 import { groundAt, groundHit } from './terrain.js';
@@ -89,6 +91,16 @@ composer.addPass(new OutputPass());
 
 const world = buildWorld({ sites: [...GAMES, ...LANDMARKS] });
 scene.add(world.root);
+// How it all gets played, at every game and landmark and at the Jingle Tower.
+const tally = createTally([...world.sites, { name: 'tower', dir: NORTH, r: TOWER_REACH }]);
+// What's been played goes off whenever the game's put away, and every so often on a long play.
+const REPORT_EVERY = 15 * 60;
+function report() {
+  const summary = tally.take();
+  if (summary) track('play_summary', { ...summary, muted: audio.volume === 0 }, { beacon: true });
+}
+document.addEventListener('visibilitychange', () => document.hidden && report());
+setInterval(report, REPORT_EVERY * 1000);
 const atmosphere = createAtmosphere(scene, bloom);
 const bell = createBell();
 scene.add(bell.object);
@@ -188,6 +200,7 @@ window.addEventListener('keydown', (event) => {
     if (event.code === 'Enter' || event.code === 'Space') start();
     return;
   }
+  tally.used(/^Digit/.test(event.code) ? 'number_keys' : 'keys');
   keys.add(event.code);
   if (event.repeat) return;
   if (event.code === 'Space') jumpQueued = true;
@@ -202,6 +215,10 @@ window.addEventListener('keyup', (event) => keys.delete(event.code));
 window.addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 const touch = createTouchControls({ onJump: () => (jumpQueued = true), onRing: () => ring() });
+document.addEventListener('pointerdown', (event) => event.target.closest?.('button') && tally.used('buttons'), { capture: true });
+// A tap or drag, by mouse or by touch, as the tally calls it.
+const POINTING = { mouse: { tap: 'mouse_click', drag: 'mouse_drag' }, touch: { tap: 'touch_tap', drag: 'touch_drag' } };
+const pointing = (event, how) => POINTING[event.pointerType === 'mouse' ? 'mouse' : 'touch'][how];
 
 // One finger (or the mouse's main button) drags across to turn the bell, with the view swinging
 // round behind it so the scene follows the drag, and a tap says where to go. The mouse's other
@@ -219,6 +236,7 @@ canvas.addEventListener('pointermove', (event) => {
   drag.moved += Math.hypot(across, event.clientY - drag.y);
   Object.assign(drag, { x: event.clientX, y: event.clientY });
   if (drag.moved < TAP_SLOP) return;
+  tally.used(pointing(event, 'drag'));
   canvas.classList.add('dragging');
   clearGoal();
   player.heading.applyAxisAngle(player.dir, across * DRAG_TURN);
@@ -226,7 +244,10 @@ canvas.addEventListener('pointermove', (event) => {
 });
 const endDrag = (event) => {
   if (event.pointerId !== drag?.id) return;
-  if (event.type === 'pointerup' && drag.moved < TAP_SLOP) tap(event);
+  if (event.type === 'pointerup' && drag.moved < TAP_SLOP) {
+    tally.used(pointing(event, 'tap'));
+    tap(event);
+  }
   drag = null;
   canvas.classList.remove('dragging');
 };
@@ -307,6 +328,7 @@ function tapPerch(far, ground) {
 function tapThing(far) {
   const hit = raycaster.intersectObjects(world.boopables, false).find((h) => h.distance < far + 1);
   if (!hit) return;
+  tally.count('boops');
   const { at, voice, giggle } = hit.object.userData.boop(hit.instanceId);
   if (voice) {
     critterSays(voice, 'giggle', at.clone().normalize());
@@ -339,6 +361,7 @@ function pullPrize(far) {
 // again.
 function playFriend(friend) {
   if (!game.started || friend?.state !== 'home') return;
+  tally.did('notes');
   audio.note(friend.freq);
   ringFriend(friend);
   hush(ECHO_WAIT + ROUND_REST);
@@ -359,6 +382,7 @@ function singBack(dt) {
   const { notes } = echo;
   echo = { notes: [], wait: 0 };
   if (notes.length < 2) return;
+  tally.count('tunes_sung_back');
   for (const { friend, at } of notes) {
     const when = 0.3 + at - notes[0].at;
     audio.note(friend.freq, when, 0.16);
@@ -479,10 +503,15 @@ function twirlFriends(at, gap) {
   friends.forEach((f, i) => setTimeout(() => drawFriends.models[f.index].twirl(), (at + i * gap) * 1000));
 }
 
+// Rounds of hide and seek: how many have been played, and when this one began.
+const rounds = { count: 0, began: 0 };
+
 // Off to play hide and seek: the friends ring their notes and twirl in the order they dash off,
 // while a picture says so for this many seconds.
 const SEE_OFF = 4;
 function seeOff() {
+  Object.assign(rounds, { count: rounds.count + 1, began: elapsed });
+  track('round_started', { round: rounds.count });
   friends.forEach((f, i) => audio.note(f.freq, 0.3 + i * SEND_OFF.gap));
   twirlFriends(0.3, SEND_OFF.gap);
   hud.toast(SAY.seek, SEE_OFF);
@@ -498,6 +527,7 @@ document.addEventListener('fullscreenchange', offerFullScreen);
 
 function toggleFullScreen() {
   if (document.fullscreenElement) return document.exitFullscreen().catch(() => {});
+  tally.count('fullscreen');
   const phone = matchMedia('(max-width: 600px), (max-height: 600px)').matches;
   document.documentElement.requestFullscreen({ navigationUI: 'hide' })
     .then(() => phone && screen.orientation.lock('landscape'))
@@ -513,6 +543,7 @@ function playAnyway() {
 function start() {
   if (!game.ready || game.started || !document.getElementById('recovery').hidden) return;
   game.started = true;
+  track('game_started', { upright: document.body.classList.contains('upright'), load_seconds: Math.round(readyAt / 1000) });
   audio.start();
   hud.hideStart();
   seeOff();
@@ -611,6 +642,8 @@ function touchFriends() {
 
 // Each friend found rings its note as it joins the line, the first `at` seconds from now.
 function joinLine(spotted, at) {
+  tally.did('friends_found', spotted.length);
+  if (rounds.count === 1 && friends.filter(found).length === spotted.length) tally.count('first_friend_seconds', elapsed - rounds.began);
   spotted.forEach((f, i) => {
     audio.note(f.freq, at + i * 0.25);
     drawFriends.models[f.index].ring();
@@ -624,6 +657,7 @@ function joinLine(spotted, at) {
 function updatePlayer(dt) {
   up.copy(player.dir);
   const { x, y } = touch.push;
+  if (x || y) tally.used('stick');
   const intent = readIntent({
     forward: Math.max(held('KeyW', 'ArrowUp'), y),
     back: Math.max(held('KeyS', 'ArrowDown'), -y),
@@ -795,12 +829,14 @@ function played(what, at, kind) {
   then(kind, above.copy(at).normalize());
   if (style) bits.burst(at, above, style);
   if (grow) addRing(at, { color: 0xeafaff, grow, life: 1, opacity: 0.8 });
+  tally.played(what, above);
 }
 
 // Bumping into something alive boops it, though not again straight away.
 function bumpInto(thing) {
   if (!thing?.at || elapsed - thing.booped < 1) return;
   thing.booped = elapsed;
+  tally.count('boops');
   boop(thing.at);
   audio.boop(thing.r, thing.giggle);
 }
@@ -894,6 +930,7 @@ function welcomeHome() {
   hud.toast(SAY.home, 3);
   Object.assign(song, { beat: 0, part: 'round' });
   game.done = true;
+  track('round_finished', { round: rounds.count, seconds: Math.round(elapsed - rounds.began) });
   celebrate();
 }
 
@@ -976,10 +1013,12 @@ function updatePrizes(t, dt) {
   const prize = catchPrize(prizes, player);
   if (!prize) return;
   if (!prize.gold) {
+    tally.did('floating_bells');
     audio.boop(1, false);
     bits.burst(bell.object.position, player.dir, { ...SPARKLE, colors: [prize.color, prize.color, 0xffffff] });
     return;
   }
+  tally.did('golden_bells');
   game.boost = BOOST_TIME;
   audio.pickup();
   bits.burst(bell.object.position, player.dir, CONFETTI);
@@ -992,6 +1031,7 @@ function updatePrizes(t, dt) {
 const ride = createRide(world.colliders, world.sites, Math.random);
 const RIDE_SAYS = {
   on: () => {
+    tally.did('pegasus_rides');
     landing = null;
     saddle.yaw = 0;
     saddle.was.copy(player.heading);
@@ -1079,7 +1119,8 @@ let clock = DAY_LENGTH / 4;
 
 function frame(now) {
   if (renderer.getContext().isContextLost()) return;
-  const dt = THREE.MathUtils.clamp((now - last) / 1000, 0, 0.05);
+  const seconds = (now - last) / 1000;
+  const dt = THREE.MathUtils.clamp(seconds, 0, 0.05);
   last = now;
   elapsed += dt;
   clock += dt;
@@ -1089,6 +1130,7 @@ function frame(now) {
   game.boost = Math.max(0, game.boost - dt);
 
   updatePegasus(elapsed, dt);
+  if (game.started) tally.tick(seconds, player.dir, ride.horse.rider);
   if (game.started && !game.won) {
     updatePlayer(dt);
     touchFriends();
@@ -1149,4 +1191,5 @@ renderer.setRenderTarget(null);
 scene.remove(later);
 await Promise.all([portraits, document.fonts.ready, compiled]);
 frame(performance.now());
+const readyAt = performance.now();
 game.ready = true;

@@ -1,3 +1,5 @@
+import { track } from './analytics.js';
+
 const PULL_REACH = 100;
 
 export function createRecovery({ reload = () => location.reload() } = {}) {
@@ -13,8 +15,10 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
   let reloading = false;
   const slow = setTimeout(() => { status.hidden = false; }, 15000);
 
-  const refresh = () => {
+  // Reload the game, asked `how`: with a button, or a pull down from the top.
+  const refresh = (how = 'button') => {
     if (reloading) return;
+    track('reloaded', { how }, { beacon: true });
     reloading = true;
     pull = null;
     view.classList.remove('pulling');
@@ -26,9 +30,11 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
     text.textContent = 'Reloading…';
     reload();
   };
-  for (const button of document.querySelectorAll('[data-reload]')) button.addEventListener('click', refresh);
+  for (const button of document.querySelectorAll('[data-reload]')) button.addEventListener('click', () => refresh());
 
-  const fail = (text = "The game couldn't finish loading. Reload to try again.") => {
+  // Show what to do when the game stops because of `problem`, saying `text`.
+  const fail = (problem, text = "The game couldn't finish loading. Reload to try again.") => {
+    if (!failed) track('game_error', { problem: String(problem).slice(0, 200) });
     failed = true;
     clearTimeout(slow);
     status.hidden = true;
@@ -37,10 +43,10 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
   };
   document.getElementById('game').addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
-    fail('The picture stopped. Reload to play again.');
+    fail('WebGL context lost', 'The picture stopped. Reload to play again.');
   });
-  window.addEventListener('error', () => fail('The game stopped. Reload to play again.'));
-  window.addEventListener('unhandledrejection', () => fail('The game stopped. Reload to play again.'));
+  window.addEventListener('error', (event) => fail(event.message, 'The game stopped. Reload to play again.'));
+  window.addEventListener('unhandledrejection', (event) => fail(event.reason, 'The game stopped. Reload to play again.'));
 
   // A downward pull from the top edge reloads in both the browser and the installed app.
   // This strip owns the gesture, leaving the thumbstick and camera drags to the game.
@@ -77,7 +83,7 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
   });
   zone.addEventListener('pointerup', (event) => {
     if (event.pointerId !== pull?.id) return;
-    if (pull.armed) refresh();
+    if (pull.armed) refresh('pull');
     else cancel();
   });
   zone.addEventListener('pointercancel', cancel);
