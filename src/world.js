@@ -7,7 +7,7 @@ import { MOUND, isBlocked } from './physics.js';
 import { PROPS, jingleTower, layerMaterial } from './props.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { NORTH, PLANET_RADIUS, arcBetween, pointAt, standUp, tangentAt } from './sphere.js';
-import { WATER_LEVEL, createPlanetGeometry, groundAt, heightAt } from './terrain.js';
+import { WATER_LEVEL, createPlanetTiles, groundAt, heightAt } from './terrain.js';
 import { SHADOW_ONLY, createVisibility } from './visibility.js';
 
 export const SPAWN = { dir: new THREE.Vector3(0, 1, 0.22).normalize() };
@@ -318,9 +318,15 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     sites: pickClearings(sites, createRng(seed + 1), SPAWN.dir),
   };
 
-  const ground = new THREE.Mesh(createPlanetGeometry(groundColor), toon(0xffffff, { vertexColors: true, rim: false }));
-  ground.receiveShadow = true;
-  root.add(ground, ponds());
+  const groundMaterial = toon(0xffffff, { vertexColors: true, rim: false });
+  const ground = createPlanetTiles(groundColor).map((geometry) => {
+    const tile = new THREE.Mesh(geometry, groundMaterial);
+    tile.receiveShadow = true;
+    tile.matrixAutoUpdate = false;
+    tile.frustumCulled = false;
+    return tile;
+  });
+  root.add(...ground, ponds());
 
   const tower = jingleTower();
   tower.object.position.copy(pointAt(NORTH, 0));
@@ -357,6 +363,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   world.cull = (camera, light) => {
     visibility ??= createVisibility(world.occluders);
     visibility.update(camera, light);
+    for (const tile of ground) tile.visible = visibility.sees(tile.geometry.boundingSphere);
     cull(world.patches, visibility, camera.position);
     critters.cull(visibility);
   };

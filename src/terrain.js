@@ -41,8 +41,11 @@ function spherify(x, y, z, out) {
   );
 }
 
+const FACE_SEGMENTS = 96;
+const TILE_SEGMENTS = 32;
+
 // The ground as a sphere whose surface follows the heights, coloured by `colorFn`.
-export function createPlanetGeometry(colorFn, segments = 96) {
+export function createPlanetGeometry(colorFn, segments = FACE_SEGMENTS) {
   const positions = [];
   const colors = [];
   const indices = [];
@@ -81,6 +84,36 @@ export function createPlanetGeometry(colorFn, segments = 96) {
   geometry = mergeVertices(geometry, 1e-3);
   geometry.computeVertexNormals();
   return geometry;
+}
+
+// Compute the normals across the whole surface before dividing the faces into tiles.
+// The tiles share the same vertices, so their edges meet with the same lighting.
+export function createPlanetTiles(colorFn) {
+  const { attributes, index } = createPlanetGeometry(colorFn);
+  const tiles = [];
+  const point = new THREE.Vector3();
+  for (let face = 0; face < FACES.length; face++) {
+    for (let y = 0; y < FACE_SEGMENTS; y += TILE_SEGMENTS) {
+      for (let x = 0; x < FACE_SEGMENTS; x += TILE_SEGMENTS) {
+        const indices = [];
+        const bounds = new THREE.Box3();
+        for (let row = y; row < y + TILE_SEGMENTS; row++) {
+          const start = (face * FACE_SEGMENTS ** 2 + row * FACE_SEGMENTS + x) * 6;
+          for (const vertex of index.array.subarray(start, start + TILE_SEGMENTS * 6)) {
+            indices.push(vertex);
+            bounds.expandByPoint(point.fromBufferAttribute(attributes.position, vertex));
+          }
+        }
+        const tile = new THREE.BufferGeometry();
+        for (const [name, attribute] of Object.entries(attributes)) tile.setAttribute(name, attribute);
+        tile.setIndex(indices);
+        tile.boundingBox = bounds;
+        tile.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
+        tiles.push(tile);
+      }
+    }
+  }
+  return tiles;
 }
 
 const probe = new THREE.Vector3();
