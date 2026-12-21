@@ -202,3 +202,12 @@ the standalone HTML.
 
 While developing, http://localhost:5173/?found starts with every friend already found and following
 Bellamy, ready to bring home to the tower.
+
+## Counting play
+
+The game counts how it gets played, anonymously and without cookies, with PostHog, as its
+[privacy page](public/privacy.html) explains. Counting is built in only when the game is built with
+a PostHog project key in `VITE_POSTHOG_KEY`, which on Vercel is an environment variable. Without it,
+nothing is counted, so to turn counting off, remove the variable and redeploy. Counts go to the
+site's own `/ingest`, which [vercel.json](vercel.json) passes on to PostHog's US cloud, and a copy
+of the game opened from a file sends nothing.
