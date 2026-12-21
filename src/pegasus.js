@@ -182,6 +182,7 @@ export function createPegasus() {
     ear.rotation.z = -side * 0.2;
     const nostril = part(new THREE.SphereGeometry(0.035, 6, 4), toon(0x8a4f7d));
     nostril.position.set(side * 0.12, -0.12, 0.84);
+    for (const detail of [eye, sparkle, cheek, nostril]) detail.castShadow = false;
     head.add(eye, cheek, ear, nostril);
     eyes.push(eye);
   }

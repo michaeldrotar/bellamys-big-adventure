@@ -18,9 +18,9 @@ function dinglet() {
   kit.add('base', sphere(0.1), 0xc9952a, { at: [0, 0.1, 0] });
   kit.add('base', new THREE.TorusGeometry(0.09, 0.035, 6, 12), 0xffcf3d, { at: [0, 0.98, 0] });
   for (const side of [-1, 1]) {
-    kit.add('base', sphere(0.065), 0x2b1a2f, { at: [side * 0.13, 0.52, 0.34], scale: [1, 1.3, 0.6] });
-    kit.add('base', sphere(0.02, 6, 4), 0xffffff, { at: [side * 0.13 + 0.02, 0.56, 0.38] });
-    kit.add('base', sphere(0.05), 0xff8fb8, { at: [side * 0.23, 0.43, 0.32], scale: [1.3, 0.8, 0.5] });
+    kit.add('base', sphere(0.065), 0x2b1a2f, { at: [side * 0.13, 0.52, 0.34], scale: [1, 1.3, 0.6], castShadow: false });
+    kit.add('base', sphere(0.02, 6, 4), 0xffffff, { at: [side * 0.13 + 0.02, 0.56, 0.38], castShadow: false });
+    kit.add('base', sphere(0.05), 0xff8fb8, { at: [side * 0.23, 0.43, 0.32], scale: [1.3, 0.8, 0.5], castShadow: false });
   }
   return kit.build();
 }
@@ -66,7 +66,7 @@ export function bunny() {
   }
   kit.add('base', sphere(0.13, 8, 6), 0xffffff, { at: [0, 0.38, -0.52] });
   faceOn(kit, [0, 0.8, 0.18], 0.3, 0.32);
-  kit.add('base', sphere(0.04, 6, 4), PINK, { at: [0, 0.79, 0.48] });
+  kit.add('base', sphere(0.04, 6, 4), PINK, { at: [0, 0.79, 0.48], castShadow: false });
   return kit.build();
 }
 

@@ -210,10 +210,29 @@ export function toon(
   });
 }
 
+// Faces and other thin details sit at the end of the geometry so shadows can skip them.
+export function skipDetailShadows(mesh) {
+  const { drawRange, userData } = mesh.geometry;
+  const { shadowVertices } = userData;
+  if (shadowVertices === undefined) return;
+  const { onBeforeShadow, onAfterShadow } = mesh;
+  let visibleCount;
+  mesh.onBeforeShadow = (...args) => {
+    onBeforeShadow.apply(mesh, args);
+    visibleCount = drawRange.count;
+    drawRange.count = Math.max(0, Math.min(visibleCount, shadowVertices - drawRange.start));
+  };
+  mesh.onAfterShadow = (...args) => {
+    drawRange.count = visibleCount;
+    onAfterShadow.apply(mesh, args);
+  };
+}
+
 // Copies bend the same way when they draw and when they cast a shadow.
 export function castShadows(root) {
   root.traverse((object) => {
     if (!object.isInstancedMesh || !object.castShadow) return;
+    skipDetailShadows(object);
     const { sway = false, alive = false } = shadowMotion.get(object.material) ?? {};
     const tint = Boolean(object.instanceColor);
     object.customDepthMaterial = cached(`depth:${tint}:${sway}:${alive}`, () =>

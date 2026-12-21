@@ -34,7 +34,7 @@ function mole() {
     size: 0.32,
     depth: (x, y) => body.r[2] * Math.sqrt(Math.max(0, 1 - (x / body.r[0]) ** 2 - ((y - body.y) / body.r[1]) ** 2)),
   });
-  kit.add('base', new THREE.SphereGeometry(0.09, 10, 8), 0xff8fb8, { at: [0, 0.6, 0.44] });
+  kit.add('base', new THREE.SphereGeometry(0.09, 10, 8), 0xff8fb8, { at: [0, 0.6, 0.44], castShadow: false });
   for (const side of [-1, 1]) {
     kit.add('base', new THREE.SphereGeometry(0.11, 10, 8), 0xffc6b4, { at: [side * 0.28, 0.16, 0.34], scale: [1.2, 0.6, 1] });
   }
