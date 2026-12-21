@@ -1184,7 +1184,7 @@ function frame(now) {
   drawCall();
   updateCamera(dt);
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
-  world.cull(camera, atmosphere.light);
+  world.cull(camera, atmosphere.light, play.cull);
   composer.render();
   updateFps?.(now);
   requestAnimationFrame(frame);

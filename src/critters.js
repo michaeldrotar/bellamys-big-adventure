@@ -6,7 +6,7 @@ import { Kit, bellGeometry, layerMaterial, smiley } from './props.js';
 import { seasonAt } from './seasons.js';
 import { PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, travel, turnToward } from './sphere.js';
 import { WATER_LEVEL, groundAt } from './terrain.js';
-import { SHADOW_ONLY } from './visibility.js';
+import { extentFromOrigin, prepareCopyShadows, setCopy, showCopies } from './visibility.js';
 
 // Little creatures that wander the planet so it feels alive.
 
@@ -281,35 +281,6 @@ export function instanced(group, layers, count, { colors, shadow, doubleSided = 
   });
 }
 
-// Measure from the critter's feet so the bound includes either wing at any flap angle.
-function extent(meshes) {
-  return meshes.reduce((largest, { geometry }) => {
-    geometry.computeBoundingSphere();
-    const { center, radius } = geometry.boundingSphere;
-    return Math.max(largest, center.length() + radius);
-  }, 0);
-}
-
-function setCopy(meshes, i, pose, color) {
-  for (const mesh of meshes) {
-    mesh.setMatrixAt(i, pose);
-    if (mesh.instanceColor) mesh.setColorAt(i, color);
-  }
-}
-
-function showCopies(meshes, visible, total) {
-  for (const mesh of meshes) {
-    const shadow = mesh.castShadow ? total : visible;
-    mesh.visible = shadow > 0;
-    mesh.layers.set(visible ? 0 : SHADOW_ONLY);
-    mesh.count = mesh.userData.visibleCount = visible;
-    mesh.userData.shadowCount = shadow;
-    if (!mesh.visible) continue;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }
-}
-
 // Critters with a `season` or seasons keep to them.
 function swarm(world, def, rng) {
   const seasons = def.season && [def.season].flat();
@@ -362,8 +333,9 @@ function swarm(world, def, rng) {
   const standing = [];
   const sliding = [];
   const shadowOnly = [];
-  const bodyExtent = extent([...bodies, ...wings.flat()]);
-  const bellyExtent = extent(bellies);
+  // Measure from the feet so this includes either wing at any flap angle.
+  const bodyExtent = extentFromOrigin([...bodies, ...wings.flat()]);
+  const bellyExtent = extentFromOrigin(bellies);
   const casts = group.children.some((mesh) => mesh.castShadow);
   if (def.voice) {
     for (const mesh of [...bodies, ...bellies]) {
@@ -377,12 +349,7 @@ function swarm(world, def, rng) {
       world.boopables.push(mesh);
     }
   }
-  for (const mesh of group.children) {
-    if (!mesh.castShadow) continue;
-    // Visible copies are first in the same buffer. Only the shadow pass draws the extra copies.
-    mesh.onBeforeShadow = () => (mesh.count = mesh.userData.shadowCount);
-    mesh.onAfterShadow = () => (mesh.count = mesh.userData.visibleCount);
-  }
+  prepareCopyShadows(group.children);
   world.root.add(group);
 
   let frame = 0;

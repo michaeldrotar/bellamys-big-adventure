@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { keptClear, pickClearings } from './clearing.js';
 import { createCritters } from './critters.js';
-import { toon, toonGradient } from './materials.js';
+import { aliveMotion, toon, toonGradient } from './materials.js';
 import { createRng, fbm, randomDirection, smoothstep } from './noise.js';
 import { MOUND, isBlocked } from './physics.js';
 import { PROPS, jingleTower, layerMaterial } from './props.js';
@@ -270,7 +270,7 @@ export function standCopies(world, def, layers, placed, colors) {
       // Leave room for wind, hops and the bend away from Bellamy in the vertex shaders.
       const height = geometry.boundingSphere.center.length() + geometry.boundingSphere.radius;
       if (def.sway) motion += 0.2 * (0.08 * height + 0.02 * height ** 2) + 0.5 * height * biggest;
-      if (def.alive) motion += (0.14 * height + 0.35) * biggest;
+      if (def.alive) motion += aliveMotion(height, biggest);
     }
     mesh.userData.motion = motion;
     if (!def.altitude) mesh.userData.patch = { middle: patch.middle, reach: { cos: Math.cos(tall + patch.spread), sin: Math.sin(tall + patch.spread) } };
@@ -360,12 +360,13 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     critters.update(t, dt, player, dark, say);
   };
   let visibility;
-  world.cull = (camera, light) => {
+  world.cull = (camera, light, cullPlay) => {
     visibility ??= createVisibility(world.occluders);
     visibility.update(camera, light);
     for (const tile of ground) tile.visible = visibility.sees(tile.geometry.boundingSphere);
     cull(world.patches, visibility, camera.position);
     critters.cull(visibility);
+    cullPlay?.(visibility);
   };
   return world;
 }

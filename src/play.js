@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { keptClear } from './clearing.js';
 import { HATS } from './hats.js';
-import { toon, toonGradient } from './materials.js';
+import { aliveMotion, toon, toonGradient } from './materials.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
 import { Kit, layerMaterial, model, smiley } from './props.js';
 import { seasonAt } from './seasons.js';
 import { PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt } from './sphere.js';
 import { groundAt } from './terrain.js';
+import { extentFromOrigin, prepareCopyShadows, setCopy, showCopies } from './visibility.js';
 
 // Things to play with in every season: puddles to splash in (spring), dandelions to blow (summer),
 // leaf piles to kick up (autumn), snowballs to roll until they're big enough to make into a
@@ -107,25 +108,51 @@ function poppers(world, rng, { season, count, build, size, reach, ringReach = 0,
     const s = rng.range(...size);
     return { dir, size: s, turn: standUp(dir, tangentAt(dir, rng() * Math.PI * 2)), ground: groundAt(dir).height, popped: -Infinity, shown: 1 };
   });
-  const instanced = (layers) => Object.entries(layers).map(([layer, geometry]) => {
-    const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, { alive }), count);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    if (layer === 'tint') toys.forEach((_, i) => mesh.setColorAt(i, new THREE.Color(rng.pick(palette))));
-    world.root.add(mesh);
-    return mesh;
-  });
-  const place = (meshes, i, height, grown) => {
-    const toy = toys[i];
-    matrix.compose(pointAt(toy.dir, toy.ground + height * toy.size, point), toy.turn, scale.setScalar(toy.size * grown));
-    for (const mesh of meshes) mesh.setMatrixAt(i, matrix);
-  };
-  if (stay) {
-    const meshes = instanced(stay);
-    toys.forEach((_, i) => place(meshes, i, 0, 1));
+  function part(layers, height, regrows) {
+    const colors = layers.tint && toys.map(() => new THREE.Color(rng.pick(palette)));
+    const meshes = Object.entries(layers).map(([layer, geometry]) => {
+      const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, { alive }), count);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if (layer === 'tint') {
+        colors.forEach((color, i) => mesh.setColorAt(i, color));
+        mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+      }
+      return mesh;
+    });
+    world.root.add(...meshes);
+    prepareCopyShadows(meshes);
+
+    const extent = extentFromOrigin(meshes);
+    const copies = toys.map((toy, i) => {
+      const center = pointAt(toy.dir, toy.ground + height * toy.size);
+      const radius = extent * toy.size + (alive ? aliveMotion(extent, toy.size) : 0);
+      const pose = new THREE.Matrix4().compose(center, toy.turn, scale.setScalar(toy.size));
+      const color = colors?.[i];
+      setCopy(meshes, i, pose, color);
+      return { toy, pose, bounds: new THREE.Sphere(center, radius), color };
+    });
+    showCopies(meshes, count, count);
+    const shadowOnly = [];
+    function draw(copy, slot) {
+      const pose = regrows ? matrix.copy(copy.pose).scale(scale.setScalar(copy.toy.shown)) : copy.pose;
+      setCopy(meshes, slot, pose, copy.color);
+    }
+    return (view) => {
+      let visible = 0;
+      shadowOnly.length = 0;
+      for (const copy of copies) {
+        if (regrows && copy.toy.shown === 0) continue;
+        if (view.sees(copy.bounds)) draw(copy, visible++);
+        else if (view.casts(copy.bounds)) shadowOnly.push(copy);
+      }
+      shadowOnly.forEach((copy, i) => draw(copy, visible + i));
+      showCopies(meshes, visible, visible + shadowOnly.length);
+    };
   }
-  const pops = instanced(pop);
-  toys.forEach((_, i) => place(pops, i, lift, 1));
+  const cullParts = stay ? [part(stay, 0, false), part(pop, lift, true)] : [part(pop, lift, true)];
 
   const popIt = (toy, t, on) => {
     toy.popped = t;
@@ -134,16 +161,13 @@ function poppers(world, rng, { season, count, build, size, reach, ringReach = 0,
   const grown = (toy, t) => THREE.MathUtils.clamp(t - toy.popped - REGROW, 0, 1);
   return {
     update(t, dt, bell, on) {
-      let moved = false;
-      toys.forEach((toy, i) => {
+      for (const toy of toys) {
         if (toy.shown === 1 && arcBetween(toy.dir, bell.dir) < reach * toy.size + bell.radius && bell.height < toy.ground + 2) popIt(toy, t, on);
-        const shown = grown(toy, t);
-        if (shown === toy.shown) return;
-        toy.shown = shown;
-        place(pops, i, lift, shown);
-        moved = true;
-      });
-      if (moved) for (const mesh of pops) mesh.instanceMatrix.needsUpdate = true;
+        toy.shown = grown(toy, t);
+      }
+    },
+    cull(view) {
+      for (const cull of cullParts) cull(view);
     },
     ring(t, dir, on) {
       for (const toy of toys) if (toy.shown === 1 && arcBetween(toy.dir, dir) < ringReach) popIt(toy, t, on);
@@ -265,6 +289,11 @@ export function createPlay(world, rng) {
     },
     shove(t, bell, on) {
       rolling.shove(t, bell, on);
+    },
+    cull(view) {
+      dandelions.cull(view);
+      leaves.cull(view);
+      for (const hat of hats) hat.cull(view);
     },
     ring(t, dir, on) {
       dandelions.ring(t, dir, on);
