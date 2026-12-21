@@ -27,6 +27,13 @@ describe('the tally of play', () => {
     expect(summary[`${seasonAt(farAway)}_seconds`]).toBe(summary.active_seconds);
   });
 
+  it('counts slow seconds, hitches and the fewest frames a second', () => {
+    const tally = createTally([]);
+    for (let f = 0; f < 64; f++) tally.tick(1 / 64, { dir: farAway });
+    for (let f = 0; f < 4; f++) tally.tick(0.25, { dir: farAway });
+    expect(tally.take()).toMatchObject({ slow_seconds: 1, hitches: 4, fps_low: 4, fps: 34 });
+  });
+
   it('counts play time with the sound off or on, the screen upright or sideways, and the bell painted', () => {
     const tally = createTally([]);
     tally.used('keys');
