@@ -56,7 +56,7 @@ function turtle(shell) {
   mouth.position.set(0, -0.1, 0.26);
   head.add(mouth);
   body.add(neck, head);
-  for (const part of [neck, mouth]) part.castShadow = true;
+  neck.castShadow = true;
   return { body, neck, head, mouth };
 }
 

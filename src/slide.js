@@ -166,7 +166,10 @@ function painted(layers, color) {
   const tint = layers.tint.clone();
   const colors = tint.attributes.color;
   for (let i = 0; i < colors.count; i++) colors.setXYZ(i, c.r, c.g, c.b);
-  return model({ base: mergeGeometries([layers.base, tint]) });
+  const base = mergeGeometries([tint, layers.base]);
+  const { shadowVertices } = layers.base.userData;
+  if (shadowVertices !== undefined) base.userData.shadowVertices = tint.attributes.position.count + shadowVertices;
+  return model({ base });
 }
 
 export const slide = {

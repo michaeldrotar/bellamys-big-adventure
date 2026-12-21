@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { glow, toon } from './materials.js';
+import { glow, skipDetailShadows, toon } from './materials.js';
 
 // Every prop is authored upright at its own origin; world.js stands copies of it all over the planet.
 
@@ -50,9 +50,10 @@ const scaling = new THREE.Vector3();
 export class Kit {
   constructor() {
     this.layers = { base: [], tint: [], glow: [] };
+    this.details = new WeakSet();
   }
 
-  add(layer, geometry, color, { at = [0, 0, 0], rot = [0, 0, 0], order = 'XYZ', scale = 1 } = {}) {
+  add(layer, geometry, color, { at = [0, 0, 0], rot = [0, 0, 0], order = 'XYZ', scale = 1, castShadow = true } = {}) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
     const s = Array.isArray(scale) ? scale : [scale, scale, scale];
@@ -62,6 +63,7 @@ export class Kit {
     for (let i = 0; i < colors.length; i += 3) colors.set([c.r, c.g, c.b], i);
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     this.layers[layer].push(g);
+    if (!castShadow) this.details.add(g);
     return this;
   }
 
@@ -74,7 +76,14 @@ export class Kit {
 
   build() {
     return Object.fromEntries(
-      Object.entries(this.layers).filter(([, list]) => list.length).map(([name, list]) => [name, mergeGeometries(list)]),
+      Object.entries(this.layers).filter(([, list]) => list.length).map(([name, list]) => {
+        const casters = list.filter((g) => !this.details.has(g));
+        if (casters.length === list.length) return [name, mergeGeometries(list)];
+        const details = list.filter((g) => this.details.has(g));
+        const geometry = mergeGeometries([...casters, ...details]);
+        geometry.userData.shadowVertices = casters.reduce((sum, g) => sum + g.attributes.position.count, 0);
+        return [name, geometry];
+      }),
     );
   }
 }
@@ -93,6 +102,7 @@ export function model(layers, options) {
   for (const [layer, geometry] of Object.entries(layers)) {
     const mesh = new THREE.Mesh(geometry, layerMaterial(layer, options));
     mesh.castShadow = layer !== 'glow';
+    if (mesh.castShadow) skipDetailShadows(mesh);
     group.add(mesh);
   }
   return group;
@@ -109,11 +119,11 @@ export function smiley(kit, { x: middle = 0, y, depth, size = 1, back = false })
   for (const side of [-1, 1]) {
     const x = side * 0.36 * size;
     const h = y + 0.38 * size;
-    kit.add('base', sphere(0.13 * size, 8, 6), INK, { at: on(x, h), scale: [1, 1.35, 0.5] });
-    kit.add('base', sphere(0.045 * size, 5, 3), WHITE, { at: on(x + 0.04 * size, h + 0.06 * size, 0.06 * size) });
-    kit.add('base', sphere(0.15 * size, 8, 5), BLUSH, { at: on(side * 0.66 * size, y + 0.06 * size), scale: [1.3, 0.8, 0.4] });
+    kit.add('base', sphere(0.13 * size, 8, 6), INK, { at: on(x, h), scale: [1, 1.35, 0.5], castShadow: false });
+    kit.add('base', sphere(0.045 * size, 5, 3), WHITE, { at: on(x + 0.04 * size, h + 0.06 * size, 0.06 * size), castShadow: false });
+    kit.add('base', sphere(0.15 * size, 8, 5), BLUSH, { at: on(side * 0.66 * size, y + 0.06 * size), scale: [1.3, 0.8, 0.4], castShadow: false });
   }
-  kit.add('base', torus(0.2 * size, 0.045 * size, Math.PI, 10), INK, { at: on(0, y + 0.12 * size), rot: [0, 0, Math.PI] });
+  kit.add('base', torus(0.2 * size, 0.045 * size, Math.PI, 10), INK, { at: on(0, y + 0.12 * size), rot: [0, 0, Math.PI], castShadow: false });
 }
 
 function bellHouse(topsy) {
@@ -127,15 +137,15 @@ function bellHouse(topsy) {
   const doorY = topsy ? H - 1.2 : 1.1;
   const doorZ = surfaceZ(doorY / H, R) - 0.05;
   const door = new THREE.CapsuleGeometry(0.5, 0.7, 6, 12);
-  kit.add('base', door, 0x8a4f7d, { at: [0, doorY, doorZ], scale: [1, 1, 0.4] });
-  kit.add('base', sphere(0.09), GOLD, { at: [0.26, doorY, doorZ + 0.2] });
+  kit.add('base', door, 0x8a4f7d, { at: [0, doorY, doorZ], scale: [1, 1, 0.4], castShadow: false });
+  kit.add('base', sphere(0.09), GOLD, { at: [0.26, doorY, doorZ + 0.2], castShadow: false });
   const windowT = topsy ? 0.42 : 0.62;
   for (const side of [-1, 1]) {
     const a = side * 0.75;
     const r = bellRadiusAt(windowT) * R;
     const at = [Math.sin(a) * r, windowT * H, Math.cos(a) * r];
     kit.add('glow', cylinder(0.42, 0.42, 0.14, 16), 0xfff0b0, { at, rot: [Math.PI / 2, a, 0], order: 'YXZ' });
-    kit.add('base', torus(0.45, 0.09, Math.PI * 2, 20), WHITE, { at, rot: [0, a, 0] });
+    kit.add('base', torus(0.45, 0.09, Math.PI * 2, 20), WHITE, { at, rot: [0, a, 0], castShadow: false });
   }
   if (topsy) {
     kit.upend(H + 0.5);
@@ -203,8 +213,8 @@ function mushroom() {
   kit.add('base', sphere(0.2, 8, 6), WHITE, { at: [0, 1.85, 0] });
   // A shy little face on the stem.
   for (const side of [-1, 1]) {
-    kit.add('base', sphere(0.075, 8, 6), 0x2b1a2f, { at: [side * 0.13, 0.72, 0.36], scale: [1, 1.3, 0.6] });
-    kit.add('base', sphere(0.07, 8, 6), 0xff8fb8, { at: [side * 0.26, 0.6, 0.33], scale: [1.3, 0.8, 0.5] });
+    kit.add('base', sphere(0.075, 8, 6), INK, { at: [side * 0.13, 0.72, 0.36], scale: [1, 1.3, 0.6], castShadow: false });
+    kit.add('base', sphere(0.07, 8, 6), BLUSH, { at: [side * 0.26, 0.6, 0.33], scale: [1.3, 0.8, 0.5], castShadow: false });
   }
   return kit.build();
 }
