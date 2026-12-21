@@ -810,6 +810,16 @@ body.touch #jump-btn {
 #ring-btn { grid-area: ring; }
 #jump-btn { grid-area: jump; }
 
+/* What the game counts, for grown-ups, in small print at the bottom. */
+.privacy {
+  display: block;
+  width: fit-content;
+  margin: 10px auto -12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 /* Phones play sideways. Held upright, the start card says why and asks to turn it, and once
    playing a picture asks, unless the phone wouldn't turn and is playing upright anyway. */
 .sideways {
