@@ -338,10 +338,11 @@ function wetAround(dir, r) {
   return wet / 96;
 }
 
-// A landmark in `season`, a clearing `r` round with nothing growing in it out to `bare`, where
-// `build(world, ground, site)` stands everything there and returns how it moves, if it does. It
-// may `rate` the spots it could go, as a clearing does.
-const landmark = (season, r, bare, build, rate) => ({
+// A landmark known by its `name`, in `season`, a clearing `r` round with nothing growing in it out
+// to `bare`, where `build(world, ground, site)` stands everything there and returns how it moves,
+// if it does. It may `rate` the spots it could go, as a clearing does.
+const landmark = (name, season, r, bare, build, rate) => ({
+  name,
   season,
   r,
   bare: (d) => d < bare,
@@ -353,17 +354,17 @@ const landmark = (season, r, bare, build, rate) => ({
 });
 
 export const LANDMARKS = [
-  landmark('spring', 8, 2.1, giant(1.6, () => ({ tree: bigBlossom() }))),
-  landmark('summer', 4.5, 1.1, giant(0.6, () => ({ tree: bigSunflower() }))),
-  landmark('autumn', 9, 2.5, giant(2, () => ({ tree: bigOak() }))),
-  landmark('winter', 7, 1.5, giant(1, bigPine)),
-  landmark('autumn', 10.5, 6, fairyRing),
-  landmark('summer', 9, 6, standingStones),
-  landmark('winter', 8, 0, caneGrove),
-  landmark('spring', 9, 0, flowerArches),
-  landmark('winter', 13.5, 6.7, village),
+  landmark('blossom_tree', 'spring', 8, 2.1, giant(1.6, () => ({ tree: bigBlossom() }))),
+  landmark('sunflower', 'summer', 4.5, 1.1, giant(0.6, () => ({ tree: bigSunflower() }))),
+  landmark('oak', 'autumn', 9, 2.5, giant(2, () => ({ tree: bigOak() }))),
+  landmark('pine', 'winter', 7, 1.5, giant(1, bigPine)),
+  landmark('fairy_ring', 'autumn', 10.5, 6, fairyRing),
+  landmark('standing_stones', 'summer', 9, 6, standingStones),
+  landmark('candy_canes', 'winter', 8, 0, caneGrove),
+  landmark('flower_arches', 'spring', 9, 0, flowerArches),
+  landmark('village', 'winter', 13.5, 6.7, village),
   // Up on a hill: the higher the better, so long as the top's flat enough.
-  landmark('spring', 4.5, 2.5, windmill, (dir, bumps) => bumps - 1.5 * heightAt(dir)),
+  landmark('windmill', 'spring', 4.5, 2.5, windmill, (dir, bumps) => bumps - 1.5 * heightAt(dir)),
   // Right by a pond, the bigger the better.
-  landmark('summer', 4, 2.6, lighthouse, (dir, bumps) => bumps - 4 * wetAround(dir, 4)),
+  landmark('lighthouse', 'summer', 4, 2.6, lighthouse, (dir, bumps) => bumps - 4 * wetAround(dir, 4)),
 ];
