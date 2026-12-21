@@ -163,21 +163,24 @@ function bellHouse(topsy) {
 
 function bellTree(topsy) {
   const kit = new Kit();
+  const segments = 20;
+  const canopy = bellGeometry(1.8, 2.7, segments);
+  const trim = torus(1.75, 0.22, Math.PI * 2, segments);
   kit.add('base', cylinder(0.25, 0.38, 2.6, 8), 0xc98f6b, { at: [0, 1.3, 0] });
   if (topsy) {
-    kit.add('tint', bellGeometry(1.8, 2.7), WHITE, { at: [0, 5.1, 0], rot: [Math.PI, 0, 0] });
-    kit.add('base', torus(1.75, 0.22), WHITE, { at: [0, 5.05, 0], rot: [Math.PI / 2, 0, 0] });
+    kit.add('tint', canopy, WHITE, { at: [0, 5.1, 0], rot: [Math.PI, 0, 0] });
+    kit.add('base', trim, WHITE, { at: [0, 5.05, 0], rot: [Math.PI / 2, 0, 0] });
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
-      kit.add('base', sphere(0.5), i % 2 ? 0xffc4e1 : WHITE, { at: [Math.cos(a) * 1.1, 5.3, Math.sin(a) * 1.1] });
+      kit.add('base', sphere(0.5, 8, 6), i % 2 ? 0xffc4e1 : WHITE, { at: [Math.cos(a) * 1.1, 5.3, Math.sin(a) * 1.1] });
     }
     smiley(kit, { y: 3.55, depth: (x, y) => surfaceZ((5.1 - y) / 2.7, 1.8, x), size: 0.85 });
   } else {
-    kit.add('tint', bellGeometry(1.8, 2.7), WHITE, { at: [0, 2.3, 0] });
-    kit.add('base', torus(1.75, 0.22), WHITE, { at: [0, 2.38, 0], rot: [Math.PI / 2, 0, 0] });
+    kit.add('tint', canopy, WHITE, { at: [0, 2.3, 0] });
+    kit.add('base', trim, WHITE, { at: [0, 2.38, 0], rot: [Math.PI / 2, 0, 0] });
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + 0.4;
-      kit.add('base', sphere(0.22), GOLD, { at: [Math.cos(a) * 1.25, 2.05, Math.sin(a) * 1.25] });
+      kit.add('base', sphere(0.22, 8, 6), GOLD, { at: [Math.cos(a) * 1.25, 2.05, Math.sin(a) * 1.25] });
     }
     smiley(kit, { y: 3.2, depth: (x, y) => surfaceZ((y - 2.3) / 2.7, 1.8, x), size: 0.85 });
   }
