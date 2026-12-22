@@ -39,8 +39,9 @@ nothing to win or lose:
   molehills one after another, higher than Bellamy, turn round in the air and dive back in head
   first.
 - **Hungry turtles (summer):** four turtles sit round a sandy ring with berries rolling about in the
-  middle. Jump on a turtle's shell, or walk into it to hop on top, and it stretches its neck right
-  out to gobble up any berries in reach. Gobbled berries grow back.
+  middle. Jump on a turtle's shell, walk into it to hop on top, or tap it, and it stretches its neck
+  right out to gobble up any berries in reach. Up on top, tap it again to hop on the spot. Gobbled
+  berries grow back.
 - **Dominoes (winter):** a long line of dominoes curls round in a spiral. Bump one and they topple
   one after the next, clack, clack, clack, the way it was pushed. A while later they hop back up,
   one by one.

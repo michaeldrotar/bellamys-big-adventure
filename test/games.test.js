@@ -23,7 +23,7 @@ import { SPAWN } from '../src/world.js';
 // for a while, `said` is everything that happened and `kinds` what kind of thing each was.
 function setUp(game) {
   const root = new THREE.Group();
-  const world = { root, colliders: [], platforms: [], prints: createPrints(root) };
+  const world = { root, colliders: [], platforms: [], perches: [], prints: createPrints(root) };
   const [site] = pickClearings([game], createRng(1), SPAWN.dir);
   const { update, start } = game.create(world, site, createRng(2));
   const bell = { dir: start.clone(), height: groundAt(start).height, vel: new THREE.Vector3(), grounded: true, landed: false, radius: 0.9 };
@@ -96,6 +96,8 @@ describe('little games', () => {
 
   it('has a turtle stretch out to gobble berries when the bell lands on its shell', () => {
     const { world, bell, said, run } = setUp(turtles);
+    // Every shell can be tapped to hop up onto it.
+    expect(world.perches).toEqual(world.platforms);
     bell.height = world.platforms[0].top;
     for (let i = 0; i < 40 && !said.includes('gulp'); i++) {
       bell.landed = true;
