@@ -9,6 +9,7 @@ import { machine } from '../src/machine.js';
 import { moles } from '../src/moles.js';
 import { createRng } from '../src/noise.js';
 import { RAINBOW } from '../src/pegasus.js';
+import { createPrints } from '../src/prints.js';
 import { race } from '../src/race.js';
 import { slide } from '../src/slide.js';
 import { arcBetween, stepFrom, tangentAt } from '../src/sphere.js';
@@ -21,7 +22,8 @@ import { SPAWN } from '../src/world.js';
 // A game set up in a clearing of its own, with the bell standing where it starts. `run` plays it
 // for a while, `said` is everything that happened and `kinds` what kind of thing each was.
 function setUp(game) {
-  const world = { root: new THREE.Group(), colliders: [], platforms: [] };
+  const root = new THREE.Group();
+  const world = { root, colliders: [], platforms: [], prints: createPrints(root) };
   const [site] = pickClearings([game], createRng(1), SPAWN.dir);
   const { update, start } = game.create(world, site, createRng(2));
   const bell = { dir: start.clone(), height: groundAt(start).height, vel: new THREE.Vector3(), grounded: true, landed: false, radius: 0.9 };

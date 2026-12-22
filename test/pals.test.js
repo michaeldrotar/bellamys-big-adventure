@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { befriend, bellySlide, createCritters } from '../src/critters.js';
 import { createRng } from '../src/noise.js';
+import { createPrints } from '../src/prints.js';
 import { NORTH } from '../src/sphere.js';
 
 describe('critter pals', () => {
@@ -51,7 +52,8 @@ describe('penguins', () => {
 });
 
 it('packs visible critters and still lets an off-screen critter cast a shadow', () => {
-  const world = { root: new THREE.Group(), colliders: [], boopables: [], near: () => [] };
+  const root = new THREE.Group();
+  const world = { root, colliders: [], boopables: [], near: () => [], prints: createPrints(root) };
   const swarm = createCritters(world, createRng(7));
   const frame = 1 / 60;
   for (let n = 0; n < 6; n++) swarm.update(n * frame, frame, { dir: NORTH }, 0, () => {});
