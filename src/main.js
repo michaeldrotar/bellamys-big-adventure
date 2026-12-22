@@ -171,6 +171,8 @@ let friends = [];
 // The hiding friend the rainbow shines up from, if any, or else it shines up out of the tower.
 let beamFriend = null;
 const towerFoot = pointAt(NORTH, 0);
+// How brightly the rainbow shines up out of the tower to show the way back, once everyone's home.
+let wayHome = 0;
 // The friends' song: waiting till they're all home, then sung as a round over and over, stopping
 // to listen while little ringers play the bells themselves.
 const song = { beat: 0, part: 'waiting' };
@@ -1061,15 +1063,18 @@ function updateWind(t, dt) {
 // Floating bells drift all over Wibblewom, sinking low as Bellamy comes near. Jump up to one, or
 // pull one down by its string, and it pops in a burst of its colour, or, for a golden one, a
 // rainbow shines up from the nearest friend still hiding, or from the tower once they're all found.
-// Once they're all home, a golden one pops like the rest.
+// Once they're all home, a golden one pops like the rest, and the rainbow fades in out of the tower
+// by itself whenever Bellamy's off the Pegasus and out of earshot of the song, to show the way back.
 function updatePrizes(t, dt) {
   stepPrizes(prizes, world.near, dt, world.hideRng, player);
   drawPrizes(prizes, t);
   // Once its friend's found, the rainbow moves on to the next one hiding, and once they're all
   // found, to the tower to bring them home to.
   if (game.boost > 0 && beamFriend?.state !== 'hiding') aimBeam();
-  const from = beamFriend ? drawFriends.models[beamFriend.index].object.position : towerFoot;
-  beam.update(t, game.done ? 0 : Math.min(1, game.boost), from, camera);
+  const away = game.done && !ride.horse.rider ? THREE.MathUtils.smoothstep(arcBetween(player.dir, NORTH), SONG_REACH * 0.75, SONG_REACH) : 0;
+  wayHome += (away - wayHome) * (1 - Math.exp(-2 * dt));
+  const from = beamFriend && !game.done ? drawFriends.models[beamFriend.index].object.position : towerFoot;
+  beam.update(t, game.done ? wayHome : Math.min(1, game.boost), from, camera);
   if (!game.started || game.won) return;
   const prize = catchPrize(prizes, player);
   if (!prize) return;

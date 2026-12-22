@@ -195,7 +195,9 @@ a ride: off it flies over every game and landmark in Wibblewom, in a new order e
 them all again for as long as you like. Turn to look about from its back, and ring to make the
 clouds nearby rain for a while. Once Bellamy's settled on,
 jump, or move forward, back or sideways, and Bellamy hops off and floats straight down, slowing as it
-nears the ground, and the Pegasus flies back to the tower and lands.
+nears the ground, and the Pegasus flies back to the tower and lands. Once everyone's home, whenever
+Bellamy's off the Pegasus and out of earshot of the song, the rainbow shines up out of the top of the
+tower to show the way back.
 Whenever you like, press the hide and seek button and the friends ring their notes, twirl and dash
 off to hide somewhere new, hats and all, for another round of finding them, and the Pegasus walks
 back to its bed and goes back to sleep.
