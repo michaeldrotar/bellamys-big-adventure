@@ -24,6 +24,19 @@ describe('Wibblewom', () => {
     expect(overlaps).toBe(0);
   });
 
+  it('stands nothing big under a rainbow', () => {
+    // A rainbow's feet: two big clouds booped at the same spot, the rainbow's middle.
+    const clouds = world.colliders.filter((c) => c.at && c.r > 1.5);
+    const rainbows = clouds.flatMap((a, i) => clouds.slice(i + 1).filter((b) => b.at.distanceTo(a.at) < 1e-6).map((b) => [a, b]));
+    expect(rainbows.length).toBeGreaterThan(5);
+    for (const [a, b] of rainbows) {
+      // From end to end, a little past each foot.
+      const line = Array.from({ length: 29 }, (_, k) => a.dir.clone().lerp(b.dir, k / 20 - 0.2).normalize());
+      const under = world.colliders.filter((c) => c !== a && c !== b && line.some((d) => arcBetween(d, c.dir) < c.r + 0.5));
+      expect(under).toEqual([]);
+    }
+  });
+
   it('keeps a clearing for each game and landmark in its season, with nothing standing in it', () => {
     expect(world.sites.map((site) => seasonAt(site.dir))).toEqual(sites.map((site) => site.season));
     for (const site of world.sites) expect(world.colliders.filter((c) => arcBetween(c.dir, site.dir) < site.r + c.r)).toEqual([]);
