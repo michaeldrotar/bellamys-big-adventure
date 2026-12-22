@@ -30,7 +30,8 @@ Little games are tucked away in clearings all around Wibblewom, waiting to be st
 nothing to win or lose:
 
 - **Rabbit race (spring):** a rabbit in a sweatband waits at the start of a race track. Come up to
-  it and it counts down, ding, ding, DING, then off it goes, once round the track. Race it!
+  it and it counts down, ding, ding, DING, then off it goes, once round the track. Race it! Get all
+  the way round first, on the track or off it, for a shower of confetti, or the rabbit gets one.
 - **Moles (summer):** moles peek out of their molehills one by one, mostly just for a moment, but
   now and then long enough to run over and jump on. Jump on one, or walk into it to hop on top, to
   bonk it on the head, and down it ducks with a squeak. Left alone, a mole dives back down head

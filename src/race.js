@@ -7,8 +7,9 @@ import { Kit, model } from './props.js';
 import { arcBetween } from './sphere.js';
 
 // A little race track in a spring meadow, with a rabbit in a sweatband waiting at the start. Come
-// up to it and it counts down, ding, ding, DING, and it's off round the track: race it! At the
-// finish it jumps for joy, then trots back to the start, ready to go again. Nobody keeps score.
+// up to it and it counts down, ding, ding, DING, and it's off round the track: race it! Whoever
+// gets all the way round first, on the track or off it, gets a shower of confetti. At the finish the
+// rabbit jumps for joy, then trots back to the start, ready to go again. Nobody keeps score.
 
 // How far the middle of the track is from the middle of the meadow, and how wide it is.
 const TRACK = 7;
@@ -92,10 +93,15 @@ export const race = {
 
     const { group, body } = rabbit();
     world.root.add(group);
-    // Where it is round the track, what it's up to and for how long, and which way it faces.
-    const runner = { angle: START, state: 'wait', time: 0, beats: 0, yaw: -START };
+    // Where it is round the track, what it's up to and for how long, and which way it faces. In a
+    // race, how far round the middle the bell's gone, either way, since the rabbit set off, where it
+    // was last, and whether anyone's won yet.
+    const runner = { angle: START, state: 'wait', time: 0, beats: 0, yaw: -START, swept: 0, was: 0, won: false };
     const here = new THREE.Vector3();
+    const flat = new THREE.Vector2();
     const go = (state) => Object.assign(runner, { state, time: 0, beats: 0 });
+    // How far round the middle the bell is, the way the rabbit runs.
+    const bellAngle = (bell) => ground.xz(bell.dir, flat).angle();
 
     function update(t, dt, bell, on) {
       runner.time += dt;
@@ -114,13 +120,23 @@ export const race = {
           on(COUNTDOWN[runner.beats], ground.spot(TRACK, 0), runner.beats);
           runner.beats++;
         }
-        if (runner.beats === COUNTDOWN.length) go('run');
+        if (runner.beats === COUNTDOWN.length) Object.assign(go('run'), { swept: 0, was: bellAngle(bell), won: false });
       } else if (runner.state === 'run') {
         const before = runner.angle;
         runner.angle += ((SPEED * (1 + Math.sin(runner.time * 1.3) * 0.08)) / TRACK) * dt;
         hop = Math.abs(Math.sin(runner.time * 11)) * 0.45;
         squash = 0.85 + 0.15 * Math.min(1, hop * 6);
-        if (before < LAP && runner.angle >= LAP) on('finish', ground.spot(TRACK, 0));
+        const angle = bellAngle(bell);
+        runner.swept += wrap(angle - runner.was);
+        runner.was = angle;
+        if (!runner.won && Math.abs(runner.swept) >= LAP) {
+          runner.won = true;
+          on('cheer', ground.spot(flat.x, flat.y, 1.5));
+        }
+        if (!runner.won && before < LAP && runner.angle >= LAP) {
+          runner.won = true;
+          on('finish', ground.spot(TRACK, 0));
+        }
         if (runner.angle >= STOP) go('cheer');
       } else if (runner.state === 'cheer') {
         hop = Math.abs(Math.sin(runner.time * 7)) * 0.9;

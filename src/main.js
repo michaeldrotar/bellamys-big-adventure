@@ -818,7 +818,7 @@ const PLAYED = {
   leaves: { bits: LEAVES, then: () => audio.rustle() },
   snowman: { bits: SNOW, then: () => (audio.pickup(), bell.twirl()) },
   hat: { bits: SPARKLE, then: (kind) => (audio.pickup(), dressUp(kind), bell.twirl()) },
-  // The rabbit's countdown, and the end of the race.
+  // The rabbit's countdown, and the rabbit winning the race.
   ready: { then: () => audio.note(880, 0, 0.16) },
   go: { bits: SPARKLE, then: () => audio.note(1318.5, 0, 0.24) },
   finish: { bits: CONFETTI, then: (_, dir) => (audio.pickup(), critterSays('bunny', 'giggle', dir)) },
@@ -869,7 +869,8 @@ const PLAYED = {
   pop: { bits: SUDS, then: (freq) => audio.note(freq, 0, 0.15) },
   // A giant bell stepping stone rung by hopping onto it, or a bell house ringing.
   chime: { bits: SPARKLE, then: (freq) => audio.note(freq, 0, 0.3) },
-  // Something all done: a basket full of apples, every skittle down, or a whole scale played.
+  // Something all done: a basket full of apples, every skittle down, a whole scale played, or the
+  // rabbit beaten round the track.
   cheer: { bits: CONFETTI, then: () => audio.fanfare() },
   // A landmark answering a ring with a tune, or, for the village fountain, a leap and a splash, or,
   // for the old oak, cross at being woken, a grumble and a rustle as it shakes itself.
