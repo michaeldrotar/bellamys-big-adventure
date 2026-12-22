@@ -16,7 +16,7 @@ import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
 import { createFpsCounter, createHud } from './hud.js';
 import { LANDMARKS } from './landmarks.js';
-import { ALIVE, SEE, WIND, boop, castShadows, glow, ringOut } from './materials.js';
+import { ALIVE, LAMPS, SEE, WIND, boop, castShadows, glow, ringOut } from './materials.js';
 import { createRng } from './noise.js';
 import { BACK, createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
@@ -1217,6 +1217,7 @@ function frame(now) {
   }
   audio.ambience({ dark, cold: seasonWeights(player.dir, weights)[WINTER], t: elapsed });
   ALIVE.time.value = elapsed;
+  LAMPS.dark.value = dark;
   ALIVE.bell.value.copy(bell.object.position);
   drawFriends.draw(friends, game.started ? player : null, elapsed, dt, dark);
   chime(dark, dt);

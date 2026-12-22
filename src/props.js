@@ -45,11 +45,11 @@ const euler = new THREE.Euler();
 const position = new THREE.Vector3();
 const scaling = new THREE.Vector3();
 
-// Collects coloured shapes into three merged layers: fixed colours, a layer each copy tints
-// its own colour, and an unlit layer that glows.
+// Collects coloured shapes into four merged layers: fixed colours, a layer each copy tints
+// its own colour, an unlit layer that glows, and lamps that glow at night.
 export class Kit {
   constructor() {
-    this.layers = { base: [], tint: [], glow: [] };
+    this.layers = { base: [], tint: [], glow: [], lamp: [] };
     this.details = new WeakSet();
   }
 
@@ -88,13 +88,14 @@ export class Kit {
   }
 }
 
-// Base and tint layers are lit like everything else; glow layers shine on their own.
+// Base and tint layers are lit like everything else; glow layers shine on their own, and lamp
+// layers shine too once it gets dark.
 // Swaying ones (trees, flowers and grass in Wibblewom) bend in the wind, `alive` ones bob about
 // and, being big, let the bell be seen through them, and every `flower` opens when a ring reaches it.
 export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, alive = false, flower: open = false, see = alive } = {}) =>
   layer === 'glow'
     ? glow(WHITE, { vertexColors: true, intensity, sway, alive, open, see })
-    : toon(WHITE, { vertexColors: true, sway, alive, open, see, tint: layer === 'tint' });
+    : toon(WHITE, { vertexColors: true, sway, alive, open, see, tint: layer === 'tint', lamp: layer === 'lamp' });
 
 // How squashed something is `since` seconds after it's rung, as it wobbles for `time` seconds, as
 // much as `amount` at first.
@@ -258,25 +259,71 @@ function pebble() {
   return new Kit().add('tint', sphere(1, 10, 8), WHITE, { at: [0, 0.3, 0], scale: [1.2, 0.7, 1] }).build();
 }
 
-function candyLamp() {
+// A lamp post, stood by `post(kit)`, with a hook over the top in `hook` colour and a light hung
+// from the hook's end by `light(kit, x, y)`.
+function lamp(post, hook, light) {
   const kit = new Kit();
-  for (let i = 0; i < 6; i++) kit.add('base', cylinder(0.12, 0.12, 0.45, 8), i % 2 ? 0xff8fb8 : WHITE, { at: [0, 0.225 + i * 0.45, 0] });
-  kit.add('base', torus(0.3, 0.07, Math.PI, 12), 0xff8fb8, { at: [0.3, 2.7, 0] });
-  kit.add('glow', bellGeometry(0.32, 0.45, 12), 0xfff0b0, { at: [0.6, 2.2, 0] });
-  kit.add('base', sphere(0.08), GOLD, { at: [0.6, 2.68, 0] });
+  post(kit);
+  kit.add('base', torus(0.3, 0.07, Math.PI, 8), hook, { at: [0.3, 2.7, 0] });
+  light(kit, 0.6, 2.7);
   return kit.build();
 }
+
+// Lamps in each season's style: a candy cane with a bell in winter, a bellflower on its stalk in
+// spring, a paper lantern on a bamboo pole in summer and a pumpkin on a wooden post in autumn.
+const candyLamp = () => lamp(
+  (kit) => {
+    for (let i = 0; i < 6; i++) kit.add('base', cylinder(0.12, 0.12, 0.45, 8), i % 2 ? 0xff8fb8 : WHITE, { at: [0, 0.225 + i * 0.45, 0] });
+  },
+  0xff8fb8,
+  (kit, x, y) => {
+    kit.add('lamp', bellGeometry(0.32, 0.45, 12), 0xfff0b0, { at: [x, y - 0.5, 0] });
+    kit.add('base', sphere(0.08), GOLD, { at: [x, y - 0.02, 0] });
+  },
+);
+const flowerLamp = () => lamp(
+  (kit) => {
+    kit.add('base', cylinder(0.08, 0.1, 2.7, 6), 0x5fbf6a, { at: [0, 1.35, 0] });
+    for (const side of [-1, 1]) {
+      kit.add('base', sphere(1, 6, 4), 0x6fcf7a, { at: [side * 0.25, 0.3, 0], rot: [0, 0, side * 0.5], scale: [0.4, 0.06, 0.18] });
+    }
+  },
+  0x5fbf6a,
+  (kit, x, y) => {
+    kit.add('lamp', flowerBell(0.36, 0.5), 0xffa8dc, { at: [x, y - 0.5, 0] });
+    kit.add('base', sphere(0.08, 6, 4), 0x6fcf7a, { at: [x, y - 0.02, 0] });
+  },
+);
+const paperLantern = () => lamp(
+  (kit) => {
+    kit.add('base', cylinder(0.08, 0.09, 2.7, 6), 0xe6c77a, { at: [0, 1.35, 0] });
+    for (const y of [0.9, 1.8]) kit.add('base', cylinder(0.1, 0.1, 0.06, 6), 0xc9a65a, { at: [0, y, 0] });
+  },
+  0xe6c77a,
+  (kit, x, y) => {
+    kit.add('lamp', sphere(0.32, 8, 6), 0xffc36b, { at: [x, y - 0.37, 0], scale: [1, 0.85, 1] });
+    for (const end of [-1, 1]) kit.add('base', cylinder(0.15, 0.15, 0.08, 6), 0xff6f61, { at: [x, y - 0.37 + end * 0.28, 0] });
+  },
+);
+const pumpkinLantern = () => lamp(
+  (kit) => kit.add('base', cylinder(0.09, 0.11, 2.7, 6), 0x9a6a44, { at: [0, 1.35, 0] }),
+  0x7a5236,
+  (kit, x, y) => {
+    for (const side of [-1, 1]) kit.add('lamp', sphere(0.24, 8, 5), 0xffa040, { at: [x + side * 0.09, y - 0.4, 0], scale: [1, 0.8, 1] });
+    kit.add('base', cylinder(0.035, 0.05, 0.2, 5), 0x5f8f3a, { at: [x, y - 0.12, 0] });
+  },
+);
+
+// A bellflower's bell, `radius` across at its lip and `height` tall, keeping the lip and crown of
+// the bell profile with fewer points along its sides.
+const flowerBell = (radius, height) =>
+  new THREE.LatheGeometry([0, 2, 3, 5, 7, 9, 10, 11].map((i) => new THREE.Vector2(BELL_PROFILE[i][0] * radius, BELL_PROFILE[i][1] * height)), 8);
 
 function bellflower() {
   const kit = new Kit();
   kit.add('base', cylinder(0.035, 0.045, 0.8, 5), 0x5fbf6a, { at: [0, 0.4, 0] });
   kit.add('base', sphere(1, 6, 4), 0x6fcf7a, { at: [0.12, 0.25, 0], rot: [0, 0, -0.5], scale: [0.18, 0.04, 0.09] });
-  // Keep the lip and crown of the bell profile with fewer points along its sides.
-  const profile = [0, 2, 3, 5, 7, 9, 10, 11].map((i) => {
-    const [radius, height] = BELL_PROFILE[i];
-    return new THREE.Vector2(radius * 0.22, height * 0.32);
-  });
-  kit.add('tint', new THREE.LatheGeometry(profile, 8), WHITE, { at: [0.06, 0.72, 0], rot: [0, 0, -0.35] });
+  kit.add('tint', flowerBell(0.22, 0.32), WHITE, { at: [0.06, 0.72, 0], rot: [0, 0, -0.35] });
   return kit.build();
 }
 
@@ -375,7 +422,10 @@ const FROSTY = [0xf4f8ff, 0xdfeeff, 0xcfe8f0];
 export const PROPS = [
   { name: 'house', build: () => bellHouse(false), count: 22, radius: 2.9, scale: [0.9, 1.15], palette: PASTELS, gap: 4, alive: true, peal: true, occluder: [1.9, 1.45] },
   { name: 'topsy house', build: () => bellHouse(true), count: 12, radius: 2.9, scale: [0.9, 1.1], palette: PASTELS, gap: 4, alive: true, peal: true, occluder: [3.4, 1.45] },
-  { name: 'lamp', build: candyLamp, count: 108, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
+  { name: 'candy lamp', season: 'winter', build: candyLamp, count: 27, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
+  { name: 'flower lamp', season: 'spring', build: flowerLamp, count: 27, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
+  { name: 'paper lantern', season: 'summer', build: paperLantern, count: 27, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
+  { name: 'pumpkin lantern', season: 'autumn', build: pumpkinLantern, count: 27, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
   { name: 'cloud', build: cloud, count: 45, scale: [0.8, 1.6], altitude: [20, 32] },
 
   { name: 'blossom tree', season: 'spring', build: () => bellTree(false), count: 80, radius: 0.6, scale: [0.8, 1.3], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },

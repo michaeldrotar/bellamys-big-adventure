@@ -215,6 +215,20 @@ function addWindow(shader) {
     );
 }
 
+// Lamps are lit as it gets `dark`, from 0 by day to 1 at night, when they shine as bright as
+// anything that glows.
+export const LAMPS = { dark: { value: 0 }, bright: 1.5 };
+
+function addLamp(shader) {
+  shader.uniforms.lampDark = LAMPS.dark;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float lampDark;')
+    .replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * lampDark * ${LAMPS.bright.toFixed(2)};`,
+    );
+}
+
 // Chain a shader change onto a material's own, under its own program name.
 function extend(material, name, change) {
   const before = material.onBeforeCompile;
@@ -245,16 +259,17 @@ function moving(material, { sway, alive, open, see }) {
 }
 
 // Copies each tinted their own colour (`tint`) get a material of their own, so drawing them never
-// swaps programs back and forth with copies that aren't.
+// swaps programs back and forth with copies that aren't. A `lamp` lights up as it gets dark.
 export function toon(
-  color, { vertexColors = false, emissive = 0x000000, side = THREE.FrontSide, rim = true, opacity = 1, sway = false, alive = false, open = false, see = false, tint = false } = {},
+  color, { vertexColors = false, emissive = 0x000000, side = THREE.FrontSide, rim = true, opacity = 1, sway = false, alive = false, open = false, see = false, tint = false, lamp = false } = {},
 ) {
-  return cached(`toon:${color}:${vertexColors}:${emissive}:${side}:${rim}:${opacity}:${sway}:${alive}:${open}:${see}:${tint}`, () => {
+  return cached(`toon:${color}:${vertexColors}:${emissive}:${side}:${rim}:${opacity}:${sway}:${alive}:${open}:${see}:${tint}:${lamp}`, () => {
     const material = new THREE.MeshToonMaterial({
       color, vertexColors, emissive, side, opacity, transparent: opacity < 1, gradientMap: toonGradient(),
     });
     material.customProgramCacheKey = () => 'toon';
     if (rim) rimmed(material);
+    if (lamp) extend(material, 'lamp', addLamp);
     if (sway || alive) shadowMotion.set(material, { sway, alive });
     return moving(material, { sway, alive, open, see });
   });
