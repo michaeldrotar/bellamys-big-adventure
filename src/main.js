@@ -37,6 +37,7 @@ import { createWave } from './wave.js';
 import { breezeAt } from './wind.js';
 import { SAY } from './words.js';
 import { SPAWN, buildWorld } from './world.js';
+import MAP from './map.json';
 
 const SPEED = 10;
 const JUMP = 10.5;
@@ -89,7 +90,7 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.in
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-const world = buildWorld({ sites: [...GAMES, ...LANDMARKS] });
+const world = buildWorld({ sites: [...GAMES, ...LANDMARKS], map: MAP });
 scene.add(world.root);
 // How it all gets played, at every game and landmark and at the Jingle Tower.
 const tally = createTally([...world.sites, { name: 'tower', dir: NORTH, r: TOWER_REACH }]);

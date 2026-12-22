@@ -4,15 +4,31 @@ import { pickClearings } from '../src/clearing.js';
 import { HOP_HEIGHT } from '../src/pathing.js';
 import { GAMES, createGames } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
+import MAP from '../src/map.json';
 import { createRng } from '../src/noise.js';
+import { PROPS } from '../src/props.js';
 import { seasonAt } from '../src/seasons.js';
-import { PLANET_RADIUS, arcBetween } from '../src/sphere.js';
-import { heightAt } from '../src/terrain.js';
+import { PLANET_RADIUS, arcBetween, onMap } from '../src/sphere.js';
+import { groundAt, heightAt } from '../src/terrain.js';
 import { SPAWN, buildWorld } from '../src/world.js';
+
+// Where each thing on the map stands in `world`, and how big it is, by kind and its row on the map.
+function standing(world) {
+  const where = {};
+  const matrix = new THREE.Matrix4();
+  const [at, turn, scale] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
+  for (const mesh of world.patches.filter(({ userData }) => userData.kind)) {
+    mesh.userData.copies.forEach((k, i) => {
+      mesh.getMatrixAt(i, matrix).decompose(at, turn, scale);
+      (where[mesh.userData.kind] ??= [])[k] = [...onMap(at.normalize()), scale.x];
+    });
+  }
+  return where;
+}
 
 describe('Wibblewom', () => {
   const sites = [...GAMES, ...LANDMARKS];
-  const world = buildWorld({ hideSeed: 1, sites });
+  const world = buildWorld({ hideSeed: 1, sites, map: MAP });
 
   it('stands nothing in the way of anything else', () => {
     const { colliders } = world;
@@ -36,6 +52,30 @@ describe('Wibblewom', () => {
       const under = world.colliders.filter((c) => c !== a && c !== b && line.some((d) => arcBetween(d, c.dir) < c.r + 0.5));
       expect(under).toEqual([]);
     }
+  });
+
+  it('stands every game, landmark and thing on the map where it says, as big as it says', () => {
+    for (const site of world.sites) expect(onMap(site.dir)).toEqual(MAP.sites[site.name]);
+    const rows = Object.entries(MAP.things).map(([kind, list]) => [kind, list.map(([a, b, , size]) => [a, b, expect.closeTo(size)])]);
+    expect(standing(world)).toEqual(Object.fromEntries(rows));
+  });
+
+  it('gives everything on the map the room it would be put with', () => {
+    expect(world.misfits).toEqual([]);
+  });
+
+  it('leaves nowhere on dry land, outside the clearings, far from anything', () => {
+    // Nowhere further than 15 from the middle of something.
+    const near = Math.cos(15 / PLANET_RADIUS);
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const bare = [];
+    for (let i = 0; i < 10000; i++) {
+      const y = 1 - (2 * i + 1) / 10000;
+      const d = new THREE.Vector3(Math.cos(golden * i), 0, Math.sin(golden * i)).multiplyScalar(Math.sqrt(1 - y * y)).setY(y);
+      if (groundAt(d).liquid || world.sites.some((site) => arcBetween(d, site.dir) < site.r)) continue;
+      if (!world.colliders.some((c) => d.dot(c.dir) > near)) bare.push(onMap(d));
+    }
+    expect(bare).toEqual([]);
   });
 
   it('keeps a clearing for each game and landmark in its season, with nothing standing in it', () => {
@@ -79,5 +119,25 @@ describe('Wibblewom', () => {
     for (const a of giants) for (const b of giants.filter((g) => g !== a)) expect(arcBetween(a.dir, b.dir) - a.r - b.r).toBeGreaterThan(1.8);
     // A bounce off a little one carries the bell up onto a giant this far away.
     for (const giant of giants) expect(little.some((l) => arcBetween(l.dir, giant.dir) < 6)).toBe(true);
+  });
+});
+
+describe('Wibblewom with its map changed', () => {
+  // The race and the pumpkins taken off the map, and the moles' clearing and the second house moved
+  // right on top of the turtles' clearing and the first house.
+  const { race, ...placed } = MAP.sites;
+  const { pumpkin, house, ...things } = MAP.things;
+  const map = { sites: { ...placed, moles: placed.turtles }, things: { ...things, house: house.with(1, house[0]) } };
+  const world = buildWorld({ hideSeed: 1, sites: [...GAMES, ...LANDMARKS], map });
+
+  it('stands everything where the map says, even with no room there, and says what has none', () => {
+    expect(onMap(world.sites.find((site) => site.name === 'moles').dir)).toEqual(placed.turtles);
+    expect(standing(world).house[1].slice(0, 2)).toEqual(house[0].slice(0, 2));
+    expect(world.misfits).toEqual(expect.arrayContaining(['turtles', 'house 2']));
+  });
+
+  it('finds a spot for anything not on the map yet, and puts it on the map', () => {
+    expect(Object.keys(world.map.sites)).toEqual(Object.keys(MAP.sites));
+    expect(world.map.things.pumpkin).toHaveLength(PROPS.find((def) => def.name === 'pumpkin').count);
   });
 });

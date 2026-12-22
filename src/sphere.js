@@ -47,6 +47,36 @@ export function turnToward(v, target, up, amount, most = Infinity) {
   return v.applyAxisAngle(up, THREE.MathUtils.clamp(angle * amount, -most, most));
 }
 
+const degrees = (radians) => Math.round(THREE.MathUtils.radToDeg(radians) * 100) / 100;
+const towardTower = new THREE.Vector3();
+const crossed = new THREE.Vector3();
+
+// Where `dir` is on Wibblewom's map, to a hundredth of a degree: how far it is from the Jingle
+// Tower, and how far round from the way Bellamy starts out.
+export const onMap = (dir) => [degrees(dir.angleTo(NORTH)), degrees(Math.atan2(dir.x, dir.z))];
+
+// The direction at a spot on the map.
+export function fromMap([fromTower, round], out = new THREE.Vector3()) {
+  const a = THREE.MathUtils.degToRad(fromTower);
+  const b = THREE.MathUtils.degToRad(round);
+  return out.set(Math.sin(a) * Math.sin(b), Math.cos(a), Math.sin(a) * Math.cos(b));
+}
+
+// Which way something at `dir` faces along `forward`, on the map: how far it's turned from facing
+// the tower, toward the way round grows.
+export function facingOnMap(dir, forward) {
+  flatten(towardTower.copy(NORTH), dir).normalize();
+  return degrees(Math.atan2(crossed.crossVectors(forward, towardTower).dot(dir), forward.dot(towardTower)));
+}
+
+// The way something at `dir` faces when it's turned `facing` on the map.
+export const forwardOnMap = (dir, facing, out = new THREE.Vector3()) =>
+  flatten(out.copy(NORTH), dir).normalize().applyAxisAngle(dir, -THREE.MathUtils.degToRad(facing));
+
+// Things on the map may be this much closer to anything than they'd ever be put, since the map
+// rounds where they are.
+export const MAP_SLACK = 0.1;
+
 const basis = new THREE.Matrix4();
 const x = new THREE.Vector3();
 const z = new THREE.Vector3();

@@ -8,7 +8,7 @@ import { MOUND, isBlocked } from './physics.js';
 import { createPrints } from './prints.js';
 import { PROPS, jingleTower, layerMaterial } from './props.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
-import { NORTH, PLANET_RADIUS, arcBetween, pointAt, standUp, tangentAt } from './sphere.js';
+import { MAP_SLACK, NORTH, PLANET_RADIUS, arcBetween, facingOnMap, forwardOnMap, fromMap, onMap, pointAt, standUp, tangentAt } from './sphere.js';
 import { WATER_LEVEL, createPlanetTiles, groundAt, heightAt } from './terrain.js';
 import { SHADOW_ONLY, createVisibility } from './visibility.js';
 
@@ -167,14 +167,16 @@ function cull(patches, view, eye) {
 }
 
 // Stand copies of a prop all over the planet, or all over its seasons, drawn as a few instanced
-// meshes. Ones with a `top` low enough to jump onto can be stood on as a `platform` that far
-// round, or bounced on if they're `bouncy`, and the smallest of them are mounds to walk over.
-// `alive` ones can be booped, by bumping into them, `at` the spot they stand on, or by tapping
-// them, and every `flower` goes in the flower `bed` for the bell to run through. Big things, and
-// anything to bump into, keep right out of the games' clearings and off the ground `kept` clear,
-// however far they spread; little plants only keep off the clearings' bare ground. Copies kept
-// `apart` keep that far from each other.
-function placeProps(world, def, rng, room, bed, kept) {
+// meshes: just where the map's `rows` say, if it's on the map, or else wherever they fit. Ones
+// with a `top` low enough to jump onto can be stood on as a `platform` that far round, or bounced
+// on if they're `bouncy`, and the smallest of them are mounds to walk over. `alive` ones can be
+// booped, by bumping into them, `at` the spot they stand on, or by tapping them, and every `flower`
+// goes in the flower `bed` for the bell to run through. Big things, and anything to bump into,
+// keep right out of the games' clearings and off the ground `kept` clear, however far they spread;
+// little plants only keep off the clearings' bare ground. Copies kept `apart` keep that far from
+// each other. Any on the map without the room they'd be put with go in the world's `misfits`.
+// Returns the rows for the map of a thing that goes on it.
+function placeProps(world, def, rng, room, bed, kept, rows) {
   const seasons = def.season && [def.season].flat();
   const footprint = footprintOf(def);
   const reach = footprint.length ? Math.max(...footprint.map((c) => Math.hypot(c.x, c.z) + c.r)) : 0.3;
@@ -190,7 +192,40 @@ function placeProps(world, def, rng, room, bed, kept) {
   const colors = [];
   // Where the copies kept apart stand.
   const spots = [];
-  for (let i = 0; i < def.count; i++) {
+  // Whether a copy `size` big has all the room it needs at `dir`, though it may come `slack` closer
+  // to anything.
+  const fits = (size, slack = 0) => {
+    if (seasons && !seasons.includes(seasonAt(dir))) return false;
+    if (spots.some((spot) => arcBetween(spot, dir) < def.apart - slack)) return false;
+    if (def.altitude) return true;
+    if (arcBetween(dir, NORTH) < 14 + reach * size - slack) return false;
+    if (arcBetween(dir, SPAWN.dir) < reach * size + 4 - slack) return false;
+    if (keptClear(world.sites, dir, spread * size - slack, big)) return false;
+    if (big && isBlocked(kept.around(dir), dir, spread * size - slack)) return false;
+    return !groundAt(dir).liquid && !isBlocked(room.around(dir), dir, reach * size + (def.gap ?? 1.5) - slack);
+  };
+  // How high a copy `size` big stands on the ground at `dir`. Little things with nothing to bump
+  // into are too small to float over a dip.
+  const onGround = (size) => (footprint.length ? lowestGround(reach * size * 0.7) : groundAt(dir).height) - (def.sink ?? 0.15) * size;
+  // Stand a copy `size` big at `dir`, `height` up, facing along `forward`, in the `colour`th
+  // colour of its palette.
+  function stand(size, height, colour) {
+    placed.push(standOne(world, def, room, dir, height, forward, size));
+    for (const c of def.clear ?? []) kept.add({ dir: partAt(dir, forward, c, size), r: c.r * size });
+    if (def.apart) spots.push(dir.clone());
+    if (def.flower) bed.add({ dir: dir.clone(), at: point.clone(), touched: -Infinity });
+    if (def.palette) colors.push(new THREE.Color(def.palette[colour]));
+  }
+  rows?.forEach(([fromTower, round, facing, size, ...rest], k) => {
+    up.copy(fromMap([fromTower, round], dir));
+    if (!fits(size, MAP_SLACK)) world.misfits.push(`${def.name} ${k + 1}`);
+    const [height, colour] = def.altitude ? rest : [onGround(size), ...rest];
+    forwardOnMap(dir, facing, forward);
+    stand(size, height, colour);
+  });
+  // Without any on the map, they go wherever they fit.
+  const made = !rows && mapped(def) ? [] : null;
+  for (let i = 0; !rows && i < def.count; i++) {
     for (let attempt = 0; attempt < 25; attempt++) {
       do randomDirection(rng, dir);
       while (seasons && !seasons.includes(seasonAt(dir)));
@@ -198,30 +233,20 @@ function placeProps(world, def, rng, room, bed, kept) {
       const size = rng.range(...def.scale);
       up.copy(dir);
       let height;
-      if (def.altitude) {
-        height = rng.range(...def.altitude);
-      } else {
-        if (arcBetween(dir, NORTH) < 14 + reach * size) continue;
-        if (arcBetween(dir, SPAWN.dir) < reach * size + 4) continue;
-        if (keptClear(world.sites, dir, spread * size, big)) continue;
-        if (big && isBlocked(kept.around(dir), dir, spread * size)) continue;
-        const ground = groundAt(dir);
-        if (ground.liquid) continue;
-        if (isBlocked(room.around(dir), dir, reach * size + (def.gap ?? 1.5))) continue;
-        // Little things with nothing to bump into are too small to float over a dip.
-        height = (footprint.length ? lowestGround(reach * size * 0.7) : ground.height) - (def.sink ?? 0.15) * size;
-      }
+      if (def.altitude) height = rng.range(...def.altitude);
+      else if (fits(size)) height = onGround(size);
+      else continue;
       tangentAt(up, rng() * Math.PI * 2, forward);
-      placed.push(standOne(world, def, room, dir, height, forward, size));
-      for (const c of def.clear ?? []) kept.add({ dir: partAt(dir, forward, c, size), r: c.r * size });
-      if (def.apart) spots.push(dir.clone());
-      if (def.flower) bed.add({ dir: dir.clone(), at: point.clone(), touched: -Infinity });
-      if (def.palette) colors.push(new THREE.Color(rng.pick(def.palette)));
+      const colour = def.palette?.indexOf(rng.pick(def.palette));
+      stand(size, height, colour);
+      const extra = [...(def.altitude ? [Math.round(height * 10) / 10] : []), ...(def.palette ? [colour] : [])];
+      made?.push([...onMap(dir), facingOnMap(dir, forward), Math.round(size * 100) / 100, ...extra]);
       break;
     }
   }
 
   const meshes = standCopies(world, def, layers, placed, colors);
+  if (mapped(def)) for (const mesh of meshes) mesh.userData.kind = def.name;
   if (def.altitude) {
     // Clouds drift slowly around the planet. Each knows how big it is and where it's got to at `t`.
     const speed = rng.range(0.004, 0.008);
@@ -231,10 +256,14 @@ function placeProps(world, def, rng, room, bed, kept) {
       return { size: m.getMaxScaleOnAxis(), at: (t, out) => out.copy(start).applyAxisAngle(AXIS, t * speed) };
     });
   }
+  return rows ?? made;
 }
 
 // What a prop bumps into, round its foot.
 const footprintOf = (def) => def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
+
+// Everything goes on the map but the little plants Bellamy runs straight through.
+const mapped = (def) => Boolean(def.altitude) || footprintOf(def).length > 0;
 
 // Where the part `c` of a prop `size` times as big, standing at `dir` facing along `forward`,
 // stands: `c.x` across it and `c.z` along it from its middle.
@@ -291,6 +320,8 @@ export function standCopies(world, def, layers, placed, colors) {
     }
     if (def.peal) motion += pealMotion(high * biggest);
     mesh.userData.motion = motion;
+    // Which copy each one drawn is.
+    mesh.userData.copies = patch.members;
     if (!def.altitude) mesh.userData.patch = { middle: patch.middle, reach: { cos: Math.cos(tall + patch.spread), sin: Math.sin(tall + patch.spread) } };
     mesh.matrixAutoUpdate = Boolean(def.altitude);
     mesh.frustumCulled = false;
@@ -326,16 +357,21 @@ function ponds() {
   return mesh;
 }
 
-// The layout is the same every time; where the bell friends hide is not. A clearing is kept
-// for each of the `sites` to play games in.
-export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 ** 32), sites = [] } = {}) {
+// Everything on the `map` stands just where it says. Anything not on it yet, and the little plants,
+// which never are, go wherever they fit, the same way every time, though the little plants grow
+// differently whenever the map changes. Where the bell friends hide changes every time. A clearing
+// is kept for each of the `sites` to play games in. The world's `map` says where everything on it
+// stands, anything new included, and its `misfits` are the things and sites on the map without the
+// room they'd be put with.
+export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 ** 32), sites = [], map = { sites: {}, things: {} } } = {}) {
   const rng = createRng(seed);
+  const misfits = [];
   // Wibblewom itself never moves.
   const root = new THREE.Group();
   root.matrixAutoUpdate = false;
   const world = {
-    root, colliders: [], platforms: [], animators: [], patches: [], boopables: [], perches: [], occluders: [],
-    sites: pickClearings(sites, createRng(seed + 1), SPAWN.dir),
+    root, colliders: [], platforms: [], animators: [], patches: [], boopables: [], perches: [], occluders: [], misfits,
+    sites: pickClearings(sites, createRng(seed + 1), SPAWN.dir, map.sites, misfits),
     peal: createPeal(),
     prints: createPrints(root),
   };
@@ -359,7 +395,16 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
 
   const bed = neighbourhood([]);
   const kept = neighbourhood([]);
-  for (const def of PROPS) placeProps(world, def, rng, room, bed, kept);
+  // Everything on the map stands first, so anything else keeps clear of it.
+  const { things } = map;
+  const rows = new Map();
+  for (const def of [...PROPS.filter(({ name }) => things[name]), ...PROPS.filter(({ name }) => !things[name])]) {
+    rows.set(def, placeProps(world, def, rng, room, bed, kept, things[def.name]));
+  }
+  world.map = {
+    sites: Object.fromEntries(world.sites.map(({ name, dir: at }) => [name, map.sites[name] ?? onMap(at)])),
+    things: Object.fromEntries(PROPS.filter(mapped).map((def) => [def.name, rows.get(def)])),
+  };
   // The flowers within `reach` of `dir`.
   world.flowersNear = (d, reach) => bed.around(d).filter((f) => f.dir.angleTo(d) * PLANET_RADIUS < reach);
   const critters = createCritters(world, rng);
