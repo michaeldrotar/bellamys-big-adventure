@@ -473,9 +473,8 @@ function hopUp() {
   if (ahead && hoppable(ahead.thing, player.height)) hopOnto(ahead.thing, true);
 }
 
-// In the air, steer to come down right on top of `thing`, turning to face it unless just bouncing
-// on the spot while no one's steering.
-function landOn({ thing, running, idle }, dt) {
+// In the air, steer to come down right on top of `thing`, still facing the way the bell was going.
+function landOn({ thing, running }) {
   if (player.grounded) {
     landing = null;
     return;
@@ -485,8 +484,6 @@ function landOn({ thing, running, idle }, dt) {
   // How long until the bell falls back down to the thing's top.
   const time = (player.vy + Math.sqrt(Math.max(0, player.vy ** 2 + 2 * GRAVITY * (player.height - thing.top)))) / GRAVITY;
   way.normalize();
-  // Right over the top, the way to it swings about, so stop turning.
-  if (across > 0.5 && !idle) turnToward(player.heading, way, up, running ? 1 - Math.exp(-8 * dt) : 0.3);
   wish.copy(way).multiplyScalar(Math.min(1.2, across / Math.max(0.1, time) / SPEED));
   // Running hops steer with the ordinary air grip so they ease into the landing.
   if (!running) player.vel.copy(wish).multiplyScalar(SPEED);
@@ -719,7 +716,7 @@ function updatePlayer(dt) {
   if (intent.ahead || intent.strafe || intent.turn) clearGoal();
   if (landing?.idle && (goal || wish.lengthSq())) landing = null;
   if (rideAlong(intent)) return;
-  if (landing) landOn(landing, dt);
+  if (landing) landOn(landing);
   else if (goal) headForGoal(dt);
   else hopUp();
   if (player.floating) wish.set(0, 0, 0);
