@@ -493,6 +493,17 @@ function hideEverything(from) {
   friends = hideFriends(world, world.hideRng, [player.dir], from);
   beamFriend = null;
 }
+// While developing, `?at=apples` starts Bellamy at a game or landmark, by its name in GAMES or
+// LANDMARKS, looking into it.
+const startAt = import.meta.env.DEV && games.startAt(query.get('at'));
+if (startAt) {
+  const inward = flatten(startAt.middle.clone(), startAt.dir);
+  player.dir.copy(startAt.dir);
+  player.height = groundAt(startAt.dir).height;
+  player.heading.copy(inward.lengthSq() > 1e-9 ? inward.normalize() : towardNorth(startAt.dir));
+  player.compass.copy(towardNorth(startAt.dir));
+  view.forward.copy(player.heading);
+}
 hideEverything(gathering(player.dir, player.heading));
 // While developing, `?found` starts with every friend already found, following Bellamy.
 if (import.meta.env.DEV && query.has('found')) {
