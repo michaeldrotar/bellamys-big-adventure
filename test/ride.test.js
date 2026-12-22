@@ -3,7 +3,7 @@ import { GAMES } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
 import { createRng } from '../src/noise.js';
 import { FLIGHT, createRide } from '../src/ride.js';
-import { NORTH, arcBetween } from '../src/sphere.js';
+import { NORTH, arcBetween, flatten } from '../src/sphere.js';
 import { groundAt } from '../src/terrain.js';
 import { buildWorld } from '../src/world.js';
 
@@ -39,7 +39,7 @@ describe('the Pegasus', () => {
     expect(horse.awake).toBe(0);
   });
 
-  it('flies the bell over every game and landmark, then round them all again, till it hops off', () => {
+  it('flies the bell over every game and landmark in one gentle loop, round and round, till it hops off', () => {
     const ride = createRide([], sites, createRng(1));
     const { horse } = ride;
     const bed = horse.dir.clone();
@@ -48,19 +48,27 @@ describe('the Pegasus', () => {
     expect(run(ride, 0.1, true, bell)).toEqual(['on']);
     // It won't let the bell straight off again.
     expect(ride.hopOff()).toBe(false);
-    // Each it's off to over, in turn.
+    // Each it's off to over, in turn, and how near it comes to each.
     const stops = [];
+    const nearest = new Map(sites.map((site) => [site, Infinity]));
     let highest = 0;
     const said = run(ride, 400, true, bell, () => {
-      if (horse.plan[0] !== stops.at(-1)) stops.push(horse.plan[0]);
+      if (horse.plan[0] && horse.plan[0] !== stops.at(-1)) stops.push(horse.plan[0]);
+      for (const site of sites) nearest.set(site, Math.min(nearest.get(site), arcBetween(site.dir, horse.dir)));
       highest = Math.max(highest, horse.height - groundAt(horse.dir).height);
     });
     expect(said).toEqual(['up']);
     expect(highest).toBeCloseTo(FLIGHT.high);
-    const first = stops.slice(0, sites.length);
-    expect(new Set(first).size).toBe(sites.length);
-    expect(stops.length).toBeGreaterThan(sites.length);
-    expect(stops[sites.length]).not.toBe(stops[sites.length - 1]);
+    const loop = stops.slice(0, sites.length);
+    expect(new Set(loop).size).toBe(sites.length);
+    expect(stops.slice(sites.length, sites.length * 2)).toEqual(loop);
+    expect(Math.max(...nearest.values())).toBeLessThan(FLIGHT.over);
+    // Round the loop, it turns gently on from one to the next.
+    const corners = loop.map((stop, i) => {
+      const into = flatten(stop.dir.clone().sub(loop.at(i - 1).dir), stop.dir);
+      return into.angleTo(flatten(loop[(i + 1) % loop.length].dir.clone().sub(stop.dir), stop.dir));
+    });
+    expect(corners.reduce((sum, a) => sum + a) / corners.length).toBeLessThan(Math.PI / 4);
     // Off again, it flies home to its bed and lands.
     expect(ride.hopOff()).toBe(true);
     run(ride, 60, true);

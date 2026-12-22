@@ -5,9 +5,9 @@ import { groundAt } from './terrain.js';
 
 // The Pegasus at the Jingle Tower. It sleeps in its bed on the plaza till the friends are home,
 // then wakes up and wanders about near the tower. Walk into it and Bellamy hops up onto its back,
-// and off it flies over every game and landmark in Wibblewom, in a new order each time, round and
-// round till Bellamy hops off. Then it flies back to its bed by the tower and lands. When the
-// friends run off to hide again, it goes back to bed and back to sleep.
+// and off it flies over every game and landmark in Wibblewom, in one big loop that starts somewhere
+// new each time, round and round till Bellamy hops off. Then it flies back to its bed by the tower
+// and lands. When the friends run off to hide again, it goes back to bed and back to sleep.
 
 // Its bed is `reach` along the ground from the tower's middle. It's `size` round, and lying down
 // it's `tall`, too tall to hop onto. It takes `wake` seconds to wake up, or to fall asleep.
@@ -20,21 +20,38 @@ const ROAM = { reach: 6, near: 10.5, speed: 1.6, rest: [2, 5] };
 const READY = 1.2;
 const SETTLE = 2;
 // Flying, it climbs to `high` over the ground, `climb` of the way there each second, and flies on
-// at `speed` once it's up, turning no more than `turn` radians a second. It's over a game or
-// landmark once it's within `over` of its middle, and comes down to land from that far off its
-// bed, at `land` speed.
-export const FLIGHT = { high: 20, climb: 1.2, speed: 12, turn: 1.6, over: 9, land: 4 };
+// at `speed` once it's up, turning no more than `turn` radians a second. With Bellamy on its back
+// it heads for a spot `lead` on along its way, which runs ahead `step` by `step`, so it swings
+// smoothly round each game and landmark instead of turning sharply over it. It comes down to land
+// from `over` off its bed, at `land` speed.
+export const FLIGHT = { high: 20, climb: 1.2, speed: 12, turn: 1, lead: 20, step: 0.5, over: 9, land: 4 };
+
+// Planning a ride's loop, each turn counts as if the way were `BEND` times the square of its angle
+// further, so the loop goes a little further round to keep its turns gentle.
+const BEND = 50;
 
 const ahead = new THREE.Vector3();
 const toward = new THREE.Vector3();
+const into = new THREE.Vector3();
+const outOf = new THREE.Vector3();
+
+// How far round a loop through `stops` is, counting its turns as BEND says.
+function roundTrip(stops) {
+  return stops.reduce((far, stop, i) => {
+    const after = stops[(i + 1) % stops.length].dir;
+    flatten(into.subVectors(stop.dir, stops.at(i - 1).dir), stop.dir).normalize();
+    flatten(outOf.subVectors(after, stop.dir), stop.dir).normalize();
+    return far + arcBetween(stop.dir, after) + BEND * into.angleTo(outOf) ** 2;
+  }, 0);
+}
 
 // The Pegasus, kept out of the way of `colliders` while it sleeps, flying over `sites` and wandering
 // about as `rng` says. `update(dt, home, bell)` moves it on, given whether the friends are home
 // and where the bell is, if it's out playing, and says what happened: 'on' when the bell hops on
 // and 'up' when it takes off. `hopOff()` lets the bell off, once it's settled,
 // and says whether it did. `horse` is where it is, which way it's facing and how it looks:
-// { dir, heading, height, awake, fly, stride, pace }, whether it has a `rider`, and the games and
-// landmarks it has still to fly over in its `plan`, the next first.
+// { dir, heading, height, awake, fly, stride, pace }, whether it has a `rider`, and the loop of
+// games and landmarks it flies over in its `plan`, the next one its `aim` is on the way to first.
 export function createRide(colliders, sites, rng) {
   const bedDir = stepFrom(NORTH, tangentAt(NORTH, PEGASUS.yaw), PEGASUS.reach);
   const bed = { dir: bedDir, r: PEGASUS.size, top: 0 };
@@ -56,14 +73,45 @@ export function createRide(colliders, sites, rng) {
     return bedDir.clone();
   }
 
-  // Every game and landmark in a random order, leaving out `last`, the one it's just been over.
-  function chart(last) {
-    const stops = sites.filter((site) => site !== last);
-    for (let i = stops.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [stops[i], stops[j]] = [stops[j], stops[i]];
+  // Every game and landmark in one big loop round Wibblewom: from a random one on to the nearest
+  // one left each time, then rearranged, a stop moved or a stretch turned round at a time, for as
+  // long as that makes the loop shorter or gentler, and round either way.
+  function chart() {
+    const left = [...sites];
+    let stops = left.splice(Math.floor(rng() * left.length), 1);
+    while (left.length) {
+      const last = stops.at(-1).dir;
+      const nearest = left.reduce((best, site) => (arcBetween(site.dir, last) < arcBetween(best.dir, last) ? site : best));
+      stops.push(...left.splice(left.indexOf(nearest), 1));
     }
-    return stops;
+    let best = roundTrip(stops);
+    for (let better = true; better; ) {
+      better = false;
+      for (let i = 1; i < stops.length; i++) {
+        for (let j = 1; j < stops.length; j++) {
+          if (i === j) continue;
+          const moved = [...stops];
+          moved.splice(j, 0, ...moved.splice(i, 1));
+          const turned = i < j && [...stops.slice(0, i), ...stops.slice(i, j + 1).reverse(), ...stops.slice(j + 1)];
+          for (const tried of turned ? [moved, turned] : [moved]) {
+            const far = roundTrip(tried);
+            if (far < best - 1e-6) [stops, best, better] = [tried, far, true];
+          }
+        }
+      }
+    }
+    return rng() < 0.5 ? stops : [stops[0], ...stops.slice(1).reverse()];
+  }
+
+  // Run its aim on along the loop till it's `lead` ahead.
+  function lead() {
+    for (let n = 0; n < 1000 && arcBetween(horse.dir, horse.aim) < FLIGHT.lead; n++) {
+      const stop = horse.plan[0].dir;
+      const left = arcBetween(horse.aim, stop);
+      if (left < FLIGHT.step) horse.plan.push(horse.plan.shift());
+      flatten(toward.subVectors(stop, horse.aim), horse.aim).normalize();
+      stepFrom(horse.aim, toward, Math.min(left, FLIGHT.step), horse.aim);
+    }
   }
 
   // Walk on toward its goal, turning as it goes. Returns whether it's there.
@@ -108,10 +156,11 @@ export function createRide(colliders, sites, rng) {
     return 'on';
   }
 
-  // Up in the air: on over the next game or landmark with the bell on its back, or else back to its
-  // bed, coming down to land there.
+  // Up in the air: on round the loop with the bell on its back, or else back to its bed, coming
+  // down to land there.
   function inAir(dt) {
-    const target = horse.rider ? horse.plan[0].dir : bedDir;
+    if (horse.rider) lead();
+    const target = horse.rider ? horse.aim : bedDir;
     const left = arcBetween(horse.dir, target);
     flatten(toward.subVectors(target, horse.dir), horse.dir).normalize();
     if (!horse.rider && left < FLIGHT.over) {
@@ -121,10 +170,6 @@ export function createRide(colliders, sites, rng) {
       horse.lift = Math.min(horse.lift, (FLIGHT.high * (left - FLIGHT.land * dt)) / FLIGHT.over);
       if (horse.lift <= 0) Object.assign(horse, { state: 'ground', lift: 0 });
       return;
-    }
-    if (horse.rider && left < FLIGHT.over) {
-      const [over] = horse.plan.splice(0, 1);
-      if (!horse.plan.length) horse.plan = chart(over);
     }
     horse.lift += (FLIGHT.high - horse.lift) * (1 - Math.exp(-FLIGHT.climb * dt));
     turnToward(horse.heading, toward, horse.dir, 1 - Math.exp(-2.5 * dt), FLIGHT.turn * dt);
@@ -143,7 +188,7 @@ export function createRide(colliders, sites, rng) {
       if (horse.state === 'ready') {
         horse.fly = Math.min(1, horse.time / READY);
         if (horse.time >= READY) {
-          Object.assign(horse, { state: 'flying', plan: chart(null) });
+          Object.assign(horse, { state: 'flying', plan: chart(), aim: horse.dir.clone() });
           said = 'up';
         }
       }
