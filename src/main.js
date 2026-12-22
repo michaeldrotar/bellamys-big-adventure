@@ -16,7 +16,7 @@ import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
 import { createFpsCounter, createHud } from './hud.js';
 import { LANDMARKS } from './landmarks.js';
-import { ALIVE, SEE, WIND, boop, castShadows, glow } from './materials.js';
+import { ALIVE, SEE, WIND, boop, castShadows, glow, ringOut } from './materials.js';
 import { createRng } from './noise.js';
 import { BACK, createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
@@ -25,6 +25,7 @@ import { bumped, moundUnder, platformUnder, pushOut } from './physics.js';
 import { createPlay } from './play.js';
 import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, spawnPrizes, stepPrizes } from './prizes.js';
+import { RAIN, createRain } from './rain.js';
 import { createRide } from './ride.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { createTally } from './tally.js';
@@ -125,6 +126,7 @@ const savedVolume = (() => {
 })();
 heard(savedVolume === null ? audio.volume : audio.setVolume(Number(savedVolume)));
 const bits = createBits(scene);
+const rain = createRain(scene, world.clouds);
 const play = createPlay(world, createRng(5));
 const games = createGames(world, createRng(6));
 const petals = createPetals(world.root);
@@ -585,7 +587,30 @@ function ring() {
   audio.ring();
   bell.ring();
   play.ring(elapsed, player.dir, played);
+  games.ring(elapsed, player.dir, played);
+  world.ring(elapsed, player.dir, played);
+  ringOut(bell.object.position, WAVE_SPEED, FIND_REACH);
+  answerRing();
+  if (ride.horse.rider) {
+    rain.start(elapsed, bell.object.position);
+    audio.rain(RAIN.time);
+  }
   callFriends();
+}
+
+// Alive things near a ring, all but ones that peal, sing back as its wave reaches them, the nearest
+// first and each a note higher. They all hop as it goes by, too.
+const ANSWER = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+function answerRing() {
+  world.colliders
+    .map((c) => ({ c, far: c.at && !c.peal ? c.at.distanceTo(bell.object.position) : Infinity }))
+    .filter(({ far }) => far < FIND_REACH)
+    .sort((a, b) => a.far - b.far)
+    .slice(0, ANSWER.length)
+    .forEach(({ c, far }, i) => {
+      const { volume, pan } = hearing(c.dir, FIND_REACH * 1.5);
+      audio.note(ANSWER[i], far / WAVE_SPEED + i * 0.05, 0.14 * volume, pan);
+    });
 }
 
 // A ring lying flat at `at`, spreading out `grow` times wider and fading over `life` seconds.
@@ -821,18 +846,27 @@ const PLAYED = {
     audio.splash(0.5);
     [1046.5, 1318.5, 1567.98, 2093].forEach((freq, i) => audio.note(freq, 0.1 + i * 0.07, 0.12));
   } },
-  // Apples tumbling out of the tree, and hopping into the basket, each a note higher.
+  // Apples or acorns tumbling out of a tree, an acorn kicked, and apples hopping into the basket,
+  // each a note higher.
   thud: { then: () => audio.knock(0) },
+  kick: { then: () => audio.knock(0) },
   plop: { then: (freq) => audio.note(freq, 0, 0.25) },
   // The bowling pumpkin pushed off down the lane, or bouncing home.
   roll: { then: () => audio.boop(2.5, false) },
   // A bubble popped, with a ding.
   pop: { bits: SUDS, then: (freq) => audio.note(freq, 0, 0.15) },
-  // A giant bell stepping stone rung by hopping onto it.
+  // A giant bell stepping stone rung by hopping onto it, or a bell house ringing.
   chime: { bits: SPARKLE, then: (freq) => audio.note(freq, 0, 0.3) },
   // Something all done: a basket full of apples, every skittle down, or a whole scale played.
   cheer: { bits: CONFETTI, then: () => audio.fanfare() },
+  // A landmark answering a ring with a tune, or, for the village fountain, a leap and a splash, or,
+  // for the old oak, cross at being woken, a grumble and a rustle as it shakes itself.
+  answer: { bits: SPARKLE, then: (tune) => playTune(tune) },
+  spurt: { bits: SPLASH, then: (tune) => (audio.splash(0.6), playTune(tune)) },
+  grumble: { then: (_, dir) => (critterSays('oak', 'chatter', dir), audio.rustle()) },
 };
+// A tune's `notes`, one after another, `gap` seconds apart, resting at each 0, and `gain` loud.
+const playTune = ({ notes, gap, gain }) => notes.forEach((freq, i) => freq && audio.note(freq, i * gap, gain));
 // Bellamy puts on the hat it's found and hands the one it had to the first friend in line, who
 // hands theirs to the next, and so on down the line.
 function dressUp(kind) {
@@ -1191,6 +1225,7 @@ function frame(now) {
   updatePrizes(elapsed, dt);
   updateWind(elapsed, dt);
   bits.update(dt);
+  rain.update(elapsed, dt);
   updateWaves(dt);
   drawCall();
   updateCamera(dt);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FIND_REACH, WAVE_SPEED } from './choir.js';
 import { toon } from './materials.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
@@ -136,21 +137,23 @@ function wisp(outer, inner) {
 // Swarms that only come out at `night` grow in as it gets dark. `pal`s come and play with the bell.
 // Critters with a `voice` call out in it, and spin round and giggle when they're booped; some can go
 // on water or ice, if it's where they `swim`, and ducks keep to their `pond` till they make friends.
-// Critters with a `belly` to slide on dive onto it and slide across the ice.
+// Critters with a `belly` to slide on dive onto it and slide across the ice. A ring's wave reaching
+// critters sets them twirling and hopping for joy and looking round at the bell, and ones that
+// `flutter` fly up that high and back down.
 const SWARMS = [
   { name: 'bunnies', body: bunny(), season: 'spring', count: 30, speed: 2.6, size: [1.2, 1.5], hop: 0.7, mood: 'pal', voice: 'bunny',
     palette: [0xffffff, 0xf3e3d3, 0xe0d6f0, 0xffe0ec] },
   { name: 'ducks', body: duck(), season: 'summer', count: 30, speed: 1.8, size: [1.1, 1.4], hop: 0.25, mood: 'pal', voice: 'duck', swim: 'water', pond: true,
     palette: [0xffe156, 0xfff3b0, 0xffffff] },
-  { name: 'birds', body: bird(), count: 50, speed: 2.2, size: [0.9, 1.2], hop: 0.35, mood: 'pal', voice: 'bird',
+  { name: 'birds', body: bird(), count: 50, speed: 2.2, size: [0.9, 1.2], hop: 0.35, mood: 'pal', voice: 'bird', flutter: 2.5,
     palette: [0x5ec8ff, 0xff6f91, 0xffb347, 0xb58cff] },
   { name: 'penguins', body: penguin(), belly: bellyPenguin(), season: 'winter', count: 30, speed: 1.6, size: [1.2, 1.5], hop: 0.2, mood: 'pal', voice: 'penguin', swim: 'ice',
     palette: [0x3d4b7a, 0x4b3d7a, 0x2f6a80] },
   { name: 'dinglets', body: dinglet(), count: 70, speed: 2.4, size: [0.8, 1.2], hop: 0.9, mood: 'shy', voice: 'dinglet',
     palette: [0xfff1a8, 0xffb3d9, 0xc9b3ff, 0x9fe3ff, 0xa8f0c6] },
-  { name: 'butterflies', ...butterfly(), season: ['spring', 'summer'], count: 90, speed: 3, size: [0.8, 1.3], fly: [1.2, 4], flap: [13, 0.9],
+  { name: 'butterflies', ...butterfly(), season: ['spring', 'summer'], count: 90, speed: 3, size: [0.8, 1.3], fly: [1.2, 4], flap: [13, 0.9], flutter: 2,
     palette: [0xff8fb8, 0xfff08a, 0x9fd8ff, 0xc9a0ff, 0xffb37a] },
-  { name: 'fireflies', body: wisp(0xd8ff6a, 0xfffcc0), night: true, count: 160, speed: 1.2, size: [0.4, 0.7], fly: [0.8, 3.5], shadow: false },
+  { name: 'fireflies', body: wisp(0xd8ff6a, 0xfffcc0), night: true, count: 160, speed: 1.2, size: [0.4, 0.7], fly: [0.8, 3.5], shadow: false, flutter: 1.5 },
 ];
 
 const matrix = new THREE.Matrix4();
@@ -323,6 +326,9 @@ function swarm(world, def, rng) {
       dive: 0,
       rest: 0,
       belly: 0,
+      // When a ring's wave gets to it, and how much of its flutter up is left, from 1 down to 0.
+      heard: Infinity,
+      flutter: 0,
     });
   }
   const colors = critters.map((c) => (c.color = new THREE.Color(rng.pick(def.palette ?? [0xffffff]))));
@@ -355,6 +361,8 @@ function swarm(world, def, rng) {
   let frame = 0;
   // Every few seconds by day, one near the bell chatters away.
   let chatter = 3;
+  // Whether one has said hi to the last ring yet.
+  let greeted = true;
   function update(t, dt, player, dark, say) {
     frame++;
     const shown = def.night ? dark : 1;
@@ -383,6 +391,15 @@ function swarm(world, def, rng) {
       let speed = c.speed;
       const distance = arcBetween(c.dir, player.dir);
       flatten(toward.copy(player.dir).sub(c.dir), up).normalize();
+      if (t >= c.heard) {
+        c.heard = Infinity;
+        cheer(c, 1.5);
+        c.heading.copy(toward);
+        c.flutter = 1;
+        if (def.voice && !greeted) say(def.voice, 'hi', c.dir);
+        greeted = true;
+      }
+      c.flutter = Math.max(0, c.flutter - elapsed * 0.5);
       if (def.mood === 'pal') {
         speed *= befriend(c, distance, toward, elapsed, (what) => say(def.voice, what, c.dir));
       } else if (def.mood === 'shy' && distance < 7) {
@@ -438,6 +455,7 @@ function swarm(world, def, rng) {
       } else if (!def.hop) {
         height += c.altitude + Math.sin(t * 1.5 + c.phase) * 0.6;
       }
+      if (under.liquid !== 'water') height += Math.sin(c.flutter * Math.PI) * (def.flutter ?? 0);
       // Diving, it leaps forward and tips over onto its belly, then gets back up once it's done.
       c.belly += ((c.glide > 0 ? 1 : 0) - c.belly) * (1 - Math.exp(-10 * elapsed));
       const lying = c.belly >= 0.5;
@@ -466,8 +484,19 @@ function swarm(world, def, rng) {
     });
   }
 
+  // A ring at `dir`: its wave gets to each critter out to its reach, if they're out.
+  function ring(t, dir) {
+    if (!group.visible) return;
+    greeted = false;
+    for (const c of critters) {
+      const far = arcBetween(c.dir, dir);
+      if (far < FIND_REACH) c.heard = t + far / WAVE_SPEED;
+    }
+  }
+
   return {
     update,
+    ring,
     cull(view) {
       if (!group.visible) return;
       standing.length = sliding.length = shadowOnly.length = 0;
@@ -486,12 +515,18 @@ function swarm(world, def, rng) {
   };
 }
 
-// Move every swarm independently of which critters the camera can see.
+// Returns `update(t, dt, player, dark, say)`, which moves every swarm, independently of which
+// critters the camera can see, with the bell at `player` ({ dir }) and it `dark` from 0 by day to 1
+// at night, `ring(t, dir)` for a ring at `dir`, and `cull(view)`. Pals `say` what they're up to: a
+// `voice`, `what` and where.
 export function createCritters(world, rng) {
   const swarms = SWARMS.map((def) => swarm(world, def, rng));
   return {
     update(t, dt, player, dark, say) {
       for (const swarm of swarms) swarm.update(t, dt, player, dark, say);
+    },
+    ring(t, dir) {
+      for (const swarm of swarms) swarm.ring(t, dir);
     },
     cull(view) {
       for (const swarm of swarms) swarm.cull(view);

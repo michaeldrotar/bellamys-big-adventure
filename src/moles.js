@@ -7,19 +7,27 @@ import { groundAt } from './terrain.js';
 
 // A patch of dug-up earth in a summer meadow, with molehills all over it. Come close and moles pop
 // up to peek out, one here, one there. Jump on one (or walk into it and hop up) to bonk it on the
-// head, and down it ducks with a squeak.
+// head, and down it ducks with a squeak. Ring and out they all leap, one after another round the
+// patch, up over Bellamy's head, and flip over with a twist and dive back in head first.
 
 const PATCH = 4.4;
 // Holes in the middle and all round it.
 const HOLES = [[0, 0], ...Array.from({ length: 6 }, (_, i) => [Math.cos((i / 6) * Math.PI * 2) * 2.7, Math.sin((i / 6) * Math.PI * 2) * 2.7])];
-// How big a mole is, how high its head is above its feet, and how far down it hides.
+// How big a mole is, how high its head and its middle are above its feet, and how far down it hides.
 const SIZE = 1.3;
 const HEAD = 0.95 * SIZE;
+const MIDDLE = 0.45 * SIZE;
 const HIDDEN = -HEAD - 0.4;
-// How long a mole peeks out for, and how long between peeks, give or take.
+// How long a mole peeks out for, and how long between peeks, give or take, and how far apart they
+// leap out for a ring.
 const PEEK = [1.4, 2.6];
 const BETWEEN = [0.5, 1.3];
+const ROLL_CALL = 0.18;
 const BONK = 0.4;
+// A mole leaps out of its hole with its feet coming up `high`, over the bell's head, and back down
+// in `time` seconds, flipping head over heels with a half twist between `flip[0]` and `flip[1]` of
+// the way, so it dives back in head first.
+const LEAP = { high: 2.8, time: 1.1, flip: [0.3, 0.6] };
 
 const COCOA = 0xa8806e;
 const DIRT = 0x9a6b4a;
@@ -65,14 +73,18 @@ export const moles = {
       mound.scale.setScalar(SIZE);
       world.root.add(ground.put(mound, x, z));
       const dir = ground.dirAt(x, z);
+      // It turns over round its middle.
       const body = mole();
-      const group = new THREE.Group().add(body);
+      body.position.y = -MIDDLE;
+      const turn = new THREE.Group().add(body);
+      turn.position.y = MIDDLE;
+      const group = new THREE.Group().add(turn);
       world.root.add(group);
       // A mole peeking out is something to bump into and stand on.
       const head = { dir, r: 0.45 * SIZE, reach: 0.55 * SIZE, top: -Infinity };
       world.colliders.push(head);
       world.platforms.push(head);
-      return { x, z, dir, floor: groundAt(dir).height, group, body, head, up: 0, out: false, stay: 0, bonked: -Infinity, yaw: 0 };
+      return { x, z, dir, floor: groundAt(dir).height, group, turn, body, head, up: 0, out: false, stay: 0, bonked: -Infinity, yaw: 0, leapt: Infinity, flying: false };
     });
     const headOf = (m) => ground.spot(m.x, m.z, HEAD);
     let wait = 0;
@@ -81,7 +93,7 @@ export const moles = {
       wait -= dt;
       if (wait <= 0 && arcBetween(bell.dir, site.dir) < site.r + 3) {
         wait = rng.range(...BETWEEN);
-        const hiding = list.filter((m) => !m.out && m.up < 0.05 && t - m.bonked > 1 && arcBetween(m.dir, bell.dir) > 1.4);
+        const hiding = list.filter((m) => !m.out && m.up < 0.05 && m.leapt === Infinity && t - m.bonked > 1 && arcBetween(m.dir, bell.dir) > 1.4);
         const m = rng.pick(hiding);
         if (m) {
           ground.xz(bell.dir, toward);
@@ -90,6 +102,10 @@ export const moles = {
         }
       }
       for (const m of list) {
+        if (t >= m.leapt) {
+          leap(m, t, on);
+          continue;
+        }
         m.stay -= dt;
         if (m.out && m.stay <= 0) m.out = false;
         if (m.out && bell.landed && m.up > 0.6 && arcBetween(m.dir, bell.dir) < 0.95) {
@@ -106,7 +122,34 @@ export const moles = {
         m.group.visible = m.up > 0;
       }
     }
+    // Out of its hole and up, over and back in, saying hi on the way out.
+    function leap(m, t, on) {
+      const k = (t - m.leapt) / LEAP.time;
+      if (k >= 1) {
+        Object.assign(m, { leapt: Infinity, flying: false });
+        m.turn.rotation.set(0, 0, 0);
+        return;
+      }
+      if (!m.flying) on('peek', headOf(m));
+      m.flying = true;
+      // Up in the air it's nothing to bump into or stand on.
+      m.head.top = -Infinity;
+      const flip = THREE.MathUtils.smoothstep(k, ...LEAP.flip) * Math.PI;
+      ground.put(m.group, m.x, m.z, HIDDEN + (LEAP.high - HIDDEN) * 4 * k * (1 - k), m.yaw);
+      m.turn.rotation.set(flip, flip, 0);
+      // Stretched out as it shoots up and dives back down.
+      const stretch = 0.25 * Math.abs(1 - 2 * k);
+      m.body.scale.set(SIZE * (1 - stretch * 0.4), SIZE * (1 + stretch), SIZE * (1 - stretch * 0.4));
+      m.group.visible = true;
+    }
+    // Every mole that can, one after another, leaps out looking toward the ring at `dir`.
+    function ring(t, dir) {
+      ground.xz(dir, toward);
+      list.forEach((m, k) => {
+        if (!m.out && m.leapt === Infinity && t - m.bonked > 1 && arcBetween(m.dir, dir) > 1.4) Object.assign(m, { leapt: t + k * ROLL_CALL, yaw: Math.atan2(toward.x - m.x, toward.y - m.z) });
+      });
+    }
     // The middle of the patch, where the moles come out all round.
-    return { update, start: site.dir.clone() };
+    return { update, ring, start: site.dir.clone() };
   },
 };

@@ -22,8 +22,8 @@ const LOUDEST = 0.9;
 const HIDE_FADE = 0.08;
 const SHOW_FADE = 0.4;
 const REST_AFTER = HIDE_FADE * 5;
-// Critters' calls: a little glide in pitch through a `wave`, said through a mouth `formant` if
-// they have one, and said more times, higher, the more there is to say.
+// Critters' calls, and the old oak's grumbles: a little glide in pitch through a `wave`, said
+// through a mouth `formant` if they have one, and said more times, higher, the more there is to say.
 const VOICES = {
   bunny: { wave: 'sine', from: 1100, to: 1700, length: 0.07, gap: 0.1, gain: 0.1 },
   bird: { wave: 'sine', from: 2800, to: 3900, length: 0.05, gap: 0.08, gain: 0.07 },
@@ -31,6 +31,7 @@ const VOICES = {
   penguin: { wave: 'square', from: 380, to: 560, length: 0.15, gap: 0.2, formant: 800, gain: 0.08 },
   dinglet: { wave: 'triangle', from: 1320, to: 1480, length: 0.07, gap: 0.09, gain: 0.05 },
   mole: { wave: 'triangle', from: 700, to: 1000, length: 0.08, gap: 0.1, gain: 0.06 },
+  oak: { wave: 'sawtooth', from: 210, to: 130, length: 0.3, gap: 0.34, formant: 600, gain: 0.14 },
 };
 const SAYINGS = { hi: { times: 1, lift: 1 }, chatter: { times: 2, lift: 0.92 }, hello: { times: 2, lift: 1.1 }, giggle: { times: 4, lift: 1.25 } };
 const BELL_PARTIALS = [[0.5, 0.45], [1, 1], [1.19, 0.55], [1.5, 0.45], [2, 0.4], [2.5, 0.22], [2.66, 0.2], [3.01, 0.15], [4.1, 0.08]];
@@ -352,6 +353,12 @@ export function createAudio() {
       noiseBurst({ duration: 0.7, type: 'bandpass', from: 900, to: 2400, gain: 0.08 });
       pluck(659.25, { gain: 0.04, decay: 1 });
       pluck(880, { when: 0.12, gain: 0.04, decay: 1 });
+    },
+    // Rain pattering down for `time` seconds, now and then plinking a note.
+    rain(time) {
+      if (!ready()) return;
+      for (let k = 0; k < time; k++) noiseBurst({ duration: 1.8, type: 'bandpass', from: 2600, to: 1800, gain: 0.05, when: k });
+      for (let i = 0; i < time * 4; i++) pluck(PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)] * 2, { when: Math.random() * time, gain: 0.025, decay: 0.8 });
     },
     // Kicking up a pile of leaves: a crunchy rustle.
     rustle() {

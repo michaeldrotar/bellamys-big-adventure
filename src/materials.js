@@ -87,19 +87,42 @@ export function boop(at) {
   nextBoop = (nextBoop + 1) % BOOPS;
 }
 
-// What everything that moves shares: the clock, where the bell is, and the boops.
+// The last couple of rings: where (xyz) and when (w) they rang, and how fast their waves spread and
+// how far they reach. Flowers open as a wave reaches them, and alive things hop.
+const RINGS = 2;
+const RING = {
+  rings: { value: Array.from({ length: RINGS }, () => new THREE.Vector4(0, 1e6, 0, -100)) },
+  wave: { value: new THREE.Vector2(1, 0) },
+};
+let nextRing = 0;
+
+// A ring `at` this spot, its wave spreading at `speed` out to `reach`.
+export function ringOut(at, speed, reach) {
+  RING.rings.value[nextRing].set(at.x, at.y, at.z, ALIVE.time.value);
+  RING.wave.value.set(speed, reach);
+  nextRing = (nextRing + 1) % RINGS;
+}
+
+// What everything that moves shares: the clock, where the bell is, the boops and the rings.
 function share(shader) {
   if (shader.uniforms.aliveTime) return;
   shader.uniforms.aliveTime = ALIVE.time;
   shader.uniforms.aliveBell = ALIVE.bell;
   shader.uniforms.aliveBoops = ALIVE.boops;
+  shader.uniforms.aliveRings = RING.rings;
+  shader.uniforms.aliveWave = RING.wave;
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
       `#include <common>
       uniform float aliveTime;
       uniform vec3 aliveBell;
-      uniform vec4 aliveBoops[${BOOPS}];`,
+      uniform vec4 aliveBoops[${BOOPS}];
+      uniform vec4 aliveRings[${RINGS}];
+      uniform vec2 aliveWave;
+      // How long since ring \`i\`'s wave reached \`at\`, and how near it is, from 1 close by to 0 out of reach.
+      float ringSince(int i, vec3 at) { return aliveTime - aliveRings[i].w - distance(at, aliveRings[i].xyz) / aliveWave.x; }
+      float ringNear(int i, vec3 at) { return smoothstep(aliveWave.y, aliveWave.y * 0.7, distance(at, aliveRings[i].xyz)); }`,
     )
     .replace(
       '#include <begin_vertex>',
@@ -126,14 +149,39 @@ function addLife(shader) {
         vec3 aliveAt = instanceMatrix[3].xyz;
         float alivePhase = dot(aliveAt, vec3(0.37, 0.23, 0.31));
         float aliveJoy = smoothstep(10.0, 4.0, distance(aliveAt, aliveBell));
-        // Breathing in and out, and now and then a little hop: hop after hop when the bell is close.
+        // Breathing in and out, and now and then a little hop: hop after hop when the bell is close,
+        // and two happy hops as a ring's wave goes by.
         float aliveBreath = sin(aliveTime * 2.0 + alivePhase * 6.0);
         float aliveHappy = max(0.0, sin(aliveTime * 8.0 + alivePhase * 6.0));
-        float aliveHop = max(pow(max(0.0, sin(aliveTime * 0.9 + alivePhase * 5.0)), 16.0), aliveJoy * aliveHappy);
+        float aliveRang = 0.0;
+        for (int i = 0; i < ${RINGS}; i++) {
+          float since = ringSince(i, aliveAt);
+          if (since > 0.0 && since < 1.0) aliveRang = max(aliveRang, ringNear(i, aliveAt) * abs(sin(since * 6.2832)) * exp(-since * 2.0));
+        }
+        float aliveHop = max(max(pow(max(0.0, sin(aliveTime * 0.9 + alivePhase * 5.0)), 16.0), aliveJoy * aliveHappy), aliveRang);
         float aliveSquash = aliveBreath * 0.03 * (1.0 - aliveJoy) + aliveHop * 0.06;
-        transformed.y = transformed.y * (1.0 + aliveSquash) + aliveHop * 0.35;
+        transformed.y = transformed.y * (1.0 + aliveSquash) + aliveHop * 0.35 + aliveRang * 0.35;
         transformed.xz *= 1.0 - aliveSquash * 0.5;
         transformed.x += sin(aliveTime * 1.3 + alivePhase * 4.0) * (0.015 + aliveJoy * 0.025) * transformed.y;
+      #endif`,
+  );
+}
+
+// Flowers open wide as a ring's wave reaches them, stay open a moment, then close again.
+function addOpen(shader) {
+  share(shader);
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <begin_vertex>',
+    `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        float openWide = 0.0;
+        for (int i = 0; i < ${RINGS}; i++) {
+          float since = ringSince(i, instanceMatrix[3].xyz);
+          openWide = max(openWide, ringNear(i, instanceMatrix[3].xyz) * smoothstep(0.0, 0.3, since) * (1.0 - smoothstep(2.6, 3.6, since)));
+        }
+        // The flower's head, up top, opens out, and the whole flower stands a little taller.
+        transformed.xz *= 1.0 + openWide * 0.5 * smoothstep(0.45, 0.65, position.y);
+        transformed.y *= 1.0 + openWide * 0.15;
       #endif`,
   );
 }
@@ -186,11 +234,12 @@ const cached = (key, make) => {
   return cache.get(key);
 };
 
-// Instanced things can `sway` in the wind and be `alive`, and big things let the bell be `seen`
-// through them.
-function moving(material, { sway, alive, see }) {
+// Instanced things can `sway` in the wind, be `alive` and, being flowers, `open`, and big things
+// let the bell be `seen` through them.
+function moving(material, { sway, alive, open, see }) {
   if (sway) extend(material, 'sway', addSway);
   if (alive) extend(material, 'alive', addLife);
+  if (open) extend(material, 'open', addOpen);
   if (see) extend(material, 'see', addWindow);
   return material;
 }
@@ -198,16 +247,16 @@ function moving(material, { sway, alive, see }) {
 // Copies each tinted their own colour (`tint`) get a material of their own, so drawing them never
 // swaps programs back and forth with copies that aren't.
 export function toon(
-  color, { vertexColors = false, emissive = 0x000000, side = THREE.FrontSide, rim = true, opacity = 1, sway = false, alive = false, see = false, tint = false } = {},
+  color, { vertexColors = false, emissive = 0x000000, side = THREE.FrontSide, rim = true, opacity = 1, sway = false, alive = false, open = false, see = false, tint = false } = {},
 ) {
-  return cached(`toon:${color}:${vertexColors}:${emissive}:${side}:${rim}:${opacity}:${sway}:${alive}:${see}:${tint}`, () => {
+  return cached(`toon:${color}:${vertexColors}:${emissive}:${side}:${rim}:${opacity}:${sway}:${alive}:${open}:${see}:${tint}`, () => {
     const material = new THREE.MeshToonMaterial({
       color, vertexColors, emissive, side, opacity, transparent: opacity < 1, gradientMap: toonGradient(),
     });
     material.customProgramCacheKey = () => 'toon';
     if (rim) rimmed(material);
     if (sway || alive) shadowMotion.set(material, { sway, alive });
-    return moving(material, { sway, alive, see });
+    return moving(material, { sway, alive, open, see });
   });
 }
 
@@ -242,12 +291,12 @@ export function castShadows(root) {
 }
 
 // Unlit and brighter than white, so the bloom pass makes it glow.
-export function glow(color, { intensity = 1, opacity = 1, vertexColors = false, sway = false, alive = false, see = false } = {}) {
-  return cached(`glow:${color}:${intensity}:${opacity}:${vertexColors}:${sway}:${alive}:${see}`, () => {
+export function glow(color, { intensity = 1, opacity = 1, vertexColors = false, sway = false, alive = false, open = false, see = false } = {}) {
+  return cached(`glow:${color}:${intensity}:${opacity}:${vertexColors}:${sway}:${alive}:${open}:${see}`, () => {
     const material = new THREE.MeshBasicMaterial({ vertexColors, transparent: opacity < 1, opacity });
     material.customProgramCacheKey = () => 'glow';
     material.color.set(color).multiplyScalar(intensity);
-    return moving(material, { sway, alive, see });
+    return moving(material, { sway, alive, open, see });
   });
 }
 

@@ -6,6 +6,7 @@ import { machine } from './machine.js';
 import { moles } from './moles.js';
 import { race } from './race.js';
 import { slide } from './slide.js';
+import { arcBetween } from './sphere.js';
 import { stepping } from './stepping.js';
 import { turtles } from './turtles.js';
 import { waterfall } from './waterfall.js';
@@ -16,9 +17,14 @@ import { waterfall } from './waterfall.js';
 export const GAMES = Object.entries({ race, moles, turtles, dominoes, machine, slide, waterfall, apples, bowling, bubbles, stepping })
   .map(([name, game]) => ({ name, ...game }));
 
+// A ring reaches a game or landmark from anywhere in its clearing, or this far out of it.
+const HEARD = 6;
+
 // Set up every game, and every landmark, in the clearing the world kept for it. Returns
-// `update(t, dt, bell, on)`, with the bell's { dir, height, vel, grounded, radius }, and
-// `startAt(name)` for where the bell starts at the game or landmark called `name`.
+// `update(t, dt, bell, on)`, with the bell's { dir, height, vel, grounded, radius },
+// `ring(t, dir, on)` for a ring at `dir`, answered by every one near enough that answers rings,
+// which gives the names of those that do, and `startAt(name)` for where the bell starts at the
+// game or landmark called `name`.
 export function createGames(world, rng) {
   const games = world.sites.map((site) => site.create(world, site, rng));
   let wasGrounded = true;
@@ -28,6 +34,15 @@ export function createGames(world, rng) {
       const landing = { ...bell, landed: bell.grounded && !wasGrounded };
       wasGrounded = bell.grounded;
       for (const game of games) game.update(t, dt, landing, on);
+    },
+    ring(t, dir, on) {
+      const heard = [];
+      world.sites.forEach((site, i) => {
+        if (!games[i].ring || arcBetween(dir, site.dir) >= site.r + HEARD) return;
+        games[i].ring(t, dir, on);
+        heard.push(site.name);
+      });
+      return heard;
     },
     // The spot to start on, `dir`, and the `middle` of the place, or null with no place by that name.
     startAt(name) {

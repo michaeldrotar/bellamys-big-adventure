@@ -89,12 +89,19 @@ export class Kit {
 }
 
 // Base and tint layers are lit like everything else; glow layers shine on their own.
-// Swaying ones (trees, flowers and grass in Wibblewom) bend in the wind, and `alive` ones bob about
-// and, being big, let the bell be seen through them.
-export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, alive = false, see = alive } = {}) =>
+// Swaying ones (trees, flowers and grass in Wibblewom) bend in the wind, `alive` ones bob about
+// and, being big, let the bell be seen through them, and every `flower` opens when a ring reaches it.
+export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, alive = false, flower: open = false, see = alive } = {}) =>
   layer === 'glow'
-    ? glow(WHITE, { vertexColors: true, intensity, sway, alive, see })
-    : toon(WHITE, { vertexColors: true, sway, alive, see, tint: layer === 'tint' });
+    ? glow(WHITE, { vertexColors: true, intensity, sway, alive, open, see })
+    : toon(WHITE, { vertexColors: true, sway, alive, open, see, tint: layer === 'tint' });
+
+// How squashed something is `since` seconds after it's rung, as it wobbles for `time` seconds, as
+// much as `amount` at first.
+export function wobble(since, time, amount) {
+  const k = Math.min(1, since / time);
+  return Math.sin(k * Math.PI * 3) * (1 - k) * amount;
+}
 
 // One of something built from a kit's layers, standing on its own.
 export function model(layers, options) {
@@ -111,11 +118,15 @@ export function model(layers, options) {
 const INK = 0x2b1a2f;
 const BLUSH = 0xff8fb8;
 
+// Where a face's features go, `x` across, `h` up and `out` in front of a surface `depth(x, h)` out
+// from its middle at `x`, looking out along +z, or -z if it faces the `back`.
+const faceOn = ({ x: middle = 0, depth, back = false }) => (x, h, out = 0) => [middle + x, h, (back ? -1 : 1) * (depth(x, h) + out)];
+
 // A happy face looking out along +z, or -z if it faces the `back`, on a surface `depth(x, y)` out
 // from its middle at `x`, with its mouth at height `y`.
-export function smiley(kit, { x: middle = 0, y, depth, size = 1, back = false }) {
-  const front = back ? -1 : 1;
-  const on = (x, h, out = 0) => [middle + x, h, front * (depth(x, h) + out)];
+export function smiley(kit, face) {
+  const { y, size = 1 } = face;
+  const on = faceOn(face);
   for (const side of [-1, 1]) {
     const x = side * 0.36 * size;
     const h = y + 0.38 * size;
@@ -124,6 +135,23 @@ export function smiley(kit, { x: middle = 0, y, depth, size = 1, back = false })
     kit.add('base', sphere(0.15 * size, 8, 5), BLUSH, { at: on(side * 0.66 * size, y + 0.06 * size), scale: [1.3, 0.8, 0.4], castShadow: false });
   }
   kit.add('base', torus(0.2 * size, 0.045 * size, Math.PI, 10), INK, { at: on(0, y + 0.12 * size), rot: [0, 0, Math.PI], castShadow: false });
+}
+
+// A grumpy face where `smiley` would put a happy one, cross but still sweet: eyes squeezed shut,
+// > <, brows tipped in, cheeks puffed up pink and a little pout.
+export function grimace(kit, face) {
+  const { y, size = 1 } = face;
+  const on = faceOn(face);
+  const stroke = (x, h, tilt, long) =>
+    kit.add('base', sphere(1, 8, 4), INK, { at: on(x, h), rot: [0, 0, tilt], scale: [long * size, 0.04 * size, 0.05 * size], castShadow: false });
+  for (const side of [-1, 1]) {
+    const x = side * 0.36 * size;
+    const h = y + 0.38 * size;
+    for (const half of [-1, 1]) stroke(x, h + half * 0.04 * size, side * half * 0.35, 0.1);
+    stroke(x, h + 0.22 * size, side * 0.2, 0.12);
+    kit.add('base', sphere(0.17 * size, 8, 5), BLUSH, { at: on(side * 0.62 * size, y + 0.06 * size), scale: [1.3, 0.9, 0.5], castShadow: false });
+  }
+  kit.add('base', torus(0.11 * size, 0.04 * size, Math.PI, 8), INK, { at: on(0, y - 0.02 * size), castShadow: false });
 }
 
 function bellHouse(topsy) {
@@ -338,14 +366,15 @@ function cloud() {
 // what the bell bumps into, up to its `top`, if it has one, which may be a `platform` to stand
 // on that far round, and `bouncy`; `altitude` lifts a prop off the ground, and copies kept `apart`
 // stand at least that far from each other. `alive` ones bob about and giggle when booped, unless
-// they don't `giggle`, and every `flower` plays a note when the bell runs through it.
+// they don't `giggle`; ones that `peal` ring like bells when a ring reaches them, instead of
+// singing back; and every `flower` plays a note when the bell runs through it.
 export const BLOSSOM = [0xffb3d9, 0xffd6ec, 0xfff4fa, 0xc9b3ff];
 const LEAFY = [0x7fe0b0, 0x5fcf8a, 0xa8f0c6, 0x9fe37a];
 export const FALL = [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a];
 const FROSTY = [0xf4f8ff, 0xdfeeff, 0xcfe8f0];
 export const PROPS = [
-  { name: 'house', build: () => bellHouse(false), count: 22, radius: 2.9, scale: [0.9, 1.15], palette: PASTELS, gap: 4, alive: true, occluder: [1.9, 1.45] },
-  { name: 'topsy house', build: () => bellHouse(true), count: 12, radius: 2.9, scale: [0.9, 1.1], palette: PASTELS, gap: 4, alive: true, occluder: [3.4, 1.45] },
+  { name: 'house', build: () => bellHouse(false), count: 22, radius: 2.9, scale: [0.9, 1.15], palette: PASTELS, gap: 4, alive: true, peal: true, occluder: [1.9, 1.45] },
+  { name: 'topsy house', build: () => bellHouse(true), count: 12, radius: 2.9, scale: [0.9, 1.1], palette: PASTELS, gap: 4, alive: true, peal: true, occluder: [3.4, 1.45] },
   { name: 'lamp', build: candyLamp, count: 108, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
   { name: 'cloud', build: cloud, count: 45, scale: [0.8, 1.6], altitude: [20, 32] },
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { FIND_REACH, WAVE_SPEED } from './choir.js';
 import { layout } from './clearing.js';
 import { bellyPenguin, penguin } from './critters.js';
 import { toon } from './materials.js';
@@ -9,7 +10,8 @@ import { arcBetween, standUp, turnToward } from './sphere.js';
 // A playground on the winter snow: a little tower with icy steps up one side and a twisty slide
 // down the other, onto an ice rink. Penguins take turns all day long: up the steps, a look out
 // from the top, then wheee, down the slide on their bellies and right across the ice, and back
-// round for another go.
+// round for another go. Ring and any walking back round jump and twirl for joy as the ring's wave
+// reaches them.
 
 // The tower stands this far along x from the middle of the clearing, with its deck this high and
 // this wide, and steps up to it from the side away from the slide.
@@ -34,6 +36,8 @@ const WALK = 2;
 const LOOK = 0.8;
 const SLIDE = { from: 2.5, to: 7.5 };
 const REST = 0.6;
+// How long a jump for joy takes, and how high it goes.
+const JOY = { time: 0.7, high: 0.9 };
 // How many penguins take turns, and how near the bell has to be to hear them.
 const PENGUINS = [
   { color: 0x3d4b7a, size: 1.15 },
@@ -260,10 +264,13 @@ export const slide = {
       object.scale.setScalar(size);
       world.root.add(object);
       const offset = (i * LOOP) / PENGUINS.length;
-      return { object, standing, lying, offset, leg: where(offset, v()).leg, facing: v(1, 0, 0).applyQuaternion(tower.quaternion), up: v() };
+      return { object, standing, lying, offset, leg: where(offset, v()).leg, facing: v(1, 0, 0).applyQuaternion(tower.quaternion), up: v(), joy: Infinity, jumping: false };
     });
-    const [at, next, ahead, x, y] = [v(), v(), v(), v(), v()];
+    // The way back round, from the rink to the foot of the steps, walking on the snow.
+    const homeward = legs.at(-1);
+    const [at, next, ahead, x, y, dir] = [v(), v(), v(), v(), v(), v()];
     const basis = new THREE.Matrix4();
+    const twirl = new THREE.Quaternion();
 
     function update(t, dt, bell, on) {
       const near = arcBetween(bell.dir, site.dir) < HEAR;
@@ -286,12 +293,25 @@ export const slide = {
           standUp(p.up, p.facing, p.object.quaternion);
         }
         const bob = how.waddle ? Math.abs(Math.sin(time * 9)) * 0.1 : 0;
-        p.object.position.copy(at).addScaledVector(p.up, (how.lift ?? 0) + bob);
+        // Jumping for joy, it giggles and twirls right round.
+        const joy = THREE.MathUtils.clamp((t - p.joy) / JOY.time, 0, 1);
+        if (joy > 0 && !p.jumping && near) on('whee', at.clone());
+        p.jumping = joy > 0 && joy < 1;
+        if (p.jumping) p.object.quaternion.multiply(twirl.setFromAxisAngle(UP, joy * Math.PI * 2));
+        if (joy === 1) p.joy = Infinity;
+        p.object.position.copy(at).addScaledVector(p.up, (how.lift ?? 0) + bob + Math.sin(joy * Math.PI) * JOY.high);
         p.standing.visible = !how.belly;
         p.lying.visible = Boolean(how.belly);
       }
     }
+    // A ring at `dir`: its wave gets to each penguin walking back round out to its reach.
+    function ring(t, ringDir) {
+      for (const p of penguins) {
+        const far = arcBetween(dir.copy(p.object.position).normalize(), ringDir);
+        if (legs[p.leg] === homeward && p.joy === Infinity && far < FIND_REACH) p.joy = t + far / WAVE_SPEED;
+      }
+    }
     // A spot to watch from, across the rink from the tower.
-    return { update, start: ground.dirAt(0, 6) };
+    return { update, ring, start: ground.dirAt(0, 6) };
   },
 };

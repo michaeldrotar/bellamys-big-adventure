@@ -31,7 +31,9 @@ nothing to win or lose:
 - **Rabbit race (spring):** a rabbit in a sweatband waits at the start of a race track. Come up to
   it and it counts down, ding, ding, DING, then off it goes, once round the track. Race it!
 - **Moles (summer):** moles peek out of their molehills one by one. Jump on one, or walk into it to
-  hop on top, to bonk it on the head, and down it ducks with a squeak.
+  hop on top, to bonk it on the head, and down it ducks with a squeak. Ring and they shoot up out
+  of their molehills one after another, higher than Bellamy, turn round in the air and dive back in
+  head first.
 - **Hungry turtles (summer):** four turtles sit round a sandy ring with berries rolling about in the
   middle. Jump on a turtle's shell, or walk into it to hop on top, and it stretches its neck right
   out to gobble up any berries in reach. Gobbled berries grow back.
@@ -44,14 +46,16 @@ nothing to win or lose:
   it all sets itself back up.
 - **Penguin slide (winter):** penguins take turns at a little playground. Up the icy steps they
   hop, look out from the top, then wheee, down the twisty slide on their bellies and right across
-  the ice rink at the bottom, before waddling back round for another go.
+  the ice rink at the bottom, before waddling back round for another go. Ring and the penguins
+  waddling back round jump and twirl.
 - **Rainbow waterfall (spring):** seven streams, one in each colour of the rainbow, pour off a
   rocky ledge into a pool. Walk through a stream and Bellamy turns its colour, with a splash and a
   chime of its own, from low C for red up to high C for violet. Walk along the falls for a scale.
   Wade into the sparkling pool beside the falls and the colour washes off in a twirl of bubbles.
 - **Apple tree (autumn):** bump the big apple tree and it shakes, and down tumble a few apples.
-  They roll over to the basket beside it and hop in, each with a note higher than the last, and a
-  full basket gets a cheer. A while later the apples have grown back on the tree.
+  Ring near it and every apple left on the tree tumbles down at once. They roll over to the basket
+  beside it and hop in, each with a note higher than the last, and a full basket gets a cheer. A
+  while later the apples have grown back on the tree.
 - **Pumpkin bowling (autumn):** bump the big pumpkin at the end of the lane and it rolls off the way
   it was pushed. Knock the skittles at the far end down with a clatter, all of them for a cheer. A
   while after it all stops, the skittles hop back up and the pumpkin bounces home.
@@ -60,7 +64,8 @@ nothing to win or lose:
   away. Jump into one, or run into a low one, and it pops with a ding.
 - **Bell stepping stones (spring):** a winding path of giant bells, one in each colour of the
   rainbow. Hop onto one and it rings its note, from C on red up to C on violet, and hop on the spot
-  to ring it again. Hop all the way along, either way, for a whole scale and a cheer.
+  to ring it again. Hop all the way along, either way, for a whole scale and a cheer. Ring nearby
+  and they ring their scale back to you.
 
 Landmarks stand in the same places every game, so you can learn your way about Wibblewom. Each
 season has a giant tree you can see from far off: a huge blossom tree in spring with golden bells
@@ -74,17 +79,29 @@ square. Up on a spring hilltop a windmill turns a pinwheel for sails, spinning f
 wind blows, and by a summer pond stands a red and white lighthouse with a golden bell for a roof,
 sweeping its light round and round.
 
+Ring near a landmark and it answers: the blossom tree, sunflower and pine shake for joy and sing
+back, the blossom tree's golden bells swing and chime, the pine hops up and twirls round before
+its fairy lights all blaze at once as it sings Jingle Bells, the village fountain climbs up high
+and falls slowly back down, the windmill's sails whirl round, and the lighthouse rings its roof
+and flashes its light. The oak doesn't like being woken: it squeezes its eyes shut, puffs out its
+cheeks in a grumpy pout and shakes itself crossly, and a few acorns tumble out for Bellamy to kick
+about.
+
 Everything big in Wibblewom is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever
 Bellamy comes close. Bump into one or tap it to boop it, and it jiggles and giggles a note, or,
-for a pumpkin, just rings it. Flowers bend out of Bellamy's way, and running through them plays a
-little tune, a note for each flower.
+for a pumpkin, just rings it. Ring near them and they hop as the ring's wave goes by, and the
+nearest sing back, each a note higher, while the houses nearby lift up one after another and swing
+like bells to ring their notes. Flowers bend out of Bellamy's way, and running through them plays
+a little tune, a note for each flower. Ring and they open wide as the wave reaches them, stay open
+a moment, then close again.
 
 Critter pals live there too: bunnies in spring, ducks paddling on the summer ponds, penguins in
 winter, and birds all over. When one spots Bellamy it hurries over to say hi, then hops along
 behind for a while. Run straight at a pal and it dashes off for a game of chase, giggling when it's
-caught. Tap any critter and it spins round with a giggle. Penguins take a run at the frozen ponds,
-dive onto their bellies and slide right across the ice.
+caught. Tap any critter and it spins round with a giggle. Ring and the critters nearby twirl and
+hop for joy and turn to look, birds and butterflies flutter up, and one of each says hi. Penguins
+take a run at the frozen ponds, dive onto their bellies and slide right across the ice.
 
 The sun rises and sets on its own as you play: each day lasts four minutes, a little longer than
 the night. At night a sleepy moon comes up, the stars come out and fireflies glow among the
@@ -172,7 +189,8 @@ back to you, the little bells at the top swinging along, then starts the song ag
 fast asleep on the plaza by the tower till then, wakes up and wanders about near the tower. Walk
 into it and Bellamy hops up onto its back for
 a ride: off it flies over every game and landmark in Wibblewom, in a new order each time, and round
-them all again for as long as you like. Turn to look about from its back. Once Bellamy's settled on,
+them all again for as long as you like. Turn to look about from its back, and ring to make the
+clouds nearby rain for a while. Once Bellamy's settled on,
 jump, or move forward, back or sideways, and Bellamy hops off and floats straight down, slowing as it
 nears the ground, and the Pegasus flies back to the tower and lands.
 Whenever you like, press the hide and seek button and the friends ring their notes, twirl and dash
