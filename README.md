@@ -193,9 +193,9 @@ Once all seven are home, everyone cheers: confetti flies, Bellamy and the friend
 friends sing *Frère Jacques* as a round, each friend ringing only its own notes and each voice
 coming in after the last. They keep singing it, over and over, and you only hear them near the
 tower. Play the bells yourself and they stop to listen: once you stop, the choir sings your tune
-back to you, the little bells at the top swinging along, then starts the song again. The Pegasus,
-fast asleep on the plaza by the tower till then, wakes up and wanders about near the tower. Walk
-into it and Bellamy hops up onto its back for
+back to you, however long, the little bells at the top swinging along, then starts the song again.
+The Pegasus, fast asleep on the plaza by the tower till then, wakes up and wanders about near the
+tower. Walk into it and Bellamy hops up onto its back for
 a ride: off it flies over every game and landmark in Wibblewom, in one big, gently curving loop that
 starts somewhere new each time, and round them all again for as long as you like. Turn to look
 about from its back, and ring to make the clouds nearby rain for a while. Once Bellamy's settled on,

@@ -55,9 +55,8 @@ const GRIP = { ground: 14, air: 5, ice: 1.1 };
 // over, resting this many seconds in between.
 const ROUND_VOICES = 4;
 const ROUND_REST = 4;
-// A little ringer's own tune is sung back to them this long after they stop playing.
+// A little ringer's own tune, however long, is sung back to them this long after they stop playing.
 const ECHO_WAIT = 1.5;
-const ECHO_NOTES = 16;
 // A press that barely moves, however long it's held, is a tap, not a drag. Dragging turns the bell
 // this far for each pixel across.
 const TAP_SLOP = 16;
@@ -373,7 +372,6 @@ function playFriend(friend) {
   audio.note(friend.freq);
   ringFriend(friend);
   hush(ECHO_WAIT + ROUND_REST);
-  if (echo.notes.length >= ECHO_NOTES) return;
   echo.notes.push({ friend, at: elapsed });
   echo.wait = ECHO_WAIT;
 }
