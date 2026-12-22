@@ -278,15 +278,18 @@ export function createAtmosphere(scene, bloom) {
       light.shadow.camera.up.copy(north);
 
       // However high they are, the sun and moon show a little below the top of the view, so
-      // they can always be seen by looking their way.
+      // they can always be seen by looking their way, facing the camera the same way up as it is,
+      // so they're always smiling.
       camera.getWorldDirection(look);
       const highest = Math.asin(THREE.MathUtils.clamp(look.dot(up), -1, 1)) + THREE.MathUtils.degToRad(camera.fov / 2) - BELOW_TOP;
       sun.scale.setScalar(Math.max(0.001, smoothstep(-0.25, 0.05, sunHeight)));
       sun.position.copy(camera.position).addScaledVector(keepBelow(sunDir, up, highest, shown), 400);
+      sun.up.copy(camera.up);
       sun.lookAt(camera.position);
       sun.userData.rays.rotation.z = t * 0.2;
       moon.scale.setScalar(Math.max(0.001, 2.4 * smoothstep(0.2, -0.1, sunHeight)));
       moon.position.copy(camera.position).addScaledVector(keepBelow(moonDir, up, highest, shown), 380);
+      moon.up.copy(camera.up);
       moon.lookAt(camera.position);
       stars.position.copy(camera.position);
       stars.material.opacity = dark;
