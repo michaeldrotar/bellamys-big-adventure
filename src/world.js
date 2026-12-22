@@ -5,6 +5,7 @@ import { aliveMotion, toon, toonGradient } from './materials.js';
 import { createRng, fbm, randomDirection, smoothstep } from './noise.js';
 import { createPeal, pealMotion } from './peal.js';
 import { MOUND, isBlocked } from './physics.js';
+import { createPrints } from './prints.js';
 import { PROPS, jingleTower, layerMaterial } from './props.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { NORTH, PLANET_RADIUS, arcBetween, pointAt, standUp, tangentAt } from './sphere.js';
@@ -328,6 +329,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     root, colliders: [], platforms: [], animators: [], patches: [], boopables: [], perches: [], occluders: [],
     sites: pickClearings(sites, createRng(seed + 1), SPAWN.dir),
     peal: createPeal(),
+    prints: createPrints(root),
   };
 
   const groundMaterial = toon(0xffffff, { vertexColors: true, rim: false });
@@ -371,6 +373,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     for (const animate of world.animators) animate(t);
     critters.update(t, dt, player, dark, say);
     world.peal.update(t);
+    world.prints.update(t, player);
   };
   let visibility;
   world.cull = (camera, light, cullPlay) => {

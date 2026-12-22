@@ -10,8 +10,8 @@ import { arcBetween, standUp, turnToward } from './sphere.js';
 // A playground on the winter snow: a little tower with icy steps up one side and a twisty slide
 // down the other, onto an ice rink. Penguins take turns all day long: up the steps, a look out
 // from the top, then wheee, down the slide on their bellies and right across the ice, and back
-// round for another go. Ring and any walking back round jump and twirl for joy as the ring's wave
-// reaches them.
+// round for another go, leaving footprints in the snow. Ring and any walking back round jump and
+// twirl for joy as the ring's wave reaches them.
 
 // The tower stands this far along x from the middle of the clearing, with its deck this high and
 // this wide, and steps up to it from the side away from the slide.
@@ -264,7 +264,7 @@ export const slide = {
       object.scale.setScalar(size);
       world.root.add(object);
       const offset = (i * LOOP) / PENGUINS.length;
-      return { object, standing, lying, offset, leg: where(offset, v()).leg, facing: v(1, 0, 0).applyQuaternion(tower.quaternion), up: v(), joy: Infinity, jumping: false };
+      return { object, standing, lying, offset, size, leg: where(offset, v()).leg, facing: v(1, 0, 0).applyQuaternion(tower.quaternion), up: v(), joy: Infinity, jumping: false };
     });
     // The way back round, from the rink to the foot of the steps, walking on the snow.
     const homeward = legs.at(-1);
@@ -302,6 +302,7 @@ export const slide = {
         p.object.position.copy(at).addScaledVector(p.up, (how.lift ?? 0) + bob + Math.sin(joy * Math.PI) * JOY.high);
         p.standing.visible = !how.belly;
         p.lying.visible = Boolean(how.belly);
+        if (legs[how.leg] === homeward) world.prints.walk(p, dir.copy(at).normalize(), p.facing, 0.45 * p.size);
       }
     }
     // A ring at `dir`: its wave gets to each penguin walking back round out to its reach.
