@@ -11,6 +11,15 @@ export function createRng(seed) {
   };
   next.range = (min, max) => min + next() * (max - min);
   next.pick = (list) => list[Math.floor(next() * list.length)];
+  // A copy of `list` in a random order.
+  next.shuffle = (list) => {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(next() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
   return next;
 }
 
