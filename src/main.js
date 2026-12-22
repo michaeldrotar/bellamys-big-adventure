@@ -125,6 +125,8 @@ const savedVolume = (() => {
   }
 })();
 heard(savedVolume === null ? audio.volume : audio.setVolume(Number(savedVolume)));
+// While developing, `?mute` starts it hushed, still keeping how loud it was for next time.
+if (import.meta.env.DEV && query.has('mute')) hud.setVolume(audio.setVolume(0));
 const bits = createBits(scene);
 const rain = createRain(scene, world.clouds);
 const play = createPlay(world, createRng(5));
@@ -1172,8 +1174,9 @@ view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
 const updateFps = query.has('fps') ? createFpsCounter() : null;
 let last = performance.now();
 let elapsed = 0;
-// Seconds into Wibblewom's day, counted from sunrise. Play starts at noon, with the sun high up.
-let clock = DAY_LENGTH / 4;
+// Seconds into Wibblewom's day, counted from sunrise. Play starts at noon, with the sun high up, or,
+// while developing, with `?night`, just as it's got dark.
+let clock = DAY_LENGTH * (import.meta.env.DEV && query.has('night') ? 0.62 : 0.25);
 
 function frame(now) {
   if (renderer.getContext().isContextLost()) return;
