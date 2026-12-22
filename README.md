@@ -253,6 +253,9 @@ and that nowhere on dry land is far from anything. `npm run map` finds a spot fo
 landmark or kind of thing that isn't on the map yet, and puts it on the map, leaving everything
 else where it is.
 
+Add `?map` to the address, as in http://localhost:5173/?map, to see where Bellamy is on the map,
+and tap anything to see which it is and its line on the map.
+
 ## Counting play
 
 The game counts how it gets played, anonymously and without cookies, with PostHog, as its

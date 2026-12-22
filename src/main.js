@@ -14,7 +14,7 @@ import { readIntent } from './controls.js';
 import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
-import { createFpsCounter, createHud } from './hud.js';
+import { createFpsCounter, createHud, createMapLabel } from './hud.js';
 import { LANDMARKS } from './landmarks.js';
 import { ALIVE, LAMPS, SEE, WIND, boop, castShadows, glow, ringOut } from './materials.js';
 import { createRng } from './noise.js';
@@ -30,7 +30,7 @@ import { createRide } from './ride.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { createTally } from './tally.js';
 import { BEAT, notesBetween, roundBeats } from './song.js';
-import { NORTH, PLANET_RADIUS, arcBetween, flatten, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
+import { NORTH, PLANET_RADIUS, arcBetween, flatten, onMap, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
 import { groundAt, groundHit } from './terrain.js';
 import { createTouchControls, touchFirst } from './touch.js';
 import { createWave } from './wave.js';
@@ -302,6 +302,7 @@ function tap({ clientX, clientY }) {
   const { ray } = raycaster;
   const ground = groundHit(ray.origin, ray.direction);
   const far = ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity;
+  if (mapLabel) tapMap(far, ground);
   if (tapFriend() || pullPrize(far)) return;
   tapThing(far);
   const perch = tapPerch(far, ground);
@@ -330,6 +331,24 @@ function tapPerch(far, ground) {
     if (distance < nearest) [nearest, hit] = [distance, p];
   }
   return hit ?? (ground && bumped(world.perches, ground, bell.radius));
+}
+
+// With ?map, tap anything on the map to see which it is and its line on the map, or a game or
+// landmark's clearing, or else the ground, to see where it is.
+const mapLabel = query.has('map') ? createMapLabel() : null;
+const mapped = world.patches.filter((mesh) => mesh.userData.kind);
+function tapMap(far, ground) {
+  const hit = raycaster.intersectObjects(mapped, false).find((h) => h.distance < far + 1);
+  const site = ground && world.sites.find((s) => arcBetween(ground, s.dir) < s.r);
+  if (hit) {
+    const { kind, copies } = hit.object.userData;
+    const k = copies[hit.instanceId];
+    mapLabel.tapped(`${kind} ${k + 1}: ${world.map.things[kind][k].join(', ')}`);
+  } else if (site) {
+    mapLabel.tapped(`${site.name}: ${world.map.sites[site.name].join(', ')}`);
+  } else if (ground) {
+    mapLabel.tapped(`ground: ${onMap(ground).join(', ')}`);
+  }
 }
 
 // Boop the nearest thing a tap hits, if it's in front of the ground `far` away.
@@ -1253,6 +1272,7 @@ function frame(now) {
   world.cull(camera, atmosphere.light, play.cull);
   composer.render();
   updateFps?.(now);
+  mapLabel?.here(`Bellamy: ${onMap(player.dir).join(', ')}`);
   requestAnimationFrame(frame);
 }
 

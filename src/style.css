@@ -85,7 +85,8 @@ svg.i {
   pointer-events: none;
 }
 
-#fps {
+#fps,
+#map {
   z-index: 6;
   bottom: calc(4px + env(safe-area-inset-bottom));
   left: 50%;
@@ -96,6 +97,12 @@ svg.i {
   color: var(--paper);
   font: 600 12px/1.2 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+}
+
+#map {
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  text-align: center;
+  white-space: pre;
 }
 
 /* Frosted panels for things the game shows. */
