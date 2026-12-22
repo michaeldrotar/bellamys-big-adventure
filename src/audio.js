@@ -13,6 +13,8 @@ const LULLABY = [
 const WALTZ = { beat: 0.62, beats: 3, bars: 2 };
 const NIGHT_PITCH = 0.75;
 const NIGHT_SLOW = 1.35;
+const LULLABY_BEATS = LULLABY.length * WALTZ.beats * WALTZ.bars;
+export const lullabySeconds = (night) => LULLABY_BEATS * WALTZ.beat * (night ? NIGHT_SLOW : 1);
 // How far ahead the music's beats are set to play, in seconds, so they keep good time.
 const LOOKAHEAD = 0.5;
 // How loud everything is with the volume all the way up.
@@ -36,10 +38,20 @@ const VOICES = {
 const SAYINGS = { hi: { times: 1, lift: 1 }, chatter: { times: 2, lift: 0.92 }, hello: { times: 2, lift: 1.1 }, giggle: { times: 4, lift: 1.25 } };
 const BELL_PARTIALS = [[0.5, 0.45], [1, 1], [1.19, 0.55], [1.5, 0.45], [2, 0.4], [2.5, 0.22], [2.66, 0.2], [3.01, 0.15], [4.1, 0.08]];
 
-export function createAudio() {
+export function createAudio({ previewOnly = false } = {}) {
   let ctx = null;
   let master;
   let sfx;
+  let reverbBuffer;
+  const previews = new WeakMap();
+  function stopAt(source, out, at) {
+    source.stop(at);
+    const preview = previews.get(out);
+    if (!preview) return;
+    preview.end = Math.max(preview.end ?? 0, at);
+    preview.sources.add(source);
+    source.onended = () => preview.sources.delete(source);
+  }
   // How loud it is, from 0 (silent) to 1, and how loud it was before it was last hushed.
   let volume = 0.88;
   let unhushed = volume;
@@ -69,7 +81,7 @@ export function createAudio() {
   }
 
   // Endless wind: noise through a filter that opens up as it gusts.
-  function blow() {
+  function blow(out = master) {
     const source = ctx.createBufferSource();
     source.buffer = impulse(4, 0);
     source.loop = true;
@@ -78,9 +90,9 @@ export function createAudio() {
     filter.Q.value = 0.8;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    source.connect(filter).connect(gain).connect(master);
+    source.connect(filter).connect(gain).connect(out);
     source.start();
-    return { filter, gain };
+    return { source, filter, gain };
   }
 
   // A soft pluck, through the reverb.
@@ -96,12 +108,12 @@ export function createAudio() {
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + life);
       osc.connect(g).connect(out);
       osc.start(t0);
-      osc.stop(t0 + life + 0.05);
+      stopAt(osc, out, t0 + life + 0.05);
     }
   }
 
   // A warm chord that swells in, holds for `length` seconds and fades away.
-  function pad(freqs, when, length) {
+  function pad(freqs, when, length, out = music) {
     const t0 = ctx.currentTime + when;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -111,7 +123,7 @@ export function createAudio() {
     g.gain.exponentialRampToValueAtTime(0.012, t0 + 1.2);
     g.gain.setValueAtTime(0.012, t0 + length - 0.2);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + length + 1.2);
-    filter.connect(g).connect(music);
+    filter.connect(g).connect(out);
     for (const freq of freqs) {
       for (const detune of [-6, 6]) {
         const osc = ctx.createOscillator();
@@ -120,7 +132,7 @@ export function createAudio() {
         osc.detune.value = detune;
         osc.connect(filter);
         osc.start(t0);
-        osc.stop(t0 + length + 1.3);
+        stopAt(osc, out, t0 + length + 1.3);
       }
     }
   }
@@ -144,33 +156,34 @@ export function createAudio() {
   // The lullaby, a beat at a time, set to play a little ahead. The music box steps up or down the
   // scale on most beats, lands on a note of the chord at the start of each bar, and takes a breath
   // every fourth bar. Night and day only change with the chord.
-  let beat = 0;
   let nextBeat = 0;
-  let tune = 2;
-  let night = false;
+  const waltz = { beat: 0, tune: 2, night: false };
+  function waltzBeat(state, when, dark, out) {
+    const bar = Math.floor(state.beat / WALTZ.beats);
+    const chord = LULLABY[Math.floor(bar / WALTZ.bars) % LULLABY.length];
+    const downbeat = state.beat % WALTZ.beats === 0;
+    const newChord = downbeat && bar % WALTZ.bars === 0;
+    if (newChord) state.night = dark;
+    const pitch = state.night ? NIGHT_PITCH : 1;
+    const length = WALTZ.beat * (state.night ? NIGHT_SLOW : 1);
+    if (newChord) pad(chord.slice(1).map((f) => f * pitch), when, length * WALTZ.beats * WALTZ.bars, out);
+    if (downbeat) {
+      pluck(chord[0] / 2 * pitch, { when, gain: 0.05, decay: 2.6, out });
+      state.tune = nearestInChord(state.tune, chord);
+    } else {
+      state.tune = Math.min(PENTATONIC.length - 1, Math.max(0, state.tune + [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]));
+    }
+    if (downbeat || (bar % 4 !== 3 && Math.random() < 0.6)) {
+      pluck(PENTATONIC[state.tune] * pitch, { when, gain: 0.04, decay: 1.8, out });
+    }
+    state.beat++;
+    return length;
+  }
+
   function play() {
     const now = ctx.currentTime;
     if (nextBeat < now) nextBeat = now + 0.05;
-    while (nextBeat < now + LOOKAHEAD) {
-      const bar = Math.floor(beat / WALTZ.beats);
-      const chord = LULLABY[Math.floor(bar / WALTZ.bars) % LULLABY.length];
-      const downbeat = beat % WALTZ.beats === 0;
-      const newChord = downbeat && bar % WALTZ.bars === 0;
-      if (newChord) night = mood.dark > 0.5;
-      const pitch = night ? NIGHT_PITCH : 1;
-      const length = WALTZ.beat * (night ? NIGHT_SLOW : 1);
-      const when = nextBeat - now;
-      if (newChord) pad(chord.slice(1).map((f) => f * pitch), when, length * WALTZ.beats * WALTZ.bars);
-      if (downbeat) {
-        pluck(chord[0] / 2 * pitch, { when, gain: 0.05, decay: 2.6, out: music });
-        tune = nearestInChord(tune, chord);
-      } else {
-        tune = Math.min(PENTATONIC.length - 1, Math.max(0, tune + [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]));
-      }
-      if (downbeat || (bar % 4 !== 3 && Math.random() < 0.6)) pluck(PENTATONIC[tune] * pitch, { when, gain: 0.04, decay: 1.8, out: music });
-      nextBeat += length;
-      beat++;
-    }
+    while (nextBeat < now + LOOKAHEAD) nextBeat += waltzBeat(waltz, nextBeat - now, mood.dark > 0.5, music);
   }
 
   // Crickets and, once in a while, an owl, out in the dark.
@@ -197,7 +210,8 @@ export function createAudio() {
     master.connect(ctx.destination);
     sfx = ctx.createGain();
     const reverb = ctx.createConvolver();
-    reverb.buffer = impulse(2.8);
+    reverbBuffer = impulse(2.8);
+    reverb.buffer = reverbBuffer;
     const wet = ctx.createGain();
     wet.gain.value = 0.35;
     sfx.connect(master);
@@ -210,20 +224,22 @@ export function createAudio() {
     music = ctx.createGain();
     music.gain.value = musicLevel;
     music.connect(sfx);
-    wind = blow();
-    setInterval(() => {
-      if (!ready()) return;
-      play();
-      nightTime();
-    }, 250);
+    if (!previewOnly) {
+      wind = blow();
+      setInterval(() => {
+        if (!ready()) return;
+        play();
+        nightTime();
+      }, 250);
+    }
   }
 
   // `pan` places it from the left (-1) to the right (1).
-  function bell(freq, { when = 0, gain = 0.3, decay = 2.5, pan = 0 } = {}) {
+  function bell(freq, { when = 0, gain = 0.3, decay = 2.5, pan = 0, out = sfx } = {}) {
     const t0 = ctx.currentTime + when;
     const panner = ctx.createStereoPanner();
     panner.pan.value = pan;
-    panner.connect(sfx);
+    panner.connect(out);
     for (const [ratio, amp] of BELL_PARTIALS) {
       const osc = ctx.createOscillator();
       osc.frequency.value = freq * ratio;
@@ -234,12 +250,12 @@ export function createAudio() {
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + life);
       osc.connect(g).connect(panner);
       osc.start(t0);
-      osc.stop(t0 + life + 0.05);
+      stopAt(osc, out, t0 + life + 0.05);
     }
   }
 
   // `pan` places it from the left (-1) to the right (1).
-  function noiseBurst({ duration, type, from, to, gain, when = 0, pan = 0 }) {
+  function noiseBurst({ duration, type, from, to, gain, when = 0, pan = 0, attack = duration * 0.4, offset = 0, out = sfx }) {
     const t0 = ctx.currentTime + when;
     const src = ctx.createBufferSource();
     src.buffer = noise;
@@ -250,17 +266,17 @@ export function createAudio() {
     filter.frequency.exponentialRampToValueAtTime(to, t0 + duration);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(gain, t0 + duration * 0.4);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     const panner = ctx.createStereoPanner();
     panner.pan.value = pan;
-    src.connect(filter).connect(g).connect(panner).connect(sfx);
-    src.start(t0);
-    src.stop(t0 + duration);
+    src.connect(filter).connect(g).connect(panner).connect(out);
+    src.start(t0, offset);
+    stopAt(src, out, t0 + duration);
   }
 
   // A gliding tone, from the left (-1) to the right (1).
-  function glide({ wave, from, to, length, formant, gain, when = 0, pan = 0 }) {
+  function glide({ wave, from, to, length, formant, gain, when = 0, pan = 0, out = sfx }) {
     const t0 = ctx.currentTime + when;
     const osc = ctx.createOscillator();
     osc.type = wave;
@@ -280,12 +296,39 @@ export function createAudio() {
       voice.Q.value = 2;
       osc.connect(voice);
     }
-    voice.connect(g).connect(panner).connect(sfx);
+    voice.connect(g).connect(panner).connect(out);
     osc.start(t0);
-    osc.stop(t0 + length + 0.02);
+    stopAt(osc, out, t0 + length + 0.02);
   }
 
   const ready = () => ctx && volume > 0 && !hidden;
+
+  function waterPlop(strength, length, out) {
+    if (!ready() || strength <= 0) return;
+    const level = strength * 0.5;
+    noiseBurst({ duration: 0.035, attack: 0.004, type: 'lowpass', from: 1150, to: 450, gain: 0.2 * level, out });
+    glide({ wave: 'sine', from: 360, to: 145, length, gain: 0.12 * level, out });
+  }
+
+  function waterSplash(strength, duration, out) {
+    if (!ready() || strength <= 0) return;
+    noiseBurst({ duration: duration * 0.6, attack: 0.007, type: 'lowpass', from: 1400, to: 340, gain: 0.48 * strength, out });
+    noiseBurst({ duration, attack: 0.012, offset: 0.3, type: 'bandpass', from: 3900, to: 1300, gain: 0.28 * strength, out });
+    for (const [at, pitch, pan] of [[0.18, 490, -0.28], [0.35, 720, 0.34], [0.62, 560, -0.15]]) {
+      noiseBurst({ duration: duration * 0.24, attack: 0.006, offset: at, type: 'bandpass', from: pitch * 4, to: pitch * 2, gain: 0.17 * strength, when: at * duration, pan, out });
+      glide({ wave: 'sine', from: pitch, to: pitch * 1.32, length: duration * 0.18, gain: 0.07 * strength, when: at * duration, pan, out });
+    }
+  }
+
+  function call(voice, what, volume, pan, out, pitch = 1, when = 0) {
+    if (!ready() || volume <= 0) return;
+    const v = VOICES[voice];
+    const { times, lift } = SAYINGS[what];
+    for (let i = 0; i < times; i++) {
+      const up = pitch * lift * (1 + i * 0.07);
+      glide({ ...v, from: v.from * up, to: v.to * up, gain: v.gain * volume, when: when + i * v.gap, pan, out });
+    }
+  }
 
   function setVolume(next) {
     volume = Math.min(1, Math.max(0, next)) || 0;
@@ -298,6 +341,43 @@ export function createAudio() {
     start() {
       if (!ctx) init();
       if (ctx.state === 'suspended') ctx.resume();
+    },
+    // Give a soundboard row its own bus so it can stop one preview without affecting another.
+    preview() {
+      const input = ctx.createGain();
+      const channel = ctx.createGain();
+      const reverb = ctx.createConvolver();
+      reverb.buffer = reverbBuffer;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.35;
+      input.connect(channel);
+      input.connect(reverb).connect(wet).connect(channel);
+      channel.connect(master);
+      const preview = { end: null, sources: new Set() };
+      previews.set(input, preview);
+      let stopped = false;
+      return {
+        out: input,
+        get duration() {
+          return preview.end === null ? null : Math.max(0, preview.end - ctx.currentTime);
+        },
+        stop(cleanup) {
+          if (stopped) return;
+          stopped = true;
+          channel.gain.cancelScheduledValues(ctx.currentTime);
+          channel.gain.setTargetAtTime(0, ctx.currentTime, 0.012);
+          setTimeout(() => {
+            for (const source of preview.sources) source.stop();
+            preview.sources.clear();
+            previews.delete(input);
+            cleanup?.();
+            input.disconnect();
+            reverb.disconnect();
+            wet.disconnect();
+            channel.disconnect();
+          }, 100);
+        },
+      };
     },
     // How loud the music plays, from 0 (hushed) to 1, fading there over a second or two.
     setMusic(level) {
@@ -335,45 +415,62 @@ export function createAudio() {
       return setVolume(volume > 0 ? 0 : unhushed);
     },
     // A hop, softer the smaller it is.
-    hop(size = 1) {
+    hop(size = 1, out = sfx) {
       if (!ready()) return;
-      bell(PENTATONIC[Math.floor(Math.random() * 5)], { gain: 0.12 * size, decay: 1.2 });
+      bell(PENTATONIC[Math.floor(Math.random() * 5)], { gain: 0.12 * size, decay: 1.2, out });
     },
-    ring() {
+    ring(out = sfx) {
       if (!ready()) return;
-      bell(523.25, { gain: 0.3, decay: 4 });
+      bell(523.25, { gain: 0.3, decay: 4, out });
     },
-    splash(volume = 1) {
+    splash(volume = 1, out = sfx) {
+      waterPlop(volume, 0.12, out);
+    },
+    paddle(out = sfx) {
+      waterPlop(0.53, 0.075, out);
+    },
+    rainbowChime(freq, out = sfx) {
       if (!ready()) return;
-      noiseBurst({ duration: 0.4, type: 'lowpass', from: 1800, to: 300, gain: 0.3 * volume });
+      waterSplash(0.5, 0.26, out);
+      pluck(freq / 2, { when: 0.05, gain: 0.16, decay: 1.4, out });
+    },
+    waterfallWash(out = sfx) {
+      if (!ready()) return;
+      waterSplash(0.62, 0.38, out);
+      [261.63, 329.63, 392, 523.25].forEach((freq, i) => pluck(freq, { when: 0.1 + i * 0.09, gain: 0.13, decay: 1.25, out }));
+    },
+    finishCheer(volume = 1, pan = 0, out = sfx) {
+      if (!ready()) return;
+      [261.63, 392, 440, 523.25].forEach((freq, i) => pluck(freq, { when: i * 0.085, gain: 0.14, decay: 1.6, out }));
+      call('bunny', 'giggle', volume * 0.8, pan, out, 0.4, 0.16);
     },
     // Dandelion fluff blowing away: a breath and a twinkle.
-    fluff() {
+    fluff(out = sfx) {
       if (!ready()) return;
-      noiseBurst({ duration: 0.7, type: 'bandpass', from: 900, to: 2400, gain: 0.08 });
-      pluck(659.25, { gain: 0.04, decay: 1 });
-      pluck(880, { when: 0.12, gain: 0.04, decay: 1 });
+      noiseBurst({ duration: 0.7, type: 'bandpass', from: 900, to: 2400, gain: 0.08, out });
+      pluck(659.25, { gain: 0.04, decay: 1, out });
+      pluck(880, { when: 0.12, gain: 0.04, decay: 1, out });
     },
     // Rain pattering down for `time` seconds, now and then plinking a note.
-    rain(time) {
+    rain(time, out = sfx) {
       if (!ready()) return;
-      for (let k = 0; k < time; k++) noiseBurst({ duration: 1.8, type: 'bandpass', from: 2600, to: 1800, gain: 0.05, when: k });
-      for (let i = 0; i < time * 4; i++) pluck(PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)] * 2, { when: Math.random() * time, gain: 0.025, decay: 0.8 });
+      for (let k = 0; k < time; k++) noiseBurst({ duration: 1.8, type: 'bandpass', from: 2600, to: 1800, gain: 0.05, when: k, out });
+      for (let i = 0; i < time * 4; i++) pluck(PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)] * 2, { when: Math.random() * time, gain: 0.025, decay: 0.8, out });
     },
     // Kicking up a pile of leaves: a crunchy rustle.
-    rustle() {
+    rustle(out = sfx) {
       if (!ready()) return;
       for (let i = 0; i < 6; i++) {
-        noiseBurst({ duration: 0.07 + Math.random() * 0.06, type: 'bandpass', from: 3200, to: 1600, gain: 0.12, when: i * 0.05 + Math.random() * 0.03 });
+        noiseBurst({ duration: 0.07 + Math.random() * 0.06, type: 'bandpass', from: 3200, to: 1600, gain: 0.12, when: i * 0.05 + Math.random() * 0.03, out });
       }
     },
     // The tower answering a ring: a high, glassy tinkle, louder when it's near.
-    tinkle(volume) {
+    tinkle(volume, out = sfx) {
       if (!ready() || volume <= 0) return;
-      [1318.5, 1567.98, 2093].forEach((f, i) => bell(f, { when: 0.5 + i * 0.12, gain: 0.12 * volume, decay: 1.2 }));
+      [1318.5, 1567.98, 2093].forEach((f, i) => bell(f, { when: 0.5 + i * 0.12, gain: 0.12 * volume, decay: 1.2, out }));
     },
     // Landing on a mushroom: a springy boing.
-    boing() {
+    boing(out = sfx) {
       if (!ready()) return;
       const t0 = ctx.currentTime;
       const osc = ctx.createOscillator();
@@ -388,65 +485,81 @@ export function createAudio() {
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
-      osc.connect(g).connect(sfx);
+      osc.connect(g).connect(out);
       for (const o of [osc, wobble]) {
         o.start(t0);
-        o.stop(t0 + 0.5);
+        stopAt(o, out, t0 + 0.5);
       }
     },
     // Stepping onto ice: a swish, `volume` loud.
-    swish(volume = 1) {
+    swish(volume = 1, out = sfx) {
       if (!ready() || volume <= 0) return;
-      noiseBurst({ duration: 0.6, type: 'bandpass', from: 1200, to: 4200, gain: 0.12 * volume });
+      noiseBurst({ duration: 0.6, type: 'bandpass', from: 1200, to: 4200, gain: 0.12 * volume, out });
     },
-    pickup() {
+    pickup(out = sfx) {
       if (!ready()) return;
-      [1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => bell(f, { when: i * 0.07, gain: 0.14, decay: 1.4 }));
+      [1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => bell(f, { when: i * 0.07, gain: 0.14, decay: 1.4, out }));
     },
     // A bell friend's own note, `when` seconds from now, from `pan` left or right.
-    note(freq, when = 0, gain = 0.22, pan = 0) {
+    note(freq, when = 0, gain = 0.22, pan = 0, out = sfx) {
       if (!ready() || gain <= 0) return;
-      bell(freq, { when, gain, decay: 2.2, pan });
+      bell(freq, { when, gain, decay: 2.2, pan, out });
     },
     // Something booped: a ring and, if it `giggle`s, a giggle, lower for bigger things (`size` 1 and up).
-    boop(size = 1, giggle = true) {
+    boop(size = 1, giggle = true, out = sfx) {
       if (!ready()) return;
       const low = 1 / Math.min(Math.max(size, 1), 3);
-      bell(PENTATONIC[Math.floor(Math.random() * 5)] * low, { gain: 0.14, decay: 1.4 });
-      if (giggle) [1.5, 1.33, 1.2].forEach((step, i) => bell(659.25 * step * low, { when: 0.12 + i * 0.08, gain: 0.05, decay: 0.6 }));
+      const freq = PENTATONIC[Math.floor(Math.random() * 5)] * low;
+      if (giggle) pluck(freq / 2, { gain: 0.17, decay: 0.95, out });
+      else bell(freq, { gain: 0.14, decay: 1.4, out });
+      if (giggle) [390, 350, 310].forEach((freq, i) => glide({ wave: 'sine', from: freq * low, to: freq * low * 1.27, length: 0.12, when: 0.11 + i * 0.09, gain: 0.09, out }));
     },
     // A domino knocking into the next: a woody clack, higher the further along the chain it is.
-    knock(step = 0) {
+    knock(step = 0, out = sfx) {
       if (!ready()) return;
       const freq = 520 * 2 ** (Math.min(step, 30) / 20);
-      glide({ wave: 'triangle', from: freq, to: freq * 0.7, length: 0.06, gain: 0.1 });
-      noiseBurst({ duration: 0.03, type: 'highpass', from: 3000, to: 2500, gain: 0.04 });
+      glide({ wave: 'triangle', from: freq, to: freq * 0.7, length: 0.06, gain: 0.1, out });
+      noiseBurst({ duration: 0.03, type: 'highpass', from: 3000, to: 2500, gain: 0.04, out });
     },
     // A hungry turtle gobbling a berry: a gulp and a happy little chirp.
-    gulp() {
+    gulp(out = sfx) {
       if (!ready()) return;
-      glide({ wave: 'sine', from: 420, to: 140, length: 0.18, gain: 0.2 });
-      glide({ wave: 'sine', from: 900, to: 1400, length: 0.1, gain: 0.06, when: 0.2 });
+      glide({ wave: 'sine', from: 420, to: 140, length: 0.18, gain: 0.2, out });
+      glide({ wave: 'sine', from: 900, to: 1400, length: 0.1, gain: 0.06, when: 0.2, out });
     },
     // A flower's note, as the bell runs through.
-    flower(freq) {
+    flower(freq, out = sfx, when = 0) {
       if (!ready()) return;
-      pluck(freq, { gain: 0.06, decay: 1.2 });
+      pluck(freq, { when, gain: 0.06, decay: 1.2, out });
     },
     // A critter's `voice` saying `what` (hi, chatter, hello or giggle).
-    call(voice, what, volume = 1, pan = 0) {
-      if (!ready() || volume <= 0) return;
-      const v = VOICES[voice];
-      const { times, lift } = SAYINGS[what];
-      for (let i = 0; i < times; i++) {
-        const up = lift * (1 + i * 0.07);
-        glide({ ...v, from: v.from * up, to: v.to * up, gain: v.gain * volume, when: i * v.gap, pan });
-      }
+    call(voice, what, volume = 1, pan = 0, out = sfx) {
+      call(voice, what, volume, pan, out);
     },
-    fanfare() {
+    fanfare(out = sfx) {
       if (!ready()) return;
-      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => bell(f, { when: i * 0.11, gain: 0.18, decay: 2.5 }));
-      [523.25, 659.25, 783.99].forEach((f) => bell(f, { when: 0.8, gain: 0.15, decay: 4 }));
+      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => bell(f, { when: i * 0.11, gain: 0.18, decay: 2.5, out }));
+      [523.25, 659.25, 783.99].forEach((f) => bell(f, { when: 0.8, gain: 0.15, decay: 4, out }));
+    },
+    lullaby(out = sfx, night = false) {
+      if (!ready()) return;
+      const state = { beat: 0, tune: 2, night };
+      let when = 0;
+      while (state.beat < LULLABY_BEATS) when += waltzBeat(state, when, night, out);
+    },
+    // A separate steady breeze for soundboard previews; its cleanup ends the looping noise source.
+    windPreview(out = sfx) {
+      if (!ready()) return;
+      const breeze = blow(out);
+      breeze.filter.frequency.value = 520;
+      breeze.gain.gain.value = 0.035;
+      return () => breeze.source.stop();
+    },
+    // A short sample of the crickets and owl heard after dark.
+    nightSounds(out = sfx) {
+      if (!ready()) return;
+      [0, 0.07, 0.14].forEach((when) => glide({ wave: 'sine', from: 3300, to: 3100, length: 0.04, gain: 0.008, when, pan: -0.3, out }));
+      [0.5, 0.95, 1.25].forEach((when, i) => glide({ wave: 'sine', from: 400, to: i ? 360 : 380, length: i ? 0.4 : 0.25, gain: 0.04, when, pan: 0.2, out }));
     },
   };
 }
