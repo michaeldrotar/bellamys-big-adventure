@@ -75,14 +75,25 @@ function acornCap() {
   return kit.build();
 }
 
+// Gold stars all round the wizard hat, so they show from behind too: each `a` round from the front,
+// `y` up and `r` across.
+const WIZARD_STARS = [
+  [0.42, 2.05, 0.09], [-0.5, 2.3, 0.07], [0.21, 2.48, 0.06], [1, 2.34, 0.06], [1.5, 2, 0.08], [2.05, 2.36, 0.07],
+  [2.55, 2.04, 0.09], [3.1, 2.34, 0.07], [3.3, 2.52, 0.05], [3.6, 2, 0.08], [4.15, 2.36, 0.06], [4.65, 2.02, 0.08],
+];
+
 function wizardHat() {
   const kit = new Kit();
   kit.add('base', new THREE.CylinderGeometry(0.9, 0.9, 0.04, 28), 0x6a4fc8, { at: [0, 1.7, 0] });
   kit.add('base', new THREE.CylinderGeometry(0.3, 0.56, 0.8, 24), 0x6a4fc8, { at: [0, 2.1, 0] });
   kit.add('base', new THREE.ConeGeometry(0.3, 0.6, 20), 0x6a4fc8, { at: [0.1, 2.72, -0.02], rot: [0, 0, -0.4] });
   kit.add('base', new THREE.CylinderGeometry(0.535, 0.56, 0.1, 24), 0xffcf3d, { at: [0, 1.77, 0] });
-  [[0.18, 2.05, 0.4, 0.09], [-0.17, 2.3, 0.31, 0.07], [0.06, 2.48, 0.28, 0.06]].forEach(([x, y, z, r]) =>
-    kit.add('base', star(r), 0xffe156, { at: [x, y, z], rot: [-0.32, Math.atan2(x, z), 0] }));
+  // Each star lies on the hat's sloping side, which narrows from 0.56 round at the brim to 0.3 at
+  // the top.
+  for (const [a, y, r] of WIZARD_STARS) {
+    const out = 0.55 - ((y - 1.7) / 0.8) * 0.26;
+    kit.add('base', star(r), 0xffe156, { at: [Math.sin(a) * out, y, Math.cos(a) * out], rot: [-0.32, a, 0], order: 'YXZ' });
+  }
   kit.add('base', star(0.1), 0xffe156, { at: [0.26, 2.95, -0.04], rot: [0, 0, -0.4] });
   return kit.build();
 }
