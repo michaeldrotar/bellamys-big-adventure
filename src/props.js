@@ -419,7 +419,8 @@ function cloud() {
 // that far from each other, and nothing else big stands on the ground a prop keeps `clear`.
 // `alive` ones bob about and giggle when booped, unless they don't `giggle`; ones that `peal` ring
 // like bells when a ring reaches them, instead of singing back; and every `flower` plays a note
-// when the bell runs through it.
+// when the bell runs through it. Once a kind of thing is on the map, the map alone says how many
+// there are and where.
 export const BLOSSOM = [0xffb3d9, 0xffd6ec, 0xfff4fa, 0xc9b3ff];
 const LEAFY = [0x7fe0b0, 0x5fcf8a, 0xa8f0c6, 0x9fe37a];
 export const FALL = [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a];

@@ -222,6 +222,7 @@ npm install
 npm run dev    # play at http://localhost:5173
 npm test       # run the tests
 npm run build  # build dist/bellamys-big-adventure.html
+npm run map    # put anything new on the map
 ```
 
 The built file holds the whole game. Open it in a browser to play, no server needed.
@@ -235,6 +236,22 @@ game or landmark, by its name in [games.js](src/games.js) or [landmarks.js](src/
 http://localhost:5173/?night starts just as it's got dark, with the lamps glowing, and
 http://localhost:5173/?mute starts with the sound off. Use them together, as in
 `?at=village&night&found&mute`.
+
+## The map
+
+[src/map.json](src/map.json) says where every game, landmark and thing on Wibblewom stands, all but
+the grass, flowers and fallen leaves Bellamy runs straight through, which grow afresh around
+everything on the map. A game or landmark's line says how many degrees its clearing is from the
+Jingle Tower, and how many round from the way Bellamy starts out. A thing's line says those, then
+how many degrees it's turned from facing the tower, how big it is, how high it floats if it's a
+cloud, and, if its kind comes in a few colours, which one, counting from 0.
+
+Take a line out to take that thing away, or change its numbers to move it, turn it or resize it.
+Once a kind of thing is on the map, the map alone says how many there are. The tests check that
+everything on the map has the room it would be put with, that nothing stands in anything's way,
+and that nowhere on dry land is far from anything. `npm run map` finds a spot for any new game,
+landmark or kind of thing that isn't on the map yet, and puts it on the map, leaving everything
+else where it is.
 
 ## Counting play
 

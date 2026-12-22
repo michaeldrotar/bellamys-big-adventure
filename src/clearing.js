@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { toonGradient } from './materials.js';
 import { randomDirection } from './noise.js';
 import { seasonAt } from './seasons.js';
-import { NORTH, PLANET_RADIUS, arcBetween, pointAt, standUp, tangentAt } from './sphere.js';
+import { MAP_SLACK, NORTH, PLANET_RADIUS, arcBetween, fromMap, pointAt, standUp, tangentAt } from './sphere.js';
 import { WATER_LEVEL, groundAt, heightAt } from './terrain.js';
 
 // Clearings kept free for little games to be found in. Each `site` asks for a clearing `r` round in
@@ -46,26 +46,40 @@ function bumpiness(dir, { season, r }) {
   return high - low;
 }
 
-// Pick a clearing for each site, in its season on dry ground, away from the tower, `start` and each
-// other: the flattest of a few tries, or the best by the site's own `rate(dir, bumps)`, lowest
-// first, which turns down a spot by giving null.
-export function pickClearings(sites, rng, start) {
+// How well `dir` suits a clearing for `site`, in its season on dry ground, away from the tower,
+// `start` and the clearings already `picked`, though it may come `slack` closer to them: the
+// flatter the better, or the lower the site's own `rate(dir, bumps)` the better, or null if it
+// doesn't suit at all, or the site turns it down by rating it null.
+function suits(site, dir, start, picked, slack = 0) {
+  if (arcBetween(dir, NORTH) < 20 + site.r - slack || arcBetween(dir, start) < site.r + 8 - slack) return null;
+  if (picked.some((p) => arcBetween(dir, p.dir) < p.r + site.r + 6 - slack)) return null;
+  const bumps = bumpiness(dir, site);
+  return bumps === null || !site.rate ? bumps : site.rate(dir, bumps);
+}
+
+// Pick a clearing for each site: just where the `map` says, for those on it, and otherwise the
+// spot that suits it best of a few tries. Any on the map that don't suit where they are go in
+// `misfits`.
+export function pickClearings(sites, rng, start, map = {}, misfits = []) {
   const picked = [];
-  for (const site of sites) {
+  // Those on the map go first, so the rest keep clear of them.
+  for (const site of sites.filter(({ name }) => map[name])) {
+    const dir = fromMap(map[site.name]);
+    if (suits(site, dir, start, picked, MAP_SLACK) === null) misfits.push(site.name);
+    picked.push({ ...site, dir });
+  }
+  for (const site of sites.filter(({ name }) => !map[name])) {
     let best = null;
     for (let tries = 0, found = 0; tries < 4000 && found < 40; tries++) {
       const dir = randomDirection(rng, new THREE.Vector3());
-      if (arcBetween(dir, NORTH) < 20 + site.r || arcBetween(dir, start) < site.r + 8) continue;
-      if (picked.some((p) => arcBetween(dir, p.dir) < p.r + site.r + 6)) continue;
-      const bumps = bumpiness(dir, site);
-      const score = bumps === null || !site.rate ? bumps : site.rate(dir, bumps);
+      const score = suits(site, dir, start, picked);
       if (score === null) continue;
       found++;
       if (!best || score < best.score) best = { dir, score };
     }
     picked.push({ ...site, dir: best.dir });
   }
-  return picked;
+  return sites.map(({ name }) => picked.find((site) => site.name === name));
 }
 
 // Whether any clearing keeps out something `reach` round at `dir`: anything you'd bump into, if
