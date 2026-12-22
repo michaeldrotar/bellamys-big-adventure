@@ -78,7 +78,9 @@ sparkles floating inside it in autumn, and a grove of giant candy canes in winte
 little village as well: a ring of bell houses all looking in at a golden fountain on a round
 square. Up on a spring hilltop a windmill turns a pinwheel for sails, spinning faster when the
 wind blows, and by a summer pond stands a red and white lighthouse with a golden bell for a roof,
-sweeping its light round and round.
+sweeping its light round and round. Lamps light the way all over Wibblewom at night, each season in
+its own style: a bellflower on its stalk in spring, a paper lantern on a bamboo pole in summer, a
+pumpkin lantern in autumn and a candy cane with a bell in winter. They come on as it gets dark.
 
 Ring near a landmark and it answers: the blossom tree, sunflower and pine shake for joy and sing
 back, the blossom tree's golden bells swing and chime, the pine hops up and twirls round before

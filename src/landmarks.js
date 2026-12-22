@@ -464,7 +464,7 @@ function village(world, ground, site) {
   const houses = facingIn(6, 10);
   standAt(world, ground, prop('house'), houses.filter((_, i) => i % 3));
   standAt(world, ground, prop('topsy house'), houses.filter((_, i) => !(i % 3)));
-  standAt(world, ground, prop('lamp'), facingIn(6, 7, Math.PI / 6));
+  standAt(world, ground, prop('candy lamp'), facingIn(6, 7, Math.PI / 6));
   const water = fountain(world, ground);
   return {
     move: water.move,
