@@ -171,9 +171,10 @@ function cull(patches, view, eye) {
 // round, or bounced on if they're `bouncy`, and the smallest of them are mounds to walk over.
 // `alive` ones can be booped, by bumping into them, `at` the spot they stand on, or by tapping
 // them, and every `flower` goes in the flower `bed` for the bell to run through. Big things, and
-// anything to bump into, keep right out of the games' clearings, however far they spread; little
-// plants only keep off their bare ground. Copies kept `apart` keep that far from each other.
-function placeProps(world, def, rng, room, bed) {
+// anything to bump into, keep right out of the games' clearings and off the ground `kept` clear,
+// however far they spread; little plants only keep off the clearings' bare ground. Copies kept
+// `apart` keep that far from each other.
+function placeProps(world, def, rng, room, bed, kept) {
   const seasons = def.season && [def.season].flat();
   const footprint = footprintOf(def);
   const reach = footprint.length ? Math.max(...footprint.map((c) => Math.hypot(c.x, c.z) + c.r)) : 0.3;
@@ -203,6 +204,7 @@ function placeProps(world, def, rng, room, bed) {
         if (arcBetween(dir, NORTH) < 14 + reach * size) continue;
         if (arcBetween(dir, SPAWN.dir) < reach * size + 4) continue;
         if (keptClear(world.sites, dir, spread * size, big)) continue;
+        if (big && isBlocked(kept.around(dir), dir, spread * size)) continue;
         const ground = groundAt(dir);
         if (ground.liquid) continue;
         if (isBlocked(room.around(dir), dir, reach * size + (def.gap ?? 1.5))) continue;
@@ -211,6 +213,7 @@ function placeProps(world, def, rng, room, bed) {
       }
       tangentAt(up, rng() * Math.PI * 2, forward);
       placed.push(standOne(world, def, room, dir, height, forward, size));
+      for (const c of def.clear ?? []) kept.add({ dir: partAt(dir, forward, c, size), r: c.r * size });
       if (def.apart) spots.push(dir.clone());
       if (def.flower) bed.add({ dir: dir.clone(), at: point.clone(), touched: -Infinity });
       if (def.palette) colors.push(new THREE.Color(rng.pick(def.palette)));
@@ -233,17 +236,22 @@ function placeProps(world, def, rng, room, bed) {
 // What a prop bumps into, round its foot.
 const footprintOf = (def) => def.colliders ?? (def.radius ? [{ x: 0, z: 0, r: def.radius }] : []);
 
+// Where the part `c` of a prop `size` times as big, standing at `dir` facing along `forward`,
+// stands: `c.x` across it and `c.z` along it from its middle.
+function partAt(dir, forward, c, size) {
+  right.crossVectors(forward, dir);
+  return dir.clone().addScaledVector(right, (c.x * size) / PLANET_RADIUS).addScaledVector(forward, (c.z * size) / PLANET_RADIUS).normalize();
+}
+
 // Stand a copy of a prop at `dir`, `height` up, facing along `forward` and `size` times as big,
 // putting what it bumps into in the `room`. Anything still to stand on can be tapped to go perch on
 // top of it. Returns where it stands.
 export function standOne(world, def, room, dir, height, forward, size) {
   standUp(dir, forward, quaternion);
   const placed = new THREE.Matrix4().compose(pointAt(dir, height, point), quaternion, scaling.setScalar(size));
-  right.crossVectors(forward, dir);
   const top = def.top && { top: height + def.top * size };
   for (const c of footprintOf(def)) {
-    const at = dir.clone().addScaledVector(right, (c.x * size) / PLANET_RADIUS).addScaledVector(forward, (c.z * size) / PLANET_RADIUS).normalize();
-    room.add({ dir: at, r: c.r * size, ...top, ...(def.alive && { at: point.clone(), booped: -Infinity, giggle: def.giggle !== false, peal: Boolean(def.peal) }) });
+    room.add({ dir: partAt(dir, forward, c, size), r: c.r * size, ...top, ...(def.alive && { at: point.clone(), booped: -Infinity, giggle: def.giggle !== false, peal: Boolean(def.peal) }) });
   }
   if (def.platform) {
     const mound = !def.bouncy && (def.top - (def.sink ?? 0.15)) * size <= MOUND;
@@ -350,7 +358,8 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   room.add({ dir: NORTH.clone(), r: tower.radius, height: tower.height });
 
   const bed = neighbourhood([]);
-  for (const def of PROPS) placeProps(world, def, rng, room, bed);
+  const kept = neighbourhood([]);
+  for (const def of PROPS) placeProps(world, def, rng, room, bed, kept);
   // The flowers within `reach` of `dir`.
   world.flowersNear = (d, reach) => bed.around(d).filter((f) => f.dir.angleTo(d) * PLANET_RADIUS < reach);
   const critters = createCritters(world, rng);

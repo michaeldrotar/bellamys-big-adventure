@@ -389,13 +389,16 @@ function tuft(colors) {
   return kit.build();
 }
 
+// A rainbow stands on a cloud at each foot, `feet` out either side of its middle, and reaches
+// `long` out either side.
+const RAINBOW_SPAN = { feet: 8.3, long: 11.5 };
 function rainbow() {
   const kit = new Kit();
   [0xff5d73, 0xff9f45, 0xffe156, 0x7be07b, 0x5ec8ff, 0x7a7cff, 0xc77dff].forEach((color, i) => {
     kit.add('glow', torus(11 - i * 0.9, 0.46, Math.PI, 48), color);
   });
   for (const side of [-1, 1]) {
-    const x = side * 8.3;
+    const x = side * RAINBOW_SPAN.feet;
     [[0, 0, 2.1], [1.7, -0.5, 1.5], [-1.7, -0.5, 1.5]].forEach(([dx, dy, r]) => kit.add('base', sphere(r, 14, 10), WHITE, { at: [x + dx, 1.6 + dy, 0] }));
     smiley(kit, { x, y: 1.3, depth: (dx, y) => Math.sqrt(Math.max(0, 2.1 ** 2 - dx ** 2 - (y - 1.6) ** 2)), size: 1.1 });
   }
@@ -409,10 +412,11 @@ function cloud() {
   return kit.build();
 }
 
-// What grows in Wibblewom and how much of it: everywhere, or only in its `season` or seasons. `radius` is
-// what the bell bumps into, up to its `top`, if it has one, which may be a `platform` to stand
-// on that far round, and `bouncy`; `altitude` lifts a prop off the ground, and copies kept `apart`
-// stand at least that far from each other. `alive` ones bob about and giggle when booped, unless
+// What grows in Wibblewom and how much of it: everywhere, or only in its `season` or seasons. `radius`, or
+// the `colliders` round about it, is what the bell bumps into, up to its `top`, if it has one,
+// which may be a `platform` to stand on that far round, and `bouncy`; `altitude` lifts a prop off
+// the ground, copies kept `apart` stand at least that far from each other, and nothing else big
+// stands on the ground a prop keeps `clear`. `alive` ones bob about and giggle when booped, unless
 // they don't `giggle`; ones that `peal` ring like bells when a ring reaches them, instead of
 // singing back; and every `flower` plays a note when the bell runs through it.
 export const BLOSSOM = [0xffb3d9, 0xffd6ec, 0xfff4fa, 0xc9b3ff];
@@ -420,6 +424,13 @@ const LEAFY = [0x7fe0b0, 0x5fcf8a, 0xa8f0c6, 0x9fe37a];
 export const FALL = [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a];
 const FROSTY = [0xf4f8ff, 0xdfeeff, 0xcfe8f0];
 export const PROPS = [
+  // Rainbows go first, so nothing big stands under one, and the bell bumps into the clouds at
+  // their feet.
+  {
+    name: 'rainbow', season: ['spring', 'summer'], build: rainbow, count: 14, scale: [0.8, 1.3], sink: 1.2, gap: 6, apart: 32, shadow: false, glow: 1.15, alive: true,
+    colliders: [-1, 1].map((side) => ({ x: side * RAINBOW_SPAN.feet, z: 0, r: 2.4 })),
+    clear: Array.from({ length: 9 }, (_, i) => ({ x: ((i - 4) / 4) * (RAINBOW_SPAN.long - 2.4), z: 0, r: 2.4 })),
+  },
   { name: 'house', build: () => bellHouse(false), count: 22, radius: 2.9, scale: [0.9, 1.15], palette: PASTELS, gap: 4, alive: true, peal: true, occluder: [1.9, 1.45] },
   { name: 'topsy house', build: () => bellHouse(true), count: 12, radius: 2.9, scale: [0.9, 1.1], palette: PASTELS, gap: 4, alive: true, peal: true, occluder: [3.4, 1.45] },
   { name: 'candy lamp', season: 'winter', build: candyLamp, count: 27, radius: 0.3, scale: [1, 1.2], gap: 2, alive: true },
@@ -430,7 +441,6 @@ export const PROPS = [
 
   { name: 'blossom tree', season: 'spring', build: () => bellTree(false), count: 80, radius: 0.6, scale: [0.8, 1.3], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },
   { name: 'topsy blossom tree', season: 'spring', build: () => bellTree(true), count: 28, radius: 0.6, scale: [0.8, 1.2], palette: BLOSSOM, gap: 1.5, sway: true, alive: true },
-  { name: 'rainbow', season: ['spring', 'summer'], build: rainbow, count: 14, scale: [0.8, 1.3], sink: 1.2, gap: 6, apart: 32, shadow: false, glow: 1.15, alive: true },
   { name: 'pebble', season: ['spring', 'summer', 'autumn'], build: pebble, count: 300, radius: 1, top: 0.95, platform: 0.8, scale: [0.6, 1.4], palette: [0xe9dcff, 0xffe0cc, 0xd6f5ff, 0xe8d0b8], gap: 1 },
   { name: 'bellflower', season: 'spring', build: bellflower, count: 22500, scale: [0.8, 1.5], palette: [0x8fa8ff, 0xc9a0ff, 0xff9fd0, 0xffd6e6, 0xfff08a], shadow: false, gap: 0, sway: true, flower: true },
   { name: 'spring grass', season: 'spring', build: () => tuft([0x6fd07a, 0x8fe39a, 0x5cbf68]), count: 25000, scale: [0.8, 1.6], shadow: false, gap: 0, sway: true },
