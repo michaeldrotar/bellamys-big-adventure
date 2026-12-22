@@ -205,7 +205,7 @@ round, and they sink down low when Bellamy comes near. Jump up and catch one, or
 string from anywhere to pull it down to Bellamy, and it pops in a burst of its colour. Catch a
 golden one, with a star on top, and a rainbow shines up from the nearest friend still hiding, or,
 once they're all found, out of the top of the Jingle Tower, bending over toward Bellamy high in the
-sky when it's too far off to see.
+sky when it's too far off to see. Once they're all home, a golden one pops like the rest.
 
 ## Run it
 
