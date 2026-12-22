@@ -475,8 +475,9 @@ function hopUp() {
   if (ahead && hoppable(ahead.thing, player.height)) hopOnto(ahead.thing, true);
 }
 
-// In the air, steer to come down right on top of `thing`.
-function landOn({ thing, running }, dt) {
+// In the air, steer to come down right on top of `thing`, turning to face it unless just bouncing
+// on the spot while no one's steering.
+function landOn({ thing, running, idle }, dt) {
   if (player.grounded) {
     landing = null;
     return;
@@ -487,7 +488,7 @@ function landOn({ thing, running }, dt) {
   const time = (player.vy + Math.sqrt(Math.max(0, player.vy ** 2 + 2 * GRAVITY * (player.height - thing.top)))) / GRAVITY;
   way.normalize();
   // Right over the top, the way to it swings about, so stop turning.
-  if (across > 0.5) turnToward(player.heading, way, up, running ? 1 - Math.exp(-8 * dt) : 0.3);
+  if (across > 0.5 && !idle) turnToward(player.heading, way, up, running ? 1 - Math.exp(-8 * dt) : 0.3);
   wish.copy(way).multiplyScalar(Math.min(1.2, across / Math.max(0.1, time) / SPEED));
   // Running hops steer with the ordinary air grip so they ease into the landing.
   if (!running) player.vel.copy(wish).multiplyScalar(SPEED);
@@ -718,6 +719,7 @@ function updatePlayer(dt) {
   right.crossVectors(player.heading, up);
   wish.copy(player.heading).multiplyScalar(intent.ahead).addScaledVector(right, intent.strafe).clampLength(0, 1);
   if (intent.ahead || intent.strafe || intent.turn) clearGoal();
+  if (landing?.idle && (goal || wish.lengthSq())) landing = null;
   if (rideAlong(intent)) return;
   if (landing) landOn(landing, dt);
   else if (goal) headForGoal(dt);
@@ -918,12 +920,12 @@ function runThroughFlowers(dt) {
 }
 
 // Up off a mushroom, squashing it, high into the air with a twirl, and on toward wherever the bell
-// was going.
+// was going, or, with no one steering, back down on top of it to bounce again.
 function bounce(mushroom) {
   tally.did('bounces', 1, 'mushroom');
   boop(mushroom.at);
   Object.assign(player, { vy: BOUNCE, grounded: false, liquid: null });
-  landing = null;
+  landing = { thing: mushroom, running: true, idle: true };
   bell.land(0.8);
   bell.twirl();
   audio.boing();
