@@ -76,7 +76,7 @@ function puddles(world, rng, count) {
   };
 }
 
-function dandelion() {
+export function dandelion() {
   const stem = new Kit();
   stem.add('base', new THREE.CylinderGeometry(0.03, 0.04, 1, 5), 0x5fbf6a, { at: [0, 0.5, 0] });
   for (const s of [-1, 1]) stem.add('base', sphere(1, 6, 4), 0x6fcf7a, { at: [s * 0.18, 0.06, 0], rot: [0, 0, s * 0.3], scale: [0.22, 0.04, 0.08] });
@@ -91,7 +91,7 @@ function dandelion() {
   return { stay: stem.build(), pop: puff.build(), lift: 1.05 };
 }
 
-function leafPile() {
+export function leafPile() {
   const pile = new Kit();
   pile.add('tint', sphere(1, 14, 8), 0xffffff, { scale: [1, 0.4, 1] });
   [[0.3, 0.36, 0.1, 0xff6f4a], [-0.35, 0.3, 0.2, 0xffcf5a], [0.1, 0.38, -0.35, 0xe0603a], [-0.1, 0.4, 0.3, 0xff9f45], [0.5, 0.2, -0.3, 0xffcf5a]]
@@ -177,7 +177,7 @@ function poppers(world, rng, { season, count, build, size, reach, ringReach = 0,
 
 // A snowman for a bottom ball 1 across: a middle, a head with a happy face and a carrot nose, stick
 // arms, buttons, and a scarf in its own colour.
-function snowman(scarf) {
+export function snowman(scarf = SCARVES[0]) {
   const kit = new Kit();
   kit.add('base', sphere(0.72, 16, 12), 0xffffff, { at: [0, 2.45, 0] });
   kit.add('base', sphere(0.5, 16, 12), 0xffffff, { at: [0, 3.55, 0] });
@@ -193,9 +193,18 @@ const SCARVES = [0xff6f91, 0x5ec8ff, 0xffe156, 0xb58cff, 0x7be07b];
 // How big a snowball grows for each step it rolls, and how big it gets before it's a snowman.
 const GROW = 0.05;
 const BIG = 1;
+export const SNOWBALL_CENTER = 0.9;
+export const snowmanPop = (seconds) => Math.sin(Math.min(1, seconds / 0.5) * Math.PI * 0.75) / Math.sin(Math.PI * 0.75);
 // Ways a snowball can go when there's something in its way: straight on, or off to either side.
 const SWERVES = [0, 0.5, -0.5, 1, -1];
 const MOST_SNOWMEN = 15;
+
+export function snowball(geometry = sphere(1, 20, 14)) {
+  const mesh = new THREE.Mesh(geometry, toon(0xffffff));
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
 
 // Snowballs roll along in front of the bell, growing as they go, until they're big enough to
 // build into a snowman, which stays put. Then a new snowball turns up somewhere else. A snowball
@@ -206,9 +215,7 @@ function snowballs(world, rng, count) {
   const balls = [];
   let snowmen = 0;
   const add = () => {
-    const mesh = new THREE.Mesh(geometry, toon(0xffffff));
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    const mesh = snowball(geometry);
     world.root.add(mesh);
     const ball = { dir: spotIn(world, rng, 'winter', 3), r: 0.45, mesh, snowman: null, built: 0 };
     balls.push(ball);
@@ -220,12 +227,11 @@ function snowballs(world, rng, count) {
   const update = (t) => {
     for (const ball of balls) {
       const ground = groundAt(ball.dir).height;
-      ball.mesh.position.copy(pointAt(ball.dir, ground + ball.r * 0.9, point));
+      ball.mesh.position.copy(pointAt(ball.dir, ground + ball.r * SNOWBALL_CENTER, point));
       ball.mesh.scale.setScalar(ball.r);
       if (ball.snowman) {
         // Popping up, with a little bounce.
-        const age = Math.min(1, (t - ball.built) / 0.5);
-        ball.snowman.scale.setScalar(ball.r * (age < 1 ? Math.sin(age * Math.PI * 0.75) / Math.sin(Math.PI * 0.75) : 1));
+        ball.snowman.scale.setScalar(ball.r * snowmanPop(t - ball.built));
       }
     }
   };

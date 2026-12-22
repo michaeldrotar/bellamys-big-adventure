@@ -92,10 +92,10 @@ export class Kit {
 // layers shine too once it gets dark.
 // Swaying ones (trees, flowers and grass in Wibblewom) bend in the wind, `alive` ones bob about
 // and, being big, let the bell be seen through them, and every `flower` opens when a ring reaches it.
-export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, alive = false, flower: open = false, see = alive } = {}) =>
+export const layerMaterial = (layer, { glow: intensity = 1.5, sway = false, alive = false, flower: open = false, see = alive, color = WHITE } = {}) =>
   layer === 'glow'
     ? glow(WHITE, { vertexColors: true, intensity, sway, alive, open, see })
-    : toon(WHITE, { vertexColors: true, sway, alive, open, see, tint: layer === 'tint', lamp: layer === 'lamp' });
+    : toon(layer === 'tint' ? color : WHITE, { vertexColors: true, sway, alive, open, see, tint: layer === 'tint', lamp: layer === 'lamp' });
 
 // How squashed something is `since` seconds after it's rung, as it wobbles for `time` seconds, as
 // much as `amount` at first.

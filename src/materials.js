@@ -103,6 +103,12 @@ export function ringOut(at, speed, reach) {
   nextRing = (nextRing + 1) % RINGS;
 }
 
+export function resetPreviewMotion() {
+  ALIVE.time.value = WIND.time.value = 0;
+  WIND.strength.value = 0;
+  for (const event of [...ALIVE.boops.value, ...RING.rings.value]) event.set(0, 1e6, 0, -100);
+}
+
 // What everything that moves shares: the clock, where the bell is, the boops and the rings.
 function share(shader) {
   if (shader.uniforms.aliveTime) return;

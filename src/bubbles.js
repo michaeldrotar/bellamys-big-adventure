@@ -19,7 +19,7 @@ const TUB = { r: 0.95, high: 0.8 };
 // How far from the middle of the bell a bubble pops.
 const REACH = 0.8;
 
-function wand() {
+export function wand() {
   const { ring, high } = WAND;
   const kit = new Kit();
   kit.add('base', cylinder(0.1, 0.13, high - ring, 10), 0xff8fb8, { at: [0, (high - ring) / 2, 0] });
@@ -31,7 +31,7 @@ function wand() {
   return stick.add(film);
 }
 
-function tub() {
+export function tub() {
   const { r, high } = TUB;
   const kit = new Kit();
   kit.add('base', cylinder(r, r * 0.85, high, 24), 0x9fe3ff, { at: [0, high / 2, 0] });
@@ -45,7 +45,7 @@ function tub() {
 
 // A soap bubble with a shimmer of `color`, and a shine on it.
 const SHIMMER = [0xffb8e4, 0xb0ecff, 0xd4c0ff, 0xb8ffd8, 0xfff0a0];
-function bubble(color) {
+export function bubble(color = SHIMMER[0]) {
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), toon(color, { opacity: 0.45 }));
   const shine = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), toon(WHITE, { emissive: 0xffffff }));
   shine.position.set(-0.4, 0.5, 0.55);

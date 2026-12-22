@@ -230,6 +230,10 @@ The built file holds the whole game. Open it in a browser to play, no server nee
 The [third-party notices](THIRD_PARTY_NOTICES.txt) for Three.js, Fredoka and PostHog are included in
 the standalone HTML.
 
+The development server also hosts the [3D Model Gallery](http://localhost:5173/models.html) and
+the [Soundboard](http://localhost:5173/soundboard.html). Drag a model to turn it, or play its
+animations and sounds in the gallery. The soundboard links to models for sounds that have one.
+
 While developing, http://localhost:5173/?found starts with every friend already found and following
 Bellamy, ready to bring home to the tower, and http://localhost:5173/?at=apples starts Bellamy at a
 game or landmark, by its name in [games.js](src/games.js) or [landmarks.js](src/landmarks.js).

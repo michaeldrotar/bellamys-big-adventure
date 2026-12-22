@@ -41,7 +41,7 @@ function spiral() {
 }
 
 // A domino on its side, with pips on both faces, to tip over from its foot.
-function domino(color, top, bottom) {
+export function domino(color = COLORS[0], top = 2, bottom = 3) {
   const { width, height, depth } = SIZE;
   const kit = new Kit();
   kit.add('base', new THREE.BoxGeometry(width, height, depth), color, { at: [0, height / 2, 0] });

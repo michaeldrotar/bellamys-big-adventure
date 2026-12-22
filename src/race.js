@@ -27,12 +27,14 @@ const BEAT = 0.65;
 // How long it jumps for joy, and rests at the start before racing again.
 const CHEER = 1.6;
 const REST = 3;
+export const racingHop = (t) => Math.abs(Math.sin(t * 11)) * 0.45;
+export const racingSquash = (hop) => 0.85 + 0.15 * Math.min(1, hop * 6);
 
 const PENNANTS = [0xff8fb8, 0xfff08a, 0x9fd8ff, 0xc9a0ff, 0xa8f0c6];
 const POST = WIDTH / 2 + 0.35;
 
 // A candy-striped arch over the start, hung with pennants.
-function arch() {
+export function arch() {
   const kit = new Kit();
   for (const side of [-1, 1]) {
     for (let i = 0; i < 6; i++) {
@@ -124,8 +126,8 @@ export const race = {
       } else if (runner.state === 'run') {
         const before = runner.angle;
         runner.angle += ((SPEED * (1 + Math.sin(runner.time * 1.3) * 0.08)) / TRACK) * dt;
-        hop = Math.abs(Math.sin(runner.time * 11)) * 0.45;
-        squash = 0.85 + 0.15 * Math.min(1, hop * 6);
+        hop = racingHop(runner.time);
+        squash = racingSquash(hop);
         const angle = bellAngle(bell);
         runner.swept += wrap(angle - runner.was);
         runner.was = angle;

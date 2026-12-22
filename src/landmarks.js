@@ -108,7 +108,7 @@ function bigOak() {
 }
 
 // An acorn `r` round, standing on its middle.
-function acorn(r) {
+export function acorn(r = ACORN.r) {
   const kit = new Kit();
   kit.add('base', sphere(r, 12, 10), 0xd99b52, { scale: [1, 1.2, 1] });
   kit.add('base', new THREE.SphereGeometry(r * 1.1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x8a5a3a, { at: [0, r * 0.35, 0], scale: [1, 0.8, 1] });
@@ -343,7 +343,7 @@ function fairyRing(world, ground) {
 }
 
 // A standing stone with a sleepy smile.
-function standingStone() {
+export function standingStone() {
   const kit = new Kit();
   kit.add('tint', new THREE.CapsuleGeometry(1, 2.4, 6, 16), WHITE, { at: [0, 1.9, 0], scale: [1, 1, 0.7] });
   smiley(kit, { y: 2.1, depth: (x) => 0.7 * Math.sqrt(Math.max(0, 1 - x * x)), size: 0.65 });
@@ -358,7 +358,7 @@ function standingStones(world, ground) {
 }
 
 // A candy cane taller than Bellamy, striped in its own colour.
-function candyCane() {
+export function candyCane() {
   const kit = new Kit();
   for (let i = 0; i < 8; i++) kit.add(i % 2 ? 'base' : 'tint', cylinder(0.28, 0.28, 0.5, 12), WHITE, { at: [0, 0.25 + i * 0.5, 0] });
   for (let k = 0; k < 6; k++) kit.add(k % 2 ? 'base' : 'tint', torus(0.8, 0.28, Math.PI / 6, 6), WHITE, { at: [0.8, 4, 0], rot: [0, 0, (k * Math.PI) / 6] });
@@ -379,7 +379,7 @@ function caneGrove(world, ground) {
 
 // An arch of flowers wide and tall enough to walk under, all in its own colour.
 const ARCH_REACH = 2.6;
-function flowerArch() {
+export function flowerArch() {
   const kit = new Kit();
   kit.add('base', torus(ARCH_REACH, 0.2, Math.PI, 28), LEAF);
   for (let i = 0; i <= 14; i++) {
@@ -588,7 +588,7 @@ const landmark = (name, season, r, bare, build, rate) => ({
     const ground = layout(site);
     const { move, ring: answer } = build(world, ground, site) ?? {};
     // The bell starts at the edge of the clearing, in front, where faces and doors look out.
-    return { update: (t, dt, bell, on) => move?.(t, dt, bell, on), ring: answer, start: ground.dirAt(0, r) };
+    return { update: (t, dt, bell, on) => move?.(t, dt, bell, on), ring: answer, start: ground.dirAt(0, r), animated: Boolean(move) };
   },
 });
 

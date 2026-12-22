@@ -40,7 +40,7 @@ function lane(ground) {
 }
 
 // A skittle like a little white bell, with a red band and a smile, to tip over from its foot.
-function skittle() {
+export function skittle() {
   const { r, high } = SKITTLE;
   const kit = new Kit();
   kit.add('base', bellGeometry(r, high, 18), WHITE);

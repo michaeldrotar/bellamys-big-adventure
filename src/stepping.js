@@ -26,7 +26,7 @@ const WOBBLE = 0.6;
 const ECHO = { wait: 0.4, gap: 0.22 };
 
 // A giant bell, smiling back down the path.
-function stone(color) {
+export function stone(color = RAINBOW[0]) {
   const { r, high } = STONE;
   const kit = new Kit();
   kit.add('base', bellGeometry(r, high, 28), color);
