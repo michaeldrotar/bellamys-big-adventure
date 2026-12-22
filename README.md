@@ -237,6 +237,9 @@ http://localhost:5173/?night starts just as it's got dark, with the lamps glowin
 http://localhost:5173/?mute starts with the sound off. Use them together, as in
 `?at=village&night&found&mute`.
 
+With an adventure saved in the same browser, [add `?return`](http://localhost:5173/?return) to see
+the tower and **Keep playing** screen for a long break.
+
 ## The map
 
 [src/map.json](src/map.json) says where every game, landmark and thing on Wibblewom stands, all but

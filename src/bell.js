@@ -129,6 +129,7 @@ export function createBell({ color = 0xffcf3d } = {}) {
   return {
     object: root,
     radius: 0.9,
+    get hatKind() { return hat?.userData.kind ?? null; },
     land(impact) {
       squash = Math.min(1, squash + impact);
     },

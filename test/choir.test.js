@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { FIND_REACH, NOTES, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, heardRing, hideFriends, wander } from '../src/choir.js';
+import { FIND_REACH, NOTES, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, heardRing, hideFriends, resumeFriends, saveFriends, wander } from '../src/choir.js';
 import { GAMES, createGames } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
 import { createRng } from '../src/noise.js';
+import { isBlocked } from '../src/physics.js';
 import { SEASONS } from '../src/seasons.js';
 import { NORTH, arcBetween, stepFrom, tangentAt } from '../src/sphere.js';
 import { SPAWN, buildWorld } from '../src/world.js';
@@ -86,5 +87,30 @@ describe('bell friends', () => {
     expect(bringHome(friends, near(NORTH, TOWER_REACH + 2))).toEqual([]);
     expect(bringHome(friends, near(NORTH, TOWER_REACH - 2))).toEqual(friends);
     expect(friends.every((f) => f.state === 'home')).toBe(true);
+  });
+
+  it('keep their hiding spots and follow in the same order, including on a return to the tower', () => {
+    const friends = hideFriends(world, world.hideRng);
+    for (const friend of [friends[2], friends[0]]) findFriends(friends, friend, 1);
+    const saved = JSON.parse(JSON.stringify(saveFriends(friends)));
+    const resumed = resumeFriends(saved, world, friends[0], false);
+    expect(resumed.map((friend) => [friend.state, friend.place])).toEqual(friends.map((friend) => [friend.state, friend.place]));
+    expect(arcBetween(resumed[0].dir, friends[0].dir)).toBeCloseTo(0);
+    expect(arcBetween(resumed[1].spot.dir, friends[1].spot.dir)).toBeCloseTo(0);
+
+    const player = { dir: SPAWN.dir, heading: tangentAt(SPAWN.dir, 0) };
+    const atTower = resumeFriends(saved, world, player, true);
+    expect(atTower.filter((friend) => friend.state === 'following').map((friend) => friend.place)).toEqual([1, 0]);
+    expect(arcBetween(atTower[0].dir, player.dir)).toBeLessThan(7);
+  });
+
+  it('finds a new hiding spot when an object blocks the saved one', () => {
+    const friends = hideFriends(world, world.hideRng, [SPAWN.dir]);
+    const [first] = friends;
+    const colliders = [...world.colliders, { dir: first.spot.dir, r: 2 }];
+    const player = { dir: SPAWN.dir, heading: tangentAt(SPAWN.dir, 0) };
+    const [resumed] = resumeFriends(saveFriends(friends), { ...world, colliders }, player, false);
+    expect(resumed.state).toBe('hiding');
+    expect(isBlocked(colliders, resumed.spot.dir, 0.8)).toBe(false);
   });
 });

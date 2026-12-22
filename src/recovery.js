@@ -2,7 +2,7 @@ import { track } from './analytics.js';
 
 const PULL_REACH = 100;
 
-export function createRecovery({ reload = () => location.reload() } = {}) {
+export function createRecovery({ beforeReload = () => {}, reload = () => location.reload() } = {}) {
   const overlay = document.getElementById('recovery');
   const message = document.getElementById('recovery-message');
   const status = document.getElementById('startup-status');
@@ -28,7 +28,11 @@ export function createRecovery({ reload = () => location.reload() } = {}) {
     hint.style.setProperty('--pull-progress', '1');
     hint.classList.add('refreshing');
     text.textContent = 'Reloading…';
-    reload();
+    try {
+      beforeReload();
+    } finally {
+      reload();
+    }
   };
   for (const button of document.querySelectorAll('[data-reload]')) button.addEventListener('click', () => refresh());
 

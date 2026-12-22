@@ -140,4 +140,10 @@ export function passDown(wearers, next) {
 }
 
 // A hat of this `kind` to wear.
-export const hat = (kind) => model(HATS.find((h) => h.kind === kind).build());
+export function hat(kind) {
+  const style = HATS.find((h) => h.kind === kind);
+  if (!style) return null;
+  const object = model(style.build());
+  object.userData.kind = kind;
+  return object;
+}

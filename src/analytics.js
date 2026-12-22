@@ -1,9 +1,7 @@
-// Anonymous counts of how Wibblewom gets played, sent to PostHog so it's clear what's fun. Nothing
-// is kept on the player's device and nothing says who's playing: PostHog counts players a day at a
-// time, cookieless. Counts go to the PostHog project key the game was built with,
-// VITE_POSTHOG_KEY, by way of the site the game's played on, at /ingest, which passes them on to
-// PostHog. A copy of the game opened from a file sends nothing, and neither does a browser that
-// asks not to be tracked. Built without the key, none of this is in the game at all.
+// Anonymous counts of how Wibblewom gets played, sent to PostHog so it's clear what's fun.
+// Counts go through /ingest on the game's site to the project set by VITE_POSTHOG_KEY. A copy
+// opened from a file sends nothing, and neither does a browser that asks not to be tracked.
+// Built without the key, none of this is in the game at all.
 
 const KEY = import.meta.env.VITE_POSTHOG_KEY;
 
@@ -36,19 +34,18 @@ async function connect() {
     advanced_disable_flags: true,
     request_queue_config: { flush_interval_ms: 5000 },
   });
-  // Everything sent from one visit says which visit it's from, and whether the game was opened
-  // from a home screen, like an app, or in the browser.
+  // Whether the game was opened from a home screen, like an app, or in the browser.
   const app = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
-  posthog.register({ play_id: crypto.randomUUID(), launched_as: app ? 'app' : 'browser' });
-  window.addEventListener('appinstalled', () => posthog.capture('app_installed'));
+  posthog.register({ launched_as: app ? 'app' : 'browser' });
+  window.addEventListener('appinstalled', () => track('app_installed'));
   return posthog;
 }
 
 let client;
 // Send `event` with `properties`, straight away by `beacon` if the page may be on its way out.
 export function track(event, properties, { beacon = false } = {}) {
-  if (!KEY) return;
+  if (!KEY || !allowed()) return;
   // Counting never gets in the way of playing, so if PostHog can't start, nothing's sent.
-  if (client === undefined) client = allowed() ? connect().catch(() => null) : null;
-  client?.then((posthog) => posthog?.capture(event, properties, beacon ? { send_instantly: true, transport: 'sendBeacon' } : undefined));
+  client ??= connect().catch(() => null);
+  client.then((posthog) => posthog?.capture(event, properties, beacon ? { send_instantly: true, transport: 'sendBeacon' } : undefined));
 }
