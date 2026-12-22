@@ -7,8 +7,11 @@
 
 const KEY = import.meta.env.VITE_POSTHOG_KEY;
 
-// Whether the game's on a website, and the browser's fine with being counted.
-const allowed = () => location.protocol.startsWith('http') && !navigator.globalPrivacyControl && navigator.doNotTrack !== '1';
+// Whether the game's on a website and this visit allows counting.
+const allowed = () => location.protocol.startsWith('http')
+  && !navigator.globalPrivacyControl
+  && navigator.doNotTrack !== '1'
+  && !new URLSearchParams(location.search).has('untrack');
 
 async function connect() {
   const { posthog } = await import('posthog-js/dist/module.slim.no-external');
