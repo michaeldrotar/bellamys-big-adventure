@@ -319,13 +319,17 @@ const facingIn = (count, out, turn = 0) =>
     return { x, z, yaw: Math.atan2(-x, -z) };
   });
 
-// A fairy ring of giant toadstools, with sparkles floating round inside it.
+// A fairy ring of giant toadstools, far enough apart to walk between, with little ones inside to
+// bounce up onto their tops from, and sparkles floating round in the middle.
 function fairyRing(world, ground) {
-  standAt(world, ground, prop('mushroom'), facingIn(10, 7).map((spot, i) => ({ ...spot, size: 2.2 + (i % 3) * 0.25 })));
+  standAt(world, ground, prop('mushroom'), [
+    ...facingIn(8, 7.5).map((spot, i) => ({ ...spot, size: 2.2 + (i % 3) * 0.25 })),
+    ...facingIn(4, 4).map((spot) => ({ ...spot, size: 0.8 })),
+  ]);
   const kit = new Kit();
   for (let i = 0; i < 18; i++) {
     const a = i * 2.4;
-    const out = 0.8 + (i % 4) * 1.3;
+    const out = 0.6 + (i % 4) * 0.8;
     kit.add('glow', sphere(0.12, 6, 4), i % 2 ? 0xfff3a0 : 0xffc4e1, { at: [Math.cos(a) * out, 0.7 + (i % 5) * 0.45, Math.sin(a) * out] });
   }
   const sparkles = model(kit.build());
