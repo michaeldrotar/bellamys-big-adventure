@@ -17,7 +17,8 @@ of the planet and blending into the next:
 Every season has something to play with. Splash in the spring puddles, blow the summer dandelions
 (run into one, or ring near a few), kick up the autumn leaf piles, and push the winter snowballs
 along. A snowball grows as it rolls, and once it's big enough it turns into a snowman with a
-scarf and a smile. Blown dandelions and scattered leaves grow back after a while.
+scarf and a smile. Blown dandelions and scattered leaves grow back after a while. Bellamy, the bell
+friends and the critters all leave footprints in the snow, and they slowly fill back in.
 
 Hats are hidden all around Wibblewom too: a flower crown or bunny ears in spring, a sun hat or a
 propeller cap in summer, an acorn cap or a starry wizard hat in autumn, and a woolly hat or a top

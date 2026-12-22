@@ -139,17 +139,18 @@ function wisp(outer, inner) {
 // on water or ice, if it's where they `swim`, and ducks keep to their `pond` till they make friends.
 // Critters with a `belly` to slide on dive onto it and slide across the ice. A ring's wave reaching
 // critters sets them twirling and hopping for joy and looking round at the bell, and ones that
-// `flutter` fly up that high and back down.
+// `flutter` fly up that high and back down. Ones with `feet` leave footprints in the snow, that
+// many times the size of Bellamy's for each one of their own size.
 const SWARMS = [
-  { name: 'bunnies', body: bunny(), season: 'spring', count: 30, speed: 2.6, size: [1.2, 1.5], hop: 0.7, mood: 'pal', voice: 'bunny',
+  { name: 'bunnies', body: bunny(), season: 'spring', count: 30, speed: 2.6, size: [1.2, 1.5], hop: 0.7, mood: 'pal', voice: 'bunny', feet: 0.45,
     palette: [0xffffff, 0xf3e3d3, 0xe0d6f0, 0xffe0ec] },
-  { name: 'ducks', body: duck(), season: 'summer', count: 30, speed: 1.8, size: [1.1, 1.4], hop: 0.25, mood: 'pal', voice: 'duck', swim: 'water', pond: true,
+  { name: 'ducks', body: duck(), season: 'summer', count: 30, speed: 1.8, size: [1.1, 1.4], hop: 0.25, mood: 'pal', voice: 'duck', swim: 'water', pond: true, feet: 0.4,
     palette: [0xffe156, 0xfff3b0, 0xffffff] },
-  { name: 'birds', body: bird(), count: 50, speed: 2.2, size: [0.9, 1.2], hop: 0.35, mood: 'pal', voice: 'bird', flutter: 2.5,
+  { name: 'birds', body: bird(), count: 50, speed: 2.2, size: [0.9, 1.2], hop: 0.35, mood: 'pal', voice: 'bird', flutter: 2.5, feet: 0.22,
     palette: [0x5ec8ff, 0xff6f91, 0xffb347, 0xb58cff] },
-  { name: 'penguins', body: penguin(), belly: bellyPenguin(), season: 'winter', count: 30, speed: 1.6, size: [1.2, 1.5], hop: 0.2, mood: 'pal', voice: 'penguin', swim: 'ice',
+  { name: 'penguins', body: penguin(), belly: bellyPenguin(), season: 'winter', count: 30, speed: 1.6, size: [1.2, 1.5], hop: 0.2, mood: 'pal', voice: 'penguin', swim: 'ice', feet: 0.45,
     palette: [0x3d4b7a, 0x4b3d7a, 0x2f6a80] },
-  { name: 'dinglets', body: dinglet(), count: 70, speed: 2.4, size: [0.8, 1.2], hop: 0.9, mood: 'shy', voice: 'dinglet',
+  { name: 'dinglets', body: dinglet(), count: 70, speed: 2.4, size: [0.8, 1.2], hop: 0.9, mood: 'shy', voice: 'dinglet', feet: 0.35,
     palette: [0xfff1a8, 0xffb3d9, 0xc9b3ff, 0x9fe3ff, 0xa8f0c6] },
   { name: 'butterflies', ...butterfly(), season: ['spring', 'summer'], count: 90, speed: 3, size: [0.8, 1.3], fly: [1.2, 4], flap: [13, 0.9], flutter: 2,
     palette: [0xff8fb8, 0xfff08a, 0x9fd8ff, 0xc9a0ff, 0xffb37a] },
@@ -459,6 +460,7 @@ function swarm(world, def, rng) {
       // Diving, it leaps forward and tips over onto its belly, then gets back up once it's done.
       c.belly += ((c.glide > 0 ? 1 : 0) - c.belly) * (1 - Math.exp(-10 * elapsed));
       const lying = c.belly >= 0.5;
+      if (def.feet && !under.liquid && !lying) world.prints.walk(c, c.dir, c.facing, def.feet * c.size);
       if (c.dive > 0) height += Math.sin(Math.PI * (1 - c.dive / SLIDE.dive)) * 0.45 * c.size;
       pointAt(c.dir, height, position);
       standUp(up, c.facing, quaternion);

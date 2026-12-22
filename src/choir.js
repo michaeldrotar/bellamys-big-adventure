@@ -245,10 +245,12 @@ export function createFriendModels(world) {
           if (moved < dt * 0.8) turnToward(friend.heading, slot.out, friend.dir, 1 - Math.exp(-4 * dt));
         }
         flatten(friend.heading, friend.dir).normalize();
-        // They hop along the ground, up and over mounds, and swim across ponds.
+        // They hop along the ground, leaving footprints in the snow, up and over mounds, and swim
+        // across ponds.
         const ground = groundAt(friend.dir);
         const swimming = ground.liquid === 'water';
         const over = moundUnder(world.platforms, friend.dir, bell.radius, ground.height);
+        if (!ground.liquid && over <= ground.height) world.prints.walk(friend, friend.dir, friend.heading, bell.object.scale.x);
         pointAt(friend.dir, Math.max(ground.height - (swimming ? FLOAT : 0), over), bell.object.position);
         standUp(friend.dir, friend.heading, bell.object.quaternion);
         bell.animate({ t, dt, speed: dt > 0 ? moved / dt : 0, grounded: true, vy: 0, asleep: sleeping, swimming });

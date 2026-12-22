@@ -758,7 +758,9 @@ function updatePlayer(dt) {
   if (liquid === 'ice' && player.liquid !== 'ice') audio.swish();
   player.liquid = liquid;
   if (liquid === 'water') ripple(dt);
-  if (!liquid && !onTop) runThroughFlowers(dt);
+  if (liquid || onTop) return;
+  runThroughFlowers(dt);
+  world.prints.walk(player, player.dir, player.heading, 1);
 }
 
 // Up on the Pegasus's back, Bellamy rides along, and turning turns it round on its back. Jumping,
