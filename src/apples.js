@@ -7,8 +7,9 @@ import { groundAt } from './terrain.js';
 import { CHIMES } from './waterfall.js';
 
 // A big apple tree in the autumn sun, with a basket beside it. Bump the tree and it shakes, and down
-// tumble a few apples, which roll over to the basket and hop in, each with a note higher than the
-// last, till it's full. A while after the last one's in, they've all grown back on the tree.
+// tumble a few apples, or ring nearby and down tumble all of them at once. They roll over to the
+// basket and hop in, each with a note higher than the last, till it's full. A while after the last
+// one's in, they've all grown back on the tree.
 
 // The tree's trunk, bumped into this far round, and how high its leaves start.
 const TREE = { reach: 0.9, top: 0.55, foot: 0.85, high: 4.4 };
@@ -24,9 +25,11 @@ const HEAP = CHIMES.map((_, i) => {
   const a = (i / 5) * Math.PI * 2;
   return i < 5 ? { x: Math.cos(a) * 0.55, y: APPLE, z: Math.sin(a) * 0.55 } : { x: (i - 5.5) * 0.6, y: APPLE * 2.4, z: 0 };
 });
-// How many apples a shake brings down, how soon the tree can shake again and for how long it
-// shakes; how fast apples fall, roll and hop; and how long till they grow back on the tree.
-const SHAKE = { drop: 3, wait: 1, time: 0.8 };
+// How many apples a shake brings down and how far apart they let go, how soon the tree can shake
+// again and for how long it shakes; how fast apples fall, roll and hop; and how long till they grow
+// back on the tree. A ring shakes every apple down, all but together.
+const SHAKE = { drop: 3, gap: 0.2, wait: 1, time: 0.8 };
+const RUNG = { drop: Infinity, gap: 0.06 };
 const FALL = 22;
 const ROLL = 3.2;
 const HOP = { time: 0.45, high: 1.2 };
@@ -129,12 +132,15 @@ export const apples = {
       if (filled === fruit.length) on('cheer', at);
     }
 
+    // The tree shakes, and down come `drop` of the apples still on it, `gap` seconds apart.
+    function shake(t, on, { drop, gap }) {
+      shook = t;
+      on('leaves', ground.spot(0, 0, TREE.high));
+      fruit.filter((a) => a.state === 'hanging').slice(0, drop).forEach((a, k) => Object.assign(a, { state: 'falling', vy: 0, at: t + k * gap, bounced: false }));
+    }
+
     function update(t, dt, bell, on) {
-      if (t - shook > SHAKE.wait && arcBetween(bell.dir, site.dir) < bell.radius + TREE.reach + 0.3 && bell.height < floor + 2) {
-        shook = t;
-        on('leaves', ground.spot(0, 0, TREE.high));
-        fruit.filter((a) => a.state === 'hanging').slice(0, SHAKE.drop).forEach((a, k) => Object.assign(a, { state: 'falling', vy: 0, at: t + k * 0.2, bounced: false }));
-      }
+      if (t - shook > SHAKE.wait && arcBetween(bell.dir, site.dir) < bell.radius + TREE.reach + 0.3 && bell.height < floor + 2) shake(t, on, SHAKE);
       const shaking = Math.max(0, 1 - (t - shook) / SHAKE.time);
       tree.rotation.set(Math.sin(t * 40) * 0.03 * shaking, 0, Math.sin(t * 33) * 0.03 * shaking);
 
@@ -153,7 +159,7 @@ export const apples = {
         a.mesh.scale.setScalar(a.state === 'growing' ? Math.min(1, t - a.at) : 1);
       }
     }
-    // In front of the tree, across from the basket.
-    return { update, start: ground.dirAt(0, -3.5) };
+    // A ring shakes every apple down. The bell starts in front of the tree, across from the basket.
+    return { update, ring: (t, dir, on) => shake(t, on, RUNG), start: ground.dirAt(0, -3.5) };
   },
 };

@@ -3,6 +3,7 @@ import { keptClear, pickClearings } from './clearing.js';
 import { createCritters } from './critters.js';
 import { aliveMotion, toon, toonGradient } from './materials.js';
 import { createRng, fbm, randomDirection, smoothstep } from './noise.js';
+import { createPeal, pealMotion } from './peal.js';
 import { MOUND, isBlocked } from './physics.js';
 import { PROPS, jingleTower, layerMaterial } from './props.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
@@ -58,6 +59,7 @@ const point = new THREE.Vector3();
 const quaternion = new THREE.Quaternion();
 const scaling = new THREE.Vector3();
 const booping = new THREE.Matrix4();
+const AXIS = new THREE.Vector3(0, 1, 0);
 
 // The lowest ground under a prop's footprint, so it never floats over a dip.
 function lowestGround(reach) {
@@ -217,9 +219,13 @@ function placeProps(world, def, rng, room, bed) {
 
   const meshes = standCopies(world, def, layers, placed, colors);
   if (def.altitude) {
-    // Clouds drift slowly around the planet.
+    // Clouds drift slowly around the planet. Each knows how big it is and where it's got to at `t`.
     const speed = rng.range(0.004, 0.008);
     world.animators.push((t) => meshes.forEach((mesh) => (mesh.rotation.y = t * speed)));
+    world.clouds = placed.map((m) => {
+      const start = new THREE.Vector3().setFromMatrixPosition(m);
+      return { size: m.getMaxScaleOnAxis(), at: (t, out) => out.copy(start).applyAxisAngle(AXIS, t * speed) };
+    });
   }
 }
 
@@ -236,7 +242,7 @@ export function standOne(world, def, room, dir, height, forward, size) {
   const top = def.top && { top: height + def.top * size };
   for (const c of footprintOf(def)) {
     const at = dir.clone().addScaledVector(right, (c.x * size) / PLANET_RADIUS).addScaledVector(forward, (c.z * size) / PLANET_RADIUS).normalize();
-    room.add({ dir: at, r: c.r * size, ...top, ...(def.alive && { at: point.clone(), booped: -Infinity, giggle: def.giggle !== false }) });
+    room.add({ dir: at, r: c.r * size, ...top, ...(def.alive && { at: point.clone(), booped: -Infinity, giggle: def.giggle !== false, peal: Boolean(def.peal) }) });
   }
   if (def.platform) {
     const mound = !def.bouncy && (def.top - (def.sink ?? 0.15)) * size <= MOUND;
@@ -247,20 +253,22 @@ export function standOne(world, def, room, dir, height, forward, size) {
 }
 
 // Draw a prop's `layers` at every one of the `placed` matrices, each tinted its own colour from
-// `colors`, as a few instanced meshes. Alive ones can be booped.
+// `colors`, as a few instanced meshes. Alive ones can be booped, and ones that peal ring.
 export function standCopies(world, def, layers, placed, colors) {
   const biggest = placed.reduce((most, m) => Math.max(most, m.getMaxScaleOnAxis()), 0);
-  const top = Math.max(...layers.map(([, g]) => (g.computeBoundingBox(), g.boundingBox.max.y))) * biggest;
-  const tall = Math.acos(PLANET_RADIUS / (PLANET_RADIUS + top));
-  if (def.occluder) {
-    const [height, radius] = def.occluder;
-    for (const at of placed) world.occluders.push(new THREE.Sphere(new THREE.Vector3(0, height, 0), radius).applyMatrix4(at));
-  }
-  return patchUp(placed).flatMap((patch) => layers.map(([layer, geometry]) => {
+  const high = Math.max(...layers.map(([, g]) => (g.computeBoundingBox(), g.boundingBox.max.y)));
+  const tall = Math.acos(PLANET_RADIUS / (PLANET_RADIUS + high * biggest));
+  const [height, radius] = def.occluder ?? [];
+  const occluders = def.occluder ? placed.map((at) => new THREE.Sphere(new THREE.Vector3(0, height, 0), radius).applyMatrix4(at)) : [];
+  world.occluders.push(...occluders);
+  // Where each copy that peals is drawn: its mesh and place in it, in every layer.
+  const copies = def.peal ? placed.map(() => []) : null;
+  const meshes = patchUp(placed).flatMap((patch) => layers.map(([layer, geometry]) => {
     const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, def), patch.members.length);
     patch.members.forEach((k, i) => {
       mesh.setMatrixAt(i, placed[k]);
       if (layer === 'tint') mesh.setColorAt(i, colors[k]);
+      copies?.[k].push([mesh, i]);
     });
     mesh.castShadow = def.shadow !== false && layer !== 'glow';
     mesh.receiveShadow = layer !== 'glow';
@@ -272,6 +280,7 @@ export function standCopies(world, def, layers, placed, colors) {
       if (def.sway) motion += 0.2 * (0.08 * height + 0.02 * height ** 2) + 0.5 * height * biggest;
       if (def.alive) motion += aliveMotion(height, biggest);
     }
+    if (def.peal) motion += pealMotion(high * biggest);
     mesh.userData.motion = motion;
     if (!def.altitude) mesh.userData.patch = { middle: patch.middle, reach: { cos: Math.cos(tall + patch.spread), sin: Math.sin(tall + patch.spread) } };
     mesh.matrixAutoUpdate = Boolean(def.altitude);
@@ -284,6 +293,8 @@ export function standCopies(world, def, layers, placed, colors) {
     world.root.add(mesh);
     return mesh;
   }));
+  copies?.forEach((copy, k) => world.peal.add(placed[k], copy, high, occluders[k]));
+  return meshes;
 }
 
 // Ponds: clear water, frozen over in winter.
@@ -316,6 +327,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   const world = {
     root, colliders: [], platforms: [], animators: [], patches: [], boopables: [], perches: [], occluders: [],
     sites: pickClearings(sites, createRng(seed + 1), SPAWN.dir),
+    peal: createPeal(),
   };
 
   const groundMaterial = toon(0xffffff, { vertexColors: true, rim: false });
@@ -358,6 +370,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     }
     for (const animate of world.animators) animate(t);
     critters.update(t, dt, player, dark, say);
+    world.peal.update(t);
   };
   let visibility;
   world.cull = (camera, light, cullPlay) => {
@@ -367,6 +380,12 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     cull(world.patches, visibility, camera.position);
     critters.cull(visibility);
     cullPlay?.(visibility);
+  };
+  // A ring at `dir`, heard by the critters and bell houses round about, which tell `on` as they
+  // ring. Gives how many houses it rings.
+  world.ring = (t, dir, on) => {
+    critters.ring(t, dir);
+    return world.peal.ring(t, dir, on);
   };
   return world;
 }
