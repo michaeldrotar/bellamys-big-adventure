@@ -75,8 +75,9 @@ season has a giant tree you can see from far off: a huge blossom tree in spring 
 hanging under it, a sunflower taller than a house in summer, a great broad oak in autumn, and in
 winter a tall snowy pine with a star on top and fairy lights that twinkle. Each season has a
 cluster of something too: a winding walk under arches of flowers in spring, a circle of smiling
-standing stones round a flat one to hop up on in summer, a fairy ring of giant toadstools with
-sparkles floating inside it in autumn, and a grove of giant candy canes in winter. Winter has a
+standing stones round a flat one to hop up on in summer, a fairy ring of giant toadstools to walk
+between in autumn, with sparkles floating inside it and little toadstools to bounce up onto the
+giants' tops from, and a grove of giant candy canes in winter. Winter has a
 little village as well: a ring of bell houses all looking in at a golden fountain on a round
 square. Up on a spring hilltop a windmill turns a pinwheel for sails, spinning faster when the
 wind blows, and by a summer pond stands a red and white lighthouse with a golden bell for a roof,

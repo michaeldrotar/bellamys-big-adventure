@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { pickClearings } from '../src/clearing.js';
+import { HOP_HEIGHT } from '../src/pathing.js';
 import { GAMES, createGames } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
 import { createRng } from '../src/noise.js';
@@ -66,5 +67,17 @@ describe('Wibblewom', () => {
     const stood = world.colliders.slice(before);
     for (const site of world.sites.slice(GAMES.length)) expect(stood.some((c) => arcBetween(c.dir, site.dir) < site.r)).toBe(true);
     expect(world.boopables.length).toBeGreaterThan(boopable);
+  });
+
+  it('rings the fairy ring with toadstools to walk between, and little ones to bounce onto them from', () => {
+    const site = world.sites.find((s) => s.name === 'fairy_ring');
+    const toadstools = world.platforms.filter((p) => p.bouncy && arcBetween(p.dir, site.dir) < site.r);
+    const giants = toadstools.filter((p) => p.top - heightAt(site.dir) > HOP_HEIGHT);
+    const little = toadstools.filter((p) => !giants.includes(p));
+    expect(giants.length).toBeGreaterThan(4);
+    // The bell, 0.9 round, fits between any two giants.
+    for (const a of giants) for (const b of giants.filter((g) => g !== a)) expect(arcBetween(a.dir, b.dir) - a.r - b.r).toBeGreaterThan(1.8);
+    // A bounce off a little one carries the bell up onto a giant this far away.
+    for (const giant of giants) expect(little.some((l) => arcBetween(l.dir, giant.dir) < 6)).toBe(true);
   });
 });
