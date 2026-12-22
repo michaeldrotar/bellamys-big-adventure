@@ -28,7 +28,7 @@ const pointer = (element, type, values = {}) => {
 };
 
 describe('reload and recovery', () => {
-  let elements, buttons, classes, reload, recovery;
+  let elements, buttons, classes, reload, beforeReload, recovery;
   beforeEach(() => {
     vi.useFakeTimers();
     elements = Object.fromEntries(['recovery', 'recovery-message', 'startup-status', 'refresh-zone', 'refresh-hint', 'refresh-text', 'game-view', 'game'].map((id) => [id, new Element()]));
@@ -41,7 +41,8 @@ describe('reload and recovery', () => {
     });
     vi.stubGlobal('window', new EventTarget());
     reload = vi.fn();
-    recovery = createRecovery({ reload });
+    beforeReload = vi.fn();
+    recovery = createRecovery({ beforeReload, reload });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -96,6 +97,7 @@ describe('reload and recovery', () => {
     expect(reload).not.toHaveBeenCalled();
     pointer(zone, 'pointerup');
     expect(reload).toHaveBeenCalledOnce();
+    expect(beforeReload).toHaveBeenCalledBefore(reload);
     expect(elements['refresh-text'].textContent).toBe('Reloading…');
     expect(elements['game-view'].style.getPropertyValue('--pull-distance')).toBe('100px');
     pointer(zone, 'lostpointercapture');

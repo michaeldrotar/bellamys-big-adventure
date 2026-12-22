@@ -3,13 +3,14 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { adventureSave, longBreak, resumePosition, savedVector } from './adventure.js';
 import { track } from './analytics.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, SUDS, createBits } from './bits.js';
 import { reach } from './camera.js';
-import { FIND_REACH, FLOAT, SEND_OFF, TOUCH_REACH, TOWER_REACH, WAVE_SPEED, bringHome, chimes, createFriendModels, findFriends, found, gathering, heardRing, hideFriends, nearestHiding, waveReach } from './choir.js';
+import { FIND_REACH, FLOAT, SEND_OFF, TOUCH_REACH, TOWER_REACH, WAVE_SPEED, bringHome, chimes, createFriendModels, findFriends, found, gathering, heardRing, hideFriends, nearestHiding, resumeFriends, saveFriends, waveReach } from './choir.js';
 import { readIntent } from './controls.js';
 import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
@@ -67,6 +68,9 @@ const DRAG_TURN = 0.006;
 await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
 const query = new URLSearchParams(location.search);
+const save = adventureSave();
+const devStart = import.meta.env.DEV && ['at', 'found', 'night'].some((key) => query.has(key));
+const saved = devStart ? null : save.load();
 const canvas = document.getElementById('game');
 const mobile = touchFirst();
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -100,7 +104,6 @@ function report() {
   const summary = tally.take();
   if (summary) track('play_summary', { ...summary, muted: audio.volume === 0 }, { beacon: true });
 }
-document.addEventListener('visibilitychange', () => document.hidden && report());
 setInterval(report, REPORT_EVERY * 1000);
 const atmosphere = createAtmosphere(scene, bloom);
 const bell = createBell();
@@ -180,6 +183,7 @@ const song = { beat: 0, part: 'waiting' };
 let echo = { notes: [], wait: 0 };
 // The colour of the rainbow waterfall stream the bell last walked through, till it's washed off.
 let painted = null;
+let paintColor = null;
 // Where a tap sent the bell, marked on the ground, while it heads there on its own.
 let goal = null;
 const marker = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.1, 8, 32), glow(0xfff3a0, { intensity: 1.6 }));
@@ -221,7 +225,6 @@ window.addEventListener('keydown', (event) => {
 });
 window.addEventListener('keyup', (event) => keys.delete(event.code));
 window.addEventListener('blur', () => keys.clear());
-document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 const touch = createTouchControls({ onJump: () => (jumpQueued = true), onRing: () => ring() });
 document.addEventListener('pointerdown', (event) => event.target.closest?.('button') && tally.used('buttons'), { capture: true });
 // A tap or drag, by mouse or by touch, as the tally calls it.
@@ -526,7 +529,7 @@ if (startAt) {
   player.compass.copy(towardNorth(startAt.dir));
   view.forward.copy(player.heading);
 }
-hideEverything(gathering(player.dir, player.heading));
+if (!saved) hideEverything(gathering(player.dir, player.heading));
 // While developing, `?found` starts with every friend already found, following Bellamy.
 if (import.meta.env.DEV && query.has('found')) {
   for (const friend of friends) friend.state = 'hiding';
@@ -538,14 +541,15 @@ function twirlFriends(at, gap) {
   friends.forEach((f, i) => setTimeout(() => drawFriends.models[f.index].twirl(), (at + i * gap) * 1000));
 }
 
-// Rounds of hide and seek: how many have been played, and when this one began.
-const rounds = { count: 0, began: 0 };
+// Rounds of hide and seek: how many have started and how much time this one has taken.
+const rounds = { count: 0, seconds: 0 };
+let resume = false;
 
 // Off to play hide and seek: the friends ring their notes and twirl in the order they dash off,
 // while a picture says so for this many seconds.
 const SEE_OFF = 4;
 function seeOff() {
-  Object.assign(rounds, { count: rounds.count + 1, began: elapsed });
+  Object.assign(rounds, { count: rounds.count + 1, seconds: 0 });
   track('round_started', { round: rounds.count });
   friends.forEach((f, i) => audio.note(f.freq, 0.3 + i * SEND_OFF.gap));
   twirlFriends(0.3, SEND_OFF.gap);
@@ -575,14 +579,33 @@ function playAnyway() {
   start();
 }
 
-function start() {
+function start(automatic = false) {
   if (!game.ready || game.started || !document.getElementById('recovery').hidden) return;
   game.started = true;
-  track('game_started', { upright: document.body.classList.contains('upright'), load_seconds: Math.round(readyAt / 1000) });
-  audio.start();
+  track(resume ? 'game_resumed' : 'game_started', { upright: document.body.classList.contains('upright'), load_seconds: Math.round(readyAt / 1000) });
+  audio.setHidden(false);
+  if (automatic) {
+    // Browsers can require a fresh gesture before playing sound on a reloaded page.
+    const gesture = new AbortController();
+    const sound = () => {
+      audio.start();
+      gesture.abort();
+    };
+    for (const event of ['keydown', 'pointerup']) window.addEventListener(event, sound, { capture: true, signal: gesture.signal });
+  } else {
+    audio.start();
+  }
   hud.hideStart();
+  if (resume) {
+    hud.showSeek(game.done);
+    cue(game.done ? 'seek-btn' : friends.every(found) ? null : 'ring-btn');
+    saveAdventure();
+    return;
+  }
   seeOff();
+  saveAdventure();
   setTimeout(() => {
+    if (!game.started || resume) return;
     hud.toast(SAY.start, 7);
     cue('ring-btn');
   }, SEE_OFF * 1000);
@@ -598,6 +621,7 @@ function hideAndSeek() {
   echo = { notes: [], wait: 0 };
   hideEverything(friends);
   seeOff();
+  saveAdventure();
   cue('ring-btn');
 }
 
@@ -706,13 +730,14 @@ function touchFriends() {
 function joinLine(spotted, at, how) {
   tally.did('friends_found', spotted.length, how);
   if (game.boost > 0 && spotted.includes(beamFriend)) tally.count('friends_found_in_rainbow');
-  if (rounds.count === 1 && friends.filter(found).length === spotted.length) tally.count('first_friend_seconds', elapsed - rounds.began);
+  if (rounds.count === 1 && friends.filter(found).length === spotted.length) tally.count('first_friend_seconds', rounds.seconds);
   spotted.forEach((f, i) => {
     audio.note(f.freq, at + i * 0.25);
     drawFriends.models[f.index].ring();
   });
   hud.toast(SAY.found, 3);
   if (friends.every(found)) cue(null);
+  saveAdventure();
 }
 
 /* ---------- simulation ---------- */
@@ -864,6 +889,7 @@ const PLAYED = {
   // chime.
   rainbow: { then: ({ color, name, freq }, dir) => {
     painted = name;
+    paintColor = color;
     bell.paint(color);
     bell.ring();
     audio.splash(0.5);
@@ -873,6 +899,7 @@ const PLAYED = {
   // Wading into the sparkling pool beside the falls: the colour washes off in a twirl of bubbles.
   wash: { bits: SUDS, ring: 3, then: () => {
     painted = null;
+    paintColor = null;
     bell.paint();
     bell.twirl();
     audio.splash(0.5);
@@ -906,6 +933,7 @@ function dressUp(kind) {
   const line = friends.filter((f) => f.state === 'following').sort((a, b) => a.place - b.place);
   const left = passDown([bell, ...line.map((f) => drawFriends.models[f.index])], hat(kind));
   left?.traverse((part) => part.geometry?.dispose());
+  saveAdventure();
 }
 const above = new THREE.Vector3();
 function played(what, at, kind) {
@@ -993,6 +1021,7 @@ function celebrate() {
   hud.toast(SAY.won, YAY);
   cue(null);
   setTimeout(() => {
+    if (!game.won) return;
     game.won = false;
     hud.toast(SAY.play, 4);
     hud.showSeek(true);
@@ -1016,7 +1045,9 @@ function welcomeHome() {
   hud.toast(SAY.home, 3);
   Object.assign(song, { beat: 0, part: 'round' });
   game.done = true;
-  track('round_finished', { round: rounds.count, seconds: Math.round(elapsed - rounds.began) });
+  // Round duration is measured from its start on this page.
+  track('round_finished', rounds.count ? { round: rounds.count, seconds: Math.round(rounds.seconds) } : undefined);
+  saveAdventure();
   celebrate();
 }
 
@@ -1199,8 +1230,6 @@ function updateCamera(dt) {
 
 /* ---------- loop ---------- */
 
-pointAt(player.dir, player.height, bell.object.position);
-view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
 const updateFps = query.has('fps') ? createFpsCounter() : null;
 let last = performance.now();
 let elapsed = 0;
@@ -1208,8 +1237,135 @@ let elapsed = 0;
 // while developing, with `?night`, just as it's got dark.
 let clock = DAY_LENGTH * (import.meta.env.DEV && query.has('night') ? 0.62 : 0.25);
 
+const SAVE_EVERY = 5000;
+let savedAt = 0;
+const hatWearers = [bell, ...drawFriends.models];
+
+function adventure(at) {
+  return {
+    at, clock, friends: saveFriends(friends),
+    pose: {
+      dir: player.dir.toArray(), heading: player.heading.toArray(), compass: player.compass.toArray(),
+      height: player.height, vy: player.vy, vel: player.vel.toArray(), grounded: player.grounded, floating: player.floating, liquid: player.liquid,
+      forward: view.forward.toArray(), pitch: view.pitch, reach: view.reach, target: view.target.toArray(),
+    },
+    hats: hatWearers.map((wearer) => wearer.hatKind), painted, paintColor,
+    beat: song.beat, boost: game.boost, horse: ride.save(), saddleYaw: saddle.yaw,
+    upright: document.body.classList.contains('upright'),
+  };
+}
+
+function saveAdventure(now = Date.now()) {
+  if (devStart || !game.started) return;
+  save.write(adventure(now));
+  savedAt = now;
+}
+
+function restoreAdventure(state, returnToTower) {
+  const pose = state.pose ?? {};
+  const position = savedVector(pose.dir)?.normalize();
+  const dir = !returnToTower && position?.lengthSq() ? position : SPAWN.dir;
+  const height = !returnToTower && Number.isFinite(pose.height) ? pose.height : groundAt(dir).height;
+  const safe = resumePosition(dir, height, world, bell.radius, SPAWN.dir, FLOAT);
+  const moved = safe.dir !== dir;
+  const relocated = returnToTower || moved || safe.height !== height;
+  const transport = new THREE.Quaternion().setFromUnitVectors(dir, safe.dir);
+  function facing(values, fallback) {
+    const v = returnToTower ? null : savedVector(values)?.applyQuaternion(transport);
+    return v && flatten(v, safe.dir).lengthSq() > 1e-8 ? v.normalize() : fallback;
+  }
+  player.dir.copy(safe.dir);
+  player.heading.copy(facing(pose.heading, towardNorth(player.dir)));
+  player.compass.copy(facing(pose.compass, player.heading));
+  player.vel.copy((relocated ? null : savedVector(pose.vel)) ?? new THREE.Vector3());
+  Object.assign(player, {
+    height: safe.height, vy: !relocated && Number.isFinite(pose.vy) ? pose.vy : 0,
+    grounded: safe.height === safe.floor.height || (!relocated && pose.grounded === true),
+    liquid: safe.height === safe.floor.height ? safe.floor.liquid : (!relocated && ['water', 'ice'].includes(pose.liquid) ? pose.liquid : null),
+    floating: !relocated && pose.floating === true,
+  });
+  view.forward.copy(facing(pose.forward, player.heading));
+  view.pitch = !returnToTower && Number.isFinite(pose.pitch) ? pose.pitch : CAMERA.pitch;
+  view.reach = !returnToTower && Number.isFinite(pose.reach) ? pose.reach : CAMERA.distance;
+  clearGoal();
+  landing = null;
+  call?.wave.dispose();
+  call = null;
+  jumpQueued = false;
+  keys.clear();
+  friends = resumeFriends(state.friends, world, player, returnToTower);
+  drawFriends.clearTrail();
+  game.done = friends.every((friend) => friend.state === 'home');
+  game.won = false;
+  game.boost = !returnToTower && Number.isFinite(state.boost) ? state.boost : 0;
+  beamFriend = null;
+  Object.assign(song, { part: game.done ? 'round' : 'waiting', beat: Number.isFinite(state.beat) ? state.beat : 0 });
+  echo = { notes: [], wait: 0 };
+  ride.restore(relocated ? null : state.horse);
+  saddle.yaw = Number.isFinite(state.saddleYaw) ? state.saddleYaw : 0;
+  saddle.was.copy(player.heading);
+  atTower = arcBetween(player.dir, NORTH) < TOWER_REACH;
+  if (Number.isFinite(state.clock)) clock = state.clock;
+  hatWearers.forEach((wearer, i) => {
+    const kind = state.hats?.[i] ?? null;
+    if (wearer.hatKind === kind) return;
+    wearer.wear(hat(kind))?.traverse((part) => part.geometry?.dispose());
+  });
+  painted = typeof state.painted === 'string' ? state.painted : null;
+  paintColor = Number.isFinite(state.paintColor) ? state.paintColor : null;
+  bell.paint(paintColor ?? undefined);
+  document.body.classList.toggle('upright', state.upright === true);
+  placeBell();
+  const target = !relocated && savedVector(pose.target);
+  if (target) view.target.copy(target);
+  else view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
+  resume = true;
+  if (returnToTower) hud.showContinue(friends.filter(found).length);
+}
+
+// A page can be hidden and shown again without reloading, especially when opened from the home screen.
+let hiddenAt = null;
+export function checkpoint() {
+  saveAdventure(hiddenAt ?? Date.now());
+  report();
+}
+
+function putAway() {
+  if (hiddenAt !== null) return;
+  hiddenAt = Date.now();
+  checkpoint();
+  audio.setHidden(true);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return putAway();
+  const since = hiddenAt;
+  hiddenAt = null;
+  last = performance.now();
+  if (game.started && !devStart && since !== null && longBreak(since)) {
+    game.started = false;
+    restoreAdventure(adventure(since), true);
+  } else {
+    audio.setHidden(false);
+  }
+});
+window.addEventListener('pagehide', putAway);
+
+const previewReturn = import.meta.env.DEV && query.has('return');
+const backToTower = saved && (previewReturn || longBreak(saved.at));
+if (saved) restoreAdventure(saved, backToTower);
+else {
+  placeBell();
+  view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
+}
+
 function frame(now) {
   if (renderer.getContext().isContextLost()) return;
+  if (document.hidden) {
+    last = now;
+    requestAnimationFrame(frame);
+    return;
+  }
   const seconds = (now - last) / 1000;
   const dt = THREE.MathUtils.clamp(seconds, 0, 0.05);
   last = now;
@@ -1222,6 +1378,7 @@ function frame(now) {
 
   updatePegasus(elapsed, dt);
   if (game.started) {
+    if (rounds.count && !game.done) rounds.seconds += dt;
     tally.tick(seconds, {
       dir: player.dir, riding: Boolean(ride.horse.rider), muted: audio.volume === 0, upright: innerHeight > innerWidth, painted,
     });
@@ -1271,6 +1428,7 @@ function frame(now) {
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   world.cull(camera, atmosphere.light, play.cull);
   composer.render();
+  if (game.started && !devStart && Date.now() - savedAt >= SAVE_EVERY) saveAdventure();
   updateFps?.(now);
   mapLabel?.here(`Bellamy: ${onMap(player.dir).join(', ')}`);
   requestAnimationFrame(frame);
@@ -1288,6 +1446,8 @@ const compiled = renderer.compileAsync(scene, camera);
 renderer.setRenderTarget(null);
 scene.remove(later);
 await Promise.all([portraits, document.fonts.ready, compiled]);
-frame(performance.now());
 const readyAt = performance.now();
 game.ready = true;
+if (saved && !backToTower) start(true);
+last = readyAt;
+frame(readyAt);

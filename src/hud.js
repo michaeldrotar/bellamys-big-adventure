@@ -141,5 +141,14 @@ export function createHud() {
     hideStart() {
       $('start').hidden = true;
     },
+    showContinue(count) {
+      const start = $('start');
+      start.querySelector('.say').textContent = `${count} ${count === 1 ? 'friend' : 'friends'} found`;
+      start.querySelector('.story').hidden = true;
+      start.querySelector('.todo').hidden = true;
+      $('start-label').textContent = 'Keep playing';
+      $('anyway-btn').textContent = 'Keep playing';
+      start.hidden = false;
+    },
   };
 }

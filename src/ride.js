@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { savedVector } from './adventure.js';
 import { isBlocked } from './physics.js';
 import { NORTH, arcBetween, flatten, stepFrom, tangentAt, travel, turnToward } from './sphere.js';
 import { groundAt } from './terrain.js';
@@ -56,13 +57,14 @@ export function createRide(colliders, sites, rng) {
   const bedDir = stepFrom(NORTH, tangentAt(NORTH, PEGASUS.yaw), PEGASUS.reach);
   const bed = { dir: bedDir, r: PEGASUS.size, top: 0 };
   colliders.push(bed);
-  const horse = {
+  const parked = () => ({
     state: 'ground', dir: bedDir.clone(), heading: tangentAt(bedDir, 0), height: groundAt(bedDir).height,
-    awake: 0, fly: 0, stride: 0, pace: 0, rider: false, plan: [],
+    awake: 0, fly: 0, stride: 0, pace: 0, rider: false, plan: [], aim: null,
     // Where it's heading and how long till it sets off there; how high it's flying; how long it's
     // had the bell on its back; and whether the bell has been clear of it since it last got off.
     goal: null, rest: 0, lift: 0, time: 0, clear: true,
-  };
+  });
+  const horse = parked();
 
   // Somewhere near its bed to wander to.
   function pickGoal() {
@@ -181,6 +183,36 @@ export function createRide(colliders, sites, rng) {
 
   return {
     horse,
+    save() {
+      return {
+        ...horse, dir: horse.dir.toArray(), heading: horse.heading.toArray(), goal: horse.goal?.toArray(),
+        plan: horse.plan.map(({ name }) => name), aim: horse.aim?.toArray(),
+      };
+    },
+    restore(saved) {
+      const dir = savedVector(saved?.dir)?.normalize();
+      const heading = savedVector(saved?.heading);
+      if (!dir?.lengthSq() || !heading || flatten(heading, dir).lengthSq() < 1e-8 || !['ground', 'ready', 'flying'].includes(saved.state)) {
+        Object.assign(horse, parked());
+        return;
+      }
+      const next = parked();
+      for (const key of ['height', 'awake', 'fly', 'stride', 'pace', 'rest', 'lift', 'time']) {
+        if (Number.isFinite(saved[key])) next[key] = saved[key];
+      }
+      const plan = Array.isArray(saved.plan) ? saved.plan.map((name) => sites.find((site) => site.name === name)).filter(Boolean) : [];
+      const aim = savedVector(saved.aim)?.normalize();
+      const rider = saved.state !== 'ground' && saved.rider === true;
+      if (rider && saved.state === 'flying') {
+        const savedLoop = aim?.lengthSq() && plan.length === sites.length;
+        next.aim = savedLoop ? aim : dir.clone();
+        next.plan = savedLoop ? plan : chart();
+      }
+      Object.assign(horse, next, {
+        dir, heading: heading.normalize(), state: saved.state, rider,
+        goal: savedVector(saved.goal)?.normalize() ?? null, clear: saved.clear !== false,
+      });
+    },
     update(dt, home, bell) {
       let said = null;
       if (horse.state === 'ground') said = onGround(dt, home, bell);

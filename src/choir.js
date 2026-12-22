@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { savedVector } from './adventure.js';
 import { createBell } from './bell.js';
 import { findHidingSpot, pickHidingSites } from './hunt.js';
 import { around, findWay } from './pathing.js';
-import { moundUnder, pushOut } from './physics.js';
+import { isBlocked, moundUnder, pushOut } from './physics.js';
 import { addSnooze } from './snooze.js';
 import { NORTH, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, travel, turnToward } from './sphere.js';
 import { groundAt } from './terrain.js';
@@ -65,6 +66,13 @@ export const found = (friend) => friend.state === 'following' || friend.state ==
 // Whether a friend's asleep where it hides, with it `dark` out, from 0 by day to 1 at night.
 export const asleep = (friend, dark) => friend.state === 'hiding' && dark >= BEDTIME;
 
+function hidingFriend(note, index, spot, rng) {
+  return {
+    ...note, index, spot, dir: spot.dir.clone(), state: 'hiding', place: 0,
+    heading: tangentAt(spot.dir, rng() * Math.PI * 2), side: 1, goal: null, rest: rng() * WANDER.rest[1], chime: rng() * CHIME[1],
+  };
+}
+
 // Hide every friend somewhere new, each right by a game or landmark of its own, spread out over
 // the seasons, far apart and away from `avoid`. Each one given where it stands, in `from`, dashes
 // there first.
@@ -74,13 +82,54 @@ export function hideFriends(world, rng, avoid = [], from = []) {
     const spot = findHidingSpot(world, sites[index], rng);
     const was = from[index];
     return {
-      ...note, index, spot, dir: spot.dir.clone(), state: 'hiding', place: 0,
-      heading: tangentAt(spot.dir, rng() * Math.PI * 2), side: 1, goal: null, rest: rng() * WANDER.rest[1], chime: rng() * CHIME[1],
+      ...hidingFriend(note, index, spot, rng),
       ...(was && {
         state: 'dashing', dir: was.dir.clone(), heading: was.heading.clone(),
         wait: SEND_OFF.wait + index * SEND_OFF.gap, time: 0,
       }),
     };
+  });
+}
+
+export function saveFriends(friends) {
+  return friends.map(({ state, place, spot, dir, heading, wait, time }) => ({
+    state, place, spot: spot.dir.toArray(), dir: dir.toArray(), heading: heading.toArray(), wait, time,
+  }));
+}
+
+export function resumeFriends(saved, world, player, atTower) {
+  const rng = world.hideRng;
+  const spots = saved.map((friend) => savedVector(friend?.spot)?.normalize());
+  const taken = [player.dir, ...spots.filter((spot) => spot?.lengthSq())];
+  const ring = atTower ? gathering(player.dir, player.heading) : null;
+  return NOTES.map((note, index) => {
+    const before = saved[index];
+    const stillFound = before?.state === 'following' || before?.state === 'home';
+    const spot = spots[index];
+    const validSpot = spot?.lengthSq() && (stillFound || (!groundAt(spot).liquid && !isBlocked(world.colliders, spot, DASH_RADIUS)));
+    let at = spot;
+    if (!validSpot) {
+      const [site] = pickHidingSites(world.sites, rng, 1, taken);
+      at = findHidingSpot(world, site, rng).dir;
+      taken.push(at);
+    }
+    const friend = hidingFriend(note, index, { dir: at, height: groundAt(at).height }, rng);
+    const pos = savedVector(before?.dir)?.normalize();
+    const heading = savedVector(before?.heading);
+    if (stillFound) {
+      const place = Number.isInteger(before.place) && before.place >= 0 && before.place < NOTES.length ? before.place : index;
+      const start = before.state === 'home'
+        ? { dir: slots[index].dir, heading: slots[index].out }
+        : ring?.[place] ?? player;
+      Object.assign(friend, { state: before.state, place, dir: start.dir.clone(), heading: start.heading.clone() });
+    } else if (!atTower && before?.state === 'dashing' && Number.isFinite(before.wait) && Number.isFinite(before.time)) {
+      Object.assign(friend, { state: 'dashing', wait: before.wait, time: before.time });
+    }
+    if (!atTower && pos?.lengthSq() && (stillFound || (validSpot && !isBlocked(world.colliders, pos, DASH_RADIUS)))) {
+      friend.dir.copy(pos);
+      if (heading && flatten(heading, pos).lengthSq() > 1e-8) friend.heading.copy(heading.normalize());
+    }
+    return friend;
   });
 }
 
@@ -222,6 +271,7 @@ export function createFriendModels(world) {
 
   return {
     models,
+    clearTrail() { trail.length = 0; },
     draw(friends, leader, t, dt, dark) {
       if (leader) stepTrail(leader);
       for (const friend of friends) {

@@ -69,6 +69,15 @@ describe('the Pegasus', () => {
       return into.angleTo(flatten(loop[(i + 1) % loop.length].dir.clone().sub(stop.dir), stop.dir));
     });
     expect(corners.reduce((sum, a) => sum + a) / corners.length).toBeLessThan(Math.PI / 4);
+
+    const resumed = createRide([], sites, createRng(2));
+    resumed.restore(JSON.parse(JSON.stringify(ride.save())));
+    expect(resumed.horse.rider).toBe(true);
+    expect(arcBetween(resumed.horse.dir, horse.dir)).toBeCloseTo(0);
+    expect(resumed.horse.plan.map((site) => site.name)).toEqual(horse.plan.map((site) => site.name));
+    run(resumed, 1, true, bell);
+    run(ride, 1, true, bell);
+    expect(arcBetween(resumed.horse.dir, horse.dir)).toBeCloseTo(0);
     // Off again, it flies home to its bed and lands.
     expect(ride.hopOff()).toBe(true);
     run(ride, 60, true);

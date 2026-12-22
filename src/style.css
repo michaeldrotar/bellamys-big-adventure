@@ -880,11 +880,11 @@ body.touch #jump-btn {
 }
 
 @media (orientation: portrait) and (max-width: 600px) {
-  body.touch #start-btn {
+  body.touch:not(.upright) #start-btn {
     display: none;
   }
 
-  body.touch .sideways {
+  body.touch:not(.upright) .sideways {
     display: block;
   }
 
