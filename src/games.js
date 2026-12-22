@@ -17,7 +17,8 @@ export const GAMES = Object.entries({ race, moles, turtles, dominoes, machine, s
   .map(([name, game]) => ({ name, ...game }));
 
 // Set up every game, and every landmark, in the clearing the world kept for it. Returns
-// `update(t, dt, bell, on)`, with the bell's { dir, height, vel, grounded, radius }.
+// `update(t, dt, bell, on)`, with the bell's { dir, height, vel, grounded, radius }, and
+// `startAt(name)` for where the bell starts at the game or landmark called `name`.
 export function createGames(world, rng) {
   const games = world.sites.map((site) => site.create(world, site, rng));
   let wasGrounded = true;
@@ -27,6 +28,11 @@ export function createGames(world, rng) {
       const landing = { ...bell, landed: bell.grounded && !wasGrounded };
       wasGrounded = bell.grounded;
       for (const game of games) game.update(t, dt, landing, on);
+    },
+    // The spot to start on, `dir`, and the `middle` of the place, or null with no place by that name.
+    startAt(name) {
+      const i = world.sites.findIndex((site) => site.name === name);
+      return i < 0 ? null : { dir: games[i].start, middle: world.sites[i].dir };
     },
   };
 }

@@ -201,7 +201,9 @@ The [third-party notices](THIRD_PARTY_NOTICES.txt) for Three.js, Fredoka and Pos
 the standalone HTML.
 
 While developing, http://localhost:5173/?found starts with every friend already found and following
-Bellamy, ready to bring home to the tower.
+Bellamy, ready to bring home to the tower, and http://localhost:5173/?at=apples starts Bellamy at a
+game or landmark, by its name in [games.js](src/games.js) or [landmarks.js](src/landmarks.js).
+Use both together, as in `?at=apples&found`.
 
 ## Counting play
 
