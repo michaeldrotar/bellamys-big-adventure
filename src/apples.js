@@ -37,14 +37,14 @@ const REGROW = 15;
 
 const LEAVES = [0x9fd86a, 0xc5e070, 0x7fc85a];
 
-function appleTree() {
+export function appleTree() {
   const kit = new Kit();
   trunk(kit, TREE.top, TREE.foot, TREE.high);
   puffs(kit, [[0, 5.9, 0, 2.5], ...ring(6, 2, 5, 1.8, 0.4)], LEAVES);
   return model(kit.build(), { see: true });
 }
 
-function apple() {
+export function apple() {
   const kit = new Kit();
   kit.add('base', sphere(APPLE, 14, 10), 0xff4d5e, { scale: [1, 0.92, 1] });
   kit.add('base', cylinder(0.03, 0.04, 0.2, 5), 0x8a5a2a, { at: [0, APPLE, 0] });
@@ -52,7 +52,7 @@ function apple() {
   return model(kit.build());
 }
 
-function basket() {
+export function basket() {
   const { r, high } = BASKET;
   const kit = new Kit();
   kit.add('base', cylinder(r, r * 0.82, high, 24), 0xe0a65e, { at: [0, high / 2, 0] });

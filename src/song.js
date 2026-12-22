@@ -10,6 +10,9 @@ const TUNE = [
 
 // Seconds in a beat.
 export const BEAT = 0.55;
+export const ROUND_VOICES = 4;
+export const roundPitch = (voice) => voice % 2 ? 2 : 1;
+export const FLOWER_TUNE = [523.25, 587.33, 659.25, 783.99, 880, 783.99, 659.25, 587.33];
 
 let beat = 0;
 const SONG = TUNE.map(([name, length]) => {

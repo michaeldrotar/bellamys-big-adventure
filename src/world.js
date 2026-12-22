@@ -357,6 +357,19 @@ function ponds() {
   return mesh;
 }
 
+export function planetGround() {
+  const material = toon(0xffffff, { vertexColors: true, rim: false });
+  return createPlanetTiles(groundColor).map((geometry) => {
+    const tile = new THREE.Mesh(geometry, material);
+    tile.receiveShadow = true;
+    tile.matrixAutoUpdate = false;
+    tile.frustumCulled = false;
+    return tile;
+  });
+}
+
+export { ponds };
+
 // Everything on the `map` stands just where it says. Anything not on it yet, and the little plants,
 // which never are, go wherever they fit, the same way every time, though the little plants grow
 // differently whenever the map changes. Where the bell friends hide changes every time. A clearing
@@ -376,14 +389,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     prints: createPrints(root),
   };
 
-  const groundMaterial = toon(0xffffff, { vertexColors: true, rim: false });
-  const ground = createPlanetTiles(groundColor).map((geometry) => {
-    const tile = new THREE.Mesh(geometry, groundMaterial);
-    tile.receiveShadow = true;
-    tile.matrixAutoUpdate = false;
-    tile.frustumCulled = false;
-    return tile;
-  });
+  const ground = planetGround();
   root.add(...ground, ponds());
 
   const tower = jingleTower();

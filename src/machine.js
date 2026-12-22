@@ -31,7 +31,7 @@ const STEPS = { flick: 0.55, drop: 0.45, tip: 0.25, fling: 0.9, bounce: 0.7, fal
 const GOLD = 0xffcf3d;
 const WOOD = 0xc98f6b;
 
-function button() {
+export function button() {
   const base = new Kit()
     .add('base', new THREE.CylinderGeometry(0.85, 0.95, 0.22, 28), 0xd9c8ff, { at: [0, 0.11, 0] })
     .add('base', new THREE.TorusGeometry(0.62, 0.06, 8, 28), 0xffffff, { at: [0, 0.23, 0], rot: [Math.PI / 2, 0, 0] });
@@ -42,7 +42,7 @@ function button() {
 }
 
 // A springy post with a cup on top for the marble.
-function spring() {
+export function spring() {
   const kit = new Kit();
   for (let i = 0; i < 7; i++) {
     kit.add('base', new THREE.TorusGeometry(0.2, 0.05, 6, 16), i % 2 ? 0xffffff : 0xff8fb8, { at: [0, 0.12 + i * 0.14, 0], rot: [Math.PI / 2, 0, 0] });
@@ -52,7 +52,7 @@ function spring() {
   return model(kit.build());
 }
 
-function seesaw() {
+export function seesaw() {
   const { pivot, arm } = SEESAW;
   const stand = new Kit().add('base', new THREE.CylinderGeometry(0.5, 0.5, 0.6, 3), WOOD, { at: [0, 0.32, 0], rot: [-Math.PI / 2, 0, 0] });
   const beam = new Kit()
@@ -65,7 +65,7 @@ function seesaw() {
   return { object: model(stand.build()).add(tipping), tipping };
 }
 
-function drum() {
+export function drum() {
   const { r, top } = DRUM;
   const kit = new Kit()
     .add('base', new THREE.CylinderGeometry(r, r, top - 0.1, 28), 0xff6f91, { at: [0, (top - 0.1) / 2, 0] })
@@ -79,7 +79,7 @@ function drum() {
 }
 
 // Two posts and a bar, with the big bell hanging from it by a ring.
-function frame() {
+export function frame() {
   const { wide, high, lip, bell: across } = FRAME;
   const kit = new Kit();
   for (const side of [-1, 1]) {
@@ -97,7 +97,7 @@ function frame() {
   return { object: model(kit.build()).add(swinging), swinging };
 }
 
-function littleBell() {
+export function littleBell() {
   const { r, height } = LITTLE;
   const kit = new Kit().add('base', bellGeometry(r, height, 20), 0xffe156);
   smiley(kit, { y: height * 0.26, depth: (x, y) => surfaceZ(y / height, r, x), size: r * 0.42 });

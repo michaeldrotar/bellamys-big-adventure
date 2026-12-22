@@ -31,7 +31,21 @@ const SKIN = 0xa8e6a0;
 const dome = (r) => new THREE.SphereGeometry(r, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2);
 
 // A turtle facing along z, with its neck and head apart to stretch out.
-function turtle(shell) {
+function poseNeck(neck, head, length) {
+  neck.scale.set(1, 1, length);
+  head.position.set(0, 0.48, 0.75 + length + 0.15);
+}
+
+export function stretchTurtle({ neck, head, mouth }, since) {
+  const { out, hold, back } = STRETCH;
+  const k = since < out ? 1 - (1 - since / out) ** 2 : since < out + hold ? 1 : 1 - (since - out - hold) / back;
+  const length = THREE.MathUtils.lerp(...NECK, THREE.MathUtils.clamp(k, 0, 1));
+  poseNeck(neck, head, length);
+  mouth.scale.setScalar(since < 0.8 ? 1 + Math.sin(Math.min(1, since / 0.3) * Math.PI) * 0.8 : 1);
+  return length;
+}
+
+export function turtle(shell = SHELLS[0]) {
   const kit = new Kit();
   kit.add('base', new THREE.SphereGeometry(0.8, 16, 10), SKIN, { at: [0, 0.3, 0], scale: [1, 0.35, 1.1] });
   for (const [x, z] of [[-0.6, 0.5], [0.6, 0.5], [-0.6, -0.5], [0.6, -0.5]]) {
@@ -56,11 +70,12 @@ function turtle(shell) {
   mouth.position.set(0, -0.1, 0.26);
   head.add(mouth);
   body.add(neck, head);
+  poseNeck(neck, head, NECK[0]);
   neck.castShadow = true;
   return { body, neck, head, mouth };
 }
 
-function berry(color) {
+export function berry(color = BERRIES[0]) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(BERRY, 14, 10), toon(color));
   mesh.castShadow = true;
   return mesh;
@@ -104,13 +119,6 @@ export const turtles = {
       return { mesh, at, vel: new THREE.Vector2(Math.cos(way), Math.sin(way)), eaten: -Infinity };
     });
 
-    // How far out a turtle's neck is, `since` it started to stretch.
-    const reach = (since) => {
-      const { out, hold, back } = STRETCH;
-      const k = since < out ? 1 - (1 - since / out) ** 2 : since < out + hold ? 1 : 1 - (since - out - hold) / back;
-      return NECK[0] + (NECK[1] - NECK[0]) * THREE.MathUtils.clamp(k, 0, 1);
-    };
-
     function roll(b, dt) {
       b.vel.x += (rng() - 0.5) * dt * 4;
       b.vel.y += (rng() - 0.5) * dt * 4;
@@ -130,11 +138,7 @@ export const turtles = {
           pal.snapped = t;
           on('snap', ground.spot(pal.x, pal.z, 1.2), pal.shell);
         }
-        const since = t - pal.snapped;
-        const neck = reach(since);
-        pal.neck.scale.set(1, 1, neck);
-        pal.head.position.set(0, 0.48, 0.75 + neck + 0.15);
-        pal.mouth.scale.setScalar(since < 0.8 ? 1 + Math.sin(Math.min(1, since / 0.3) * Math.PI) * 0.8 : 1);
+        const neck = stretchTurtle(pal, t - pal.snapped);
         if (neck < 1) continue;
         // Gobbling up any berry its head comes near.
         bite.set(pal.x, pal.z).addScaledVector(pal.way, 0.75 + neck + 0.15);

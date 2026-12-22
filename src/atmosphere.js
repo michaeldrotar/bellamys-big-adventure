@@ -67,7 +67,7 @@ function skyDome() {
   return dome;
 }
 
-function smileySun() {
+export function smileySun() {
   const sun = new THREE.Group();
   const face = new THREE.MeshBasicMaterial({ color: 0x4a2a10, fog: false });
   const bright = (c, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), fog: false });
@@ -100,7 +100,7 @@ function smileySun() {
 }
 
 // The sleepy moon that lights Wibblewom at night.
-function sleepyMoon() {
+export function sleepyMoon() {
   const moon = new THREE.Group();
   const flat = (color, k = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), fog: false });
   moon.add(new THREE.Mesh(new THREE.SphereGeometry(7, 48, 32), flat(0xfff2c4, 1.5)));
@@ -138,7 +138,7 @@ function starryNight(count = 700) {
 
 // Pastel planets hanging in Wibblewom's sky. They stay put while the bell walks, so they
 // wheel overhead as it goes around the world.
-function skyPlanets() {
+export function skyPlanets() {
   const group = new THREE.Group();
   const specs = [
     [[-0.6, 0.7, -0.4], 22, 0xffb3d9, 0xfff1a8],

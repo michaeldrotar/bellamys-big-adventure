@@ -36,10 +36,19 @@ const LEAP = { high: 2.8, time: 1.1, flip: [0.3, 0.6] };
 // kicking for `kick` seconds, then slips out of sight down to `gone` over `slip` seconds.
 const DIVE = { flip: 0.3, low: -0.5 * SIZE, kick: 0.9, slip: 0.25, gone: -1.6 * SIZE };
 
+export const MOLE_LEAP_TIME = LEAP.time;
+
+export function poseMoleLeap(turn, body, progress, size = 1) {
+  const flip = THREE.MathUtils.smoothstep(progress, ...LEAP.flip) * Math.PI;
+  turn.rotation.set(flip, flip, 0);
+  const stretch = 0.25 * Math.abs(1 - 2 * progress);
+  body.scale.set(size * (1 - stretch * 0.4), size * (1 + stretch), size * (1 - stretch * 0.4));
+}
+
 const COCOA = 0xa8806e;
 const DIRT = 0x9a6b4a;
 
-function mole() {
+export function mole() {
   const kit = new Kit();
   const body = { y: 0.45, r: [0.45, 0.54, 0.43] };
   kit.add('base', new THREE.SphereGeometry(1, 18, 14), COCOA, { at: [0, body.y, 0], scale: body.r });
@@ -68,7 +77,7 @@ const LEG = new Kit()
   .build();
 
 // A ring of loose earth round a hole.
-function hill() {
+export function hill() {
   return model(new Kit().add('base', new THREE.TorusGeometry(0.62, 0.16, 8, 24), DIRT, { rot: [Math.PI / 2, 0, 0], scale: [1, 1, 0.5] }).build());
 }
 
@@ -169,12 +178,9 @@ export const moles = {
       m.flying = true;
       // Up in the air it's nothing to bump into or stand on.
       m.head.top = -Infinity;
-      const flip = THREE.MathUtils.smoothstep(k, ...LEAP.flip) * Math.PI;
       ground.put(m.group, m.x, m.z, HIDDEN + (LEAP.high - HIDDEN) * 4 * k * (1 - k), m.yaw);
-      m.turn.rotation.set(flip, flip, 0);
       // Stretched out as it shoots up and dives back down.
-      const stretch = 0.25 * Math.abs(1 - 2 * k);
-      m.body.scale.set(SIZE * (1 - stretch * 0.4), SIZE * (1 + stretch), SIZE * (1 - stretch * 0.4));
+      poseMoleLeap(m.turn, m.body, k, SIZE);
       m.group.visible = true;
     }
     // Every mole that can, one after another, leaps out looking toward the ring at `dir`.

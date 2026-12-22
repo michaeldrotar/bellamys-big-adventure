@@ -30,7 +30,7 @@ import { RAIN, createRain } from './rain.js';
 import { createRide } from './ride.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { createTally } from './tally.js';
-import { BEAT, notesBetween, roundBeats } from './song.js';
+import { BEAT, FLOWER_TUNE, ROUND_VOICES, notesBetween, roundBeats, roundPitch } from './song.js';
 import { NORTH, PLANET_RADIUS, arcBetween, flatten, onMap, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
 import { groundAt, groundHit } from './terrain.js';
 import { createTouchControls, touchFirst } from './touch.js';
@@ -55,7 +55,6 @@ const SWIM = 0.75;
 const GRIP = { ground: 14, air: 5, ice: 1.1 };
 // Once they're all home, the friends sing their song as a round in this many voices, over and
 // over, resting this many seconds in between.
-const ROUND_VOICES = 4;
 const ROUND_REST = 4;
 // A little ringer's own tune, however long, is sung back to them this long after they stop playing.
 const ECHO_WAIT = 1.5;
@@ -858,7 +857,7 @@ const playing = () => ({ ...player, radius: bell.radius });
 // splashes, a ring spreading across the water.
 const PLAYED = {
   splash: { bits: SPLASH, then: () => audio.splash(), ring: 6 },
-  paddle: { bits: PADDLE, then: () => audio.splash(0.4), ring: 3 },
+  paddle: { bits: PADDLE, then: () => audio.paddle(), ring: 3 },
   fluff: { bits: FLUFF, then: () => audio.fluff() },
   leaves: { bits: LEAVES, then: () => audio.rustle() },
   snowman: { bits: SNOW, then: () => (audio.pickup(), bell.twirl()) },
@@ -866,7 +865,10 @@ const PLAYED = {
   // The rabbit's countdown, and the rabbit winning the race.
   ready: { then: () => audio.note(880, 0, 0.16) },
   go: { bits: SPARKLE, then: () => audio.note(1318.5, 0, 0.24) },
-  finish: { bits: CONFETTI, then: (_, dir) => (audio.pickup(), critterSays('bunny', 'giggle', dir)) },
+  finish: { bits: CONFETTI, then: (_, dir) => {
+    const { volume, pan } = hearing(dir, CALL_REACH);
+    audio.finishCheer(volume, pan);
+  } },
   // A mole peeking out, and bonked on the head, bouncing the bell back up.
   peek: { then: (_, dir) => critterSays('mole', 'hi', dir) },
   bonk: { bits: SPARKLE, then: (_, dir) => (audio.boop(1, false), critterSays('mole', 'giggle', dir), hop(0.5)) },
@@ -892,8 +894,7 @@ const PLAYED = {
     paintColor = color;
     bell.paint(color);
     bell.ring();
-    audio.splash(0.5);
-    audio.note(freq, 0.05, 0.2);
+    audio.rainbowChime(freq);
     bits.burst(bell.object.position, dir, { ...SPLASH, colors: [color, color, 0xffffff] });
   } },
   // Wading into the sparkling pool beside the falls: the colour washes off in a twirl of bubbles.
@@ -902,8 +903,7 @@ const PLAYED = {
     paintColor = null;
     bell.paint();
     bell.twirl();
-    audio.splash(0.5);
-    [1046.5, 1318.5, 1567.98, 2093].forEach((freq, i) => audio.note(freq, 0.1 + i * 0.07, 0.12));
+    audio.waterfallWash();
   } },
   // Apples or acorns tumbling out of a tree, an acorn kicked, and apples hopping into the basket,
   // each a note higher.
@@ -954,7 +954,6 @@ function bumpInto(thing) {
 }
 
 // Running through flowers plays a tune, a note for each flower, and sets them bobbing.
-const FLOWER_TUNE = [523.25, 587.33, 659.25, 783.99, 880, 783.99, 659.25, 587.33];
 const flowerTune = { step: 0, wait: 0 };
 function runThroughFlowers(dt) {
   flowerTune.wait -= dt;
@@ -1092,7 +1091,7 @@ function sing(dt) {
     const friend = friends.find((f) => f.name === note.name);
     const { volume, pan } = hearing(friend.dir, SONG_REACH);
     // Each note goes out one frame late, so it keeps its place within the beat.
-    audio.note(friend.freq * (note.voice % 2 ? 2 : 1), (note.at - from) * BEAT, 0.18 * volume, pan);
+    audio.note(friend.freq * roundPitch(note.voice), (note.at - from) * BEAT, 0.18 * volume, pan);
     drawFriends.models[friend.index].ring();
   }
   if (song.beat >= roundBeats(ROUND_VOICES)) hush(ROUND_REST);

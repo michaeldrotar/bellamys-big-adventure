@@ -141,7 +141,7 @@ function wisp(outer, inner) {
 // critters sets them twirling and hopping for joy and looking round at the bell, and ones that
 // `flutter` fly up that high and back down. Ones with `feet` leave footprints in the snow, that
 // many times the size of Bellamy's for each one of their own size.
-const SWARMS = [
+export const SWARMS = [
   { name: 'bunnies', body: bunny(), season: 'spring', count: 30, speed: 2.6, size: [1.2, 1.5], hop: 0.7, mood: 'pal', voice: 'bunny', feet: 0.45,
     palette: [0xffffff, 0xf3e3d3, 0xe0d6f0, 0xffe0ec] },
   { name: 'ducks', body: duck(), season: 'summer', count: 30, speed: 1.8, size: [1.1, 1.4], hop: 0.25, mood: 'pal', voice: 'duck', swim: 'water', pond: true, feet: 0.4,
@@ -177,6 +177,10 @@ export function cheer(c, joy) {
   c.joy = joy;
   c.spin = Math.PI * 2;
 }
+
+export const HOP_RATE = 7;
+export const hopSquash = (bounce) => 0.75 + 0.25 * Math.min(1, bounce * 4);
+export const wingFlap = ([speed, amplitude], t, phase) => Math.sin(t * speed + phase) * amplitude;
 
 // Pals spot the bell and come over to say hello, then tag along for a while. Run at one and it
 // dashes off for a game of chase, giggling when it's caught, and catches its breath before the next.
@@ -441,7 +445,7 @@ function swarm(world, def, rng) {
       up.copy(c.dir);
       for (const v of [c.heading, c.facing, c.away]) flatten(v, up).normalize();
 
-      c.phase += elapsed * (def.hop ? 7 : 1);
+      c.phase += elapsed * (def.hop ? HOP_RATE : 1);
       const under = groundAt(c.dir);
       let height = Math.max(ground.height, under.height);
       let squash = 1;
@@ -452,7 +456,7 @@ function swarm(world, def, rng) {
         // Sliding along on the ice, or hopping, higher when happy.
         const bounce = Math.abs(Math.sin(c.phase));
         height += bounce * def.hop * (1 + c.joy * 2);
-        squash = 0.75 + 0.25 * Math.min(1, bounce * 4);
+        squash = hopSquash(bounce);
       } else if (!def.hop) {
         height += c.altitude + Math.sin(t * 1.5 + c.phase) * 0.6;
       }
@@ -470,7 +474,7 @@ function swarm(world, def, rng) {
       c.pose.compose(position, quaternion, scale);
       c.bounds.set(position, (lying ? bellyExtent : bodyExtent) * Math.max(scale.x, scale.y, scale.z));
       c.lying = lying;
-      if (def.wing) c.flap = Math.sin(t * def.flap[0] + c.phase) * def.flap[1];
+      if (def.wing) c.flap = wingFlap(def.flap, t, c.phase);
     });
   }
 

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" class="soundboard-page">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>3D Model Gallery | Bellamy's Big Adventure Dev Tool</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body class="soundboard-page">
+    <main id="model-gallery" class="soundboard-card" aria-labelledby="model-gallery-title">
+      <header class="soundboard-header">
+        <div>
+          <span class="soundboard-dev-label">Developer tool</span>
+          <h2 id="model-gallery-title">3D Model Gallery</h2>
+        </div>
+        <nav class="dev-nav" aria-label="Developer tools">
+          <a class="candy soundboard-back" href="./soundboard.html">Soundboard</a>
+          <a class="candy soundboard-back" href="./">Back to game</a>
+        </nav>
+      </header>
+      <div class="model-gallery-layout">
+        <section class="model-preview" aria-labelledby="model-title">
+          <h3 id="model-title" aria-live="polite"></h3>
+          <div class="model-stage">
+            <canvas id="model-canvas" tabindex="0" aria-label="3D model preview" aria-describedby="model-help"></canvas>
+            <p id="model-error" role="status" hidden>3D previews need WebGL support in your browser.</p>
+          </div>
+          <div class="model-preview-footer">
+            <p id="model-help">Drag or use the arrow keys to rotate. Scroll or pinch to zoom.</p>
+            <button id="model-reset" class="sound-action">Reset view</button>
+          </div>
+          <section id="model-motion" class="model-preview-panel" aria-labelledby="model-motion-title" hidden>
+            <h4 id="model-motion-title">Animations</h4>
+            <div id="model-animation-list"></div>
+          </section>
+          <section id="model-sounds" class="model-preview-panel" aria-labelledby="model-sounds-title" hidden>
+            <h4 id="model-sounds-title">Sounds</h4>
+            <div class="soundboard-volume">
+              <label for="model-volume">Preview volume</label>
+              <input id="model-volume" class="preview-volume" type="range" min="0" max="1" step="0.05" />
+            </div>
+            <p id="model-volume-note" class="soundboard-note" role="status" hidden>Turn up the preview volume to hear sounds.</p>
+            <div id="model-sound-list"></div>
+          </section>
+        </section>
+        <aside class="model-picker" aria-label="Choose a model">
+          <label class="sound-search-label" for="model-search">Find a model</label>
+          <input id="model-search" class="dev-search" type="search" placeholder="Try “bunny” or “tower”" autocomplete="off" />
+          <p id="model-empty" class="sound-empty" hidden>No models match that search.</p>
+          <div id="model-list" class="model-list"></div>
+        </aside>
+      </div>
+    </main>
+    <script type="module" src="./src/model-gallery.js"></script>
+  </body>
+</html>
