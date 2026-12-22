@@ -6,9 +6,9 @@ import { arcBetween } from './sphere.js';
 import { groundAt } from './terrain.js';
 
 // A sandy ring in a summer meadow with four hungry turtles round the edge and berries rolling
-// about in the middle. Jump on a turtle's shell (or walk into it and hop up) and it stretches its
-// neck right out to gobble up any berries in reach, told as a `snap` of its shell's colour. Gobbled
-// berries grow back a while later.
+// about in the middle. Jump on a turtle's shell (or walk into it and hop up, or tap it) and it
+// stretches its neck right out to gobble up any berries in reach, told as a `snap` of its shell's
+// colour. Gobbled berries grow back a while later.
 
 const SAND = 5;
 const SPOTS = 5.5;
@@ -86,10 +86,11 @@ export const turtles = {
       const dir = ground.dirAt(x, z);
       const parts = turtle(shell);
       world.root.add(ground.put(parts.body, x, z, 0, Math.atan2(-x, -z)));
-      // Its shell is something to bump into and stand on.
+      // Its shell is something to bump into and stand on, and to tap to hop up on, or on the spot.
       const back = { dir, r: 0.95, reach: 0.9, top: groundAt(dir).height + 1.1 };
       world.colliders.push(back);
       world.platforms.push(back);
+      world.perches.push(back);
       // Which way it faces, and when it last stretched out.
       return { ...parts, shell: SHELL_NAMES[i], x, z, dir, floor: groundAt(dir).height, way: new THREE.Vector2(-x, -z).normalize(), snapped: -Infinity };
     });
