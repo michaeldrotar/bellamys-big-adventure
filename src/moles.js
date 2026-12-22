@@ -20,9 +20,10 @@ const SIZE = 1.3;
 const HEAD = 0.95 * SIZE;
 const MIDDLE = 0.45 * SIZE;
 const HIDDEN = -HEAD - 0.4;
-// How long a mole peeks out for, and how long between peeks, give or take, and how far apart they
-// leap out for a ring.
-const PEEK = [1.4, 2.6];
+// How long a mole peeks out for: mostly a `quick` peek, but every so often, `slow` of the time, long
+// enough to spot it, run over, jump up and land on it. And how long between peeks, give or take,
+// and how far apart they leap out for a ring.
+const PEEK = { quick: [1, 2.2], long: [3.5, 5], slow: 0.35 };
 const BETWEEN = [0.5, 1.3];
 const ROLL_CALL = 0.18;
 const BONK = 0.4;
@@ -120,7 +121,7 @@ export const moles = {
         const m = rng.pick(hiding);
         if (m) {
           ground.xz(bell.dir, toward);
-          Object.assign(m, { out: true, stay: rng.range(...PEEK), yaw: Math.atan2(toward.x - m.x, toward.y - m.z) });
+          Object.assign(m, { out: true, stay: rng.range(...(rng() < PEEK.slow ? PEEK.long : PEEK.quick)), yaw: Math.atan2(toward.x - m.x, toward.y - m.z) });
           on('peek', headOf(m));
         }
       }

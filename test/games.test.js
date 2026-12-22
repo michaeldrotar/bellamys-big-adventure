@@ -62,6 +62,25 @@ describe('little games', () => {
     expect(peeking.top).toBeLessThan(groundAt(peeking.dir).height);
   });
 
+  it('has moles peek out for a moment, or now and then long enough to jump onto', () => {
+    const { world, run } = setUp(moles);
+    // How long each mole's head stays up to stand on, each time it peeks.
+    const peeks = [];
+    const since = world.platforms.map(() => null);
+    for (let t = 0; t < 60; t += 0.1) {
+      run(0.1);
+      world.platforms.forEach((head, i) => {
+        const up = head.top > groundAt(head.dir).height + 0.5;
+        if (up && since[i] === null) since[i] = t;
+        if (up || since[i] === null) return;
+        peeks.push(t - since[i]);
+        since[i] = null;
+      });
+    }
+    expect(peeks.filter((seconds) => seconds < 2.5).length).toBeGreaterThan(5);
+    expect(peeks.filter((seconds) => seconds > 3.2).length).toBeGreaterThan(2);
+  });
+
   it('has a turtle stretch out to gobble berries when the bell lands on its shell', () => {
     const { world, bell, said, run } = setUp(turtles);
     bell.height = world.platforms[0].top;
