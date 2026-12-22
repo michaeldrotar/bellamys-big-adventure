@@ -587,13 +587,16 @@ function ring() {
   audio.ring();
   bell.ring();
   play.ring(elapsed, player.dir, played);
-  games.ring(elapsed, player.dir, played);
-  world.ring(elapsed, player.dir, played);
+  tally.count('rings');
+  for (const name of games.ring(elapsed, player.dir, played)) tally.count(`rings_answered_${name}`);
+  const pealed = world.ring(elapsed, player.dir, played);
+  if (pealed) tally.count('houses_rung', pealed);
   ringOut(bell.object.position, WAVE_SPEED, FIND_REACH);
   answerRing();
   if (ride.horse.rider) {
     rain.start(elapsed, bell.object.position);
     audio.rain(RAIN.time);
+    tally.count('pegasus_rains');
   }
   callFriends();
 }

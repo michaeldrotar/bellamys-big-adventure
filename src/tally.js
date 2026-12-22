@@ -25,7 +25,7 @@ const KEEPS = 3;
 const PASTIMES = {
   friends_found: 'hide_and_seek', golden_bells: 'hide_and_seek',
   boops: 'critters',
-  bounces: 'toys', puddles: 'toys', dandelions: 'toys', leaf_piles: 'toys', snowmen: 'toys', hats: 'toys', floating_bells: 'toys',
+  bounces: 'toys', puddles: 'toys', dandelions: 'toys', leaf_piles: 'toys', snowmen: 'toys', hats: 'toys', floating_bells: 'toys', acorns_kicked: 'toys',
   notes: 'music', tunes_sung_back: 'music', flowers: 'music',
   pegasus_rides: 'exploring',
 };
@@ -33,7 +33,7 @@ const PASTIMES = {
 // standing back up.
 const ON_THEIR_OWN = new Set(['peek', 'whee', 'swoosh', 'standup']);
 // Toys all about Wibblewom, by what they do, and what they're counted as.
-const TOYS = { splash: 'puddles', fluff: 'dandelions', leaves: 'leaf_piles', snowman: 'snowmen', hat: 'hats' };
+const TOYS = { splash: 'puddles', fluff: 'dandelions', leaves: 'leaf_piles', snowman: 'snowmen', hat: 'hats', kick: 'acorns_kicked' };
 // Things done in the games that are counted too, besides being a play at the game.
 const DONE = { pop: 'bubbles_popped', bonk: 'bounces', snap: 'turtle_jumps', rainbow: 'waterfall_streams', wash: 'washes' };
 // The kind of each toy or thing done, counted apart from the other kinds of it, from what the game
