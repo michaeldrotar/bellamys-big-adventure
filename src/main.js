@@ -21,7 +21,7 @@ import { createRng } from './noise.js';
 import { BACK, createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
 import { around, findWay, hoppable, pastThings, thingAhead } from './pathing.js';
-import { bumped, moundUnder, platformUnder, pushOut } from './physics.js';
+import { bumped, moundUnder, platformUnder, pushOut, topAt } from './physics.js';
 import { createPlay } from './play.js';
 import { drawPortraits } from './portraits.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, spawnPrizes, stepPrizes } from './prizes.js';
@@ -753,10 +753,11 @@ function updatePlayer(dt) {
   // Stand on the ground, on top of something, up on a mound, or float in a pond.
   const ground = groundAt(player.dir);
   const platform = platformUnder(world.platforms, player.dir, player.height);
-  const top = Math.max(platform?.top ?? -Infinity, moundUnder(world.platforms, player.dir, bell.radius, ground.height));
+  const platformTop = platform ? topAt(platform, player.dir) : -Infinity;
+  const top = Math.max(platformTop, moundUnder(world.platforms, player.dir, bell.radius, ground.height));
   const onTop = top > ground.height;
   if (!standOn(onTop ? top : ground.height - (ground.liquid === 'water' ? FLOAT : 0))) return;
-  if (onTop && platform?.top === top && platform.bouncy) {
+  if (onTop && platformTop === top && platform.bouncy) {
     bounce(platform);
     return;
   }

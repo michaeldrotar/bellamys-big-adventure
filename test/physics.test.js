@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createRng, randomDirection } from '../src/noise.js';
-import { bumped, moundUnder, platformUnder, pushOut } from '../src/physics.js';
+import { bumped, moundUnder, platformUnder, pushOut, topAt } from '../src/physics.js';
 import { seasonAt } from '../src/seasons.js';
 import { WATER_LEVEL, groundAt, heightAt } from '../src/terrain.js';
 
@@ -35,6 +35,15 @@ describe('moving around', () => {
     expect(platformUnder([stump], over, 2)).toBe(stump);
     expect(platformUnder([stump], over, 0.5)).toBeNull();
     expect(platformUnder([stump], new THREE.Vector3(0.05, 1, 0).normalize(), 2)).toBeNull();
+  });
+
+  it('stands the bell lower toward the edge of a dome, and lets it down onto the slope', () => {
+    const cap = { dir: new THREE.Vector3(0, 1, 0), r: 1, top: 4, reach: 3, dome: 2 };
+    const at = (arc) => new THREE.Vector3(Math.sin(arc / 80), Math.cos(arc / 80), 0);
+    expect(topAt(cap, at(2.7))).toBeCloseTo(4 - 2 * 0.9 ** 2);
+    expect(platformUnder([cap], at(2.7), 2.5)).toBe(cap);
+    expect(bumped([cap], at(1.5), 0.9, 0)).toBe(cap);
+    expect(pushOut(at(1.5), 0.9, [cap], 3.6).equals(at(1.5))).toBe(true);
   });
 
   it('walks the bell up and over a mound, smoothly, instead of bumping into it', () => {

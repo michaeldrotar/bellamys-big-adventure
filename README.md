@@ -165,8 +165,8 @@ tab or app, and softly picks up again when you come back.
 
 Bellamy walks right up and over little pebbles, snow lumps and pumpkins. Walk into a bigger one
 and Bellamy hops up to stand on top of it, and walk or jump onto a mushroom to bounce high into the
-air with a twirl. Walk into a pond to swim across it, a little slower, and slide across winter's
-frozen ponds.
+air with a twirl, from anywhere on its cap right out to the edge. Walk into a pond to swim across
+it, a little slower, and slide across winter's frozen ponds.
 
 Pictures do the talking, and the button to press next bounces. There's no clock and nothing to
 lose.
