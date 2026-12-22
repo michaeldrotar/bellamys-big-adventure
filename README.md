@@ -191,9 +191,9 @@ tower. Play the bells yourself and they stop to listen: once you stop, the choir
 back to you, the little bells at the top swinging along, then starts the song again. The Pegasus,
 fast asleep on the plaza by the tower till then, wakes up and wanders about near the tower. Walk
 into it and Bellamy hops up onto its back for
-a ride: off it flies over every game and landmark in Wibblewom, in a new order each time, and round
-them all again for as long as you like. Turn to look about from its back, and ring to make the
-clouds nearby rain for a while. Once Bellamy's settled on,
+a ride: off it flies over every game and landmark in Wibblewom, in one big, gently curving loop that
+starts somewhere new each time, and round them all again for as long as you like. Turn to look
+about from its back, and ring to make the clouds nearby rain for a while. Once Bellamy's settled on,
 jump, or move forward, back or sideways, and Bellamy hops off and floats straight down, slowing as it
 nears the ground, and the Pegasus flies back to the tower and lands. Once everyone's home, whenever
 Bellamy's off the Pegasus and out of earshot of the song, the rainbow shines up out of the top of the
