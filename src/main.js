@@ -739,20 +739,25 @@ function updatePlayer(dt) {
     const above = player.height - groundAt(player.dir).height;
     player.vy = Math.max(player.vy, -THREE.MathUtils.clamp(above * DESCENT.ease, DESCENT.least, DESCENT.most));
   }
+  const was = player.height;
   player.height += player.vy * dt;
+  // Coming down, the bell's still over anything it was above at the start of the step, however far
+  // it fell in it, so it lands on top instead of being pushed off the side, even when the game runs
+  // slowly.
+  const high = Math.max(was, player.height);
 
   // No walls: walking just carries the bell on around the planet.
   travel(player.dir, step.copy(player.vel).multiplyScalar(dt), [player.vel, player.heading, view.forward, player.compass]);
   play.shove(elapsed, playing(), played);
-  bumpInto(bumped(world.colliders, player.dir, bell.radius, player.height));
-  pushOut(player.dir, bell.radius, world.colliders, player.height);
+  bumpInto(bumped(world.colliders, player.dir, bell.radius, high));
+  pushOut(player.dir, bell.radius, world.colliders, high);
   up.copy(player.dir);
   flatten(player.vel, up);
   for (const v of [player.heading, view.forward, player.compass]) flatten(v, up).normalize();
 
   // Stand on the ground, on top of something, up on a mound, or float in a pond.
   const ground = groundAt(player.dir);
-  const platform = platformUnder(world.platforms, player.dir, player.height);
+  const platform = platformUnder(world.platforms, player.dir, high);
   const platformTop = platform ? topAt(platform, player.dir) : -Infinity;
   const top = Math.max(platformTop, moundUnder(world.platforms, player.dir, bell.radius, ground.height));
   const onTop = top > ground.height;
