@@ -224,7 +224,9 @@ the standalone HTML.
 While developing, http://localhost:5173/?found starts with every friend already found and following
 Bellamy, ready to bring home to the tower, and http://localhost:5173/?at=apples starts Bellamy at a
 game or landmark, by its name in [games.js](src/games.js) or [landmarks.js](src/landmarks.js).
-Use both together, as in `?at=apples&found`.
+http://localhost:5173/?night starts just as it's got dark, with the lamps glowing, and
+http://localhost:5173/?mute starts with the sound off. Use them together, as in
+`?at=village&night&found&mute`.
 
 ## Counting play
 
