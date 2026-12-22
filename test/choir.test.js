@@ -1,22 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { FIND_REACH, NOTES, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, heardRing, hideFriends, wander } from '../src/choir.js';
-import { GAMES } from '../src/games.js';
+import { GAMES, createGames } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
+import { createRng } from '../src/noise.js';
+import { SEASONS } from '../src/seasons.js';
 import { NORTH, arcBetween, stepFrom, tangentAt } from '../src/sphere.js';
 import { SPAWN, buildWorld } from '../src/world.js';
 
 const world = buildWorld({ seed: 7, hideSeed: 1, sites: [...GAMES, ...LANDMARKS] });
+createGames(world, createRng(6));
 // A bell `arc` along the ground from `dir`.
 const near = (dir, arc) => ({ dir: stepFrom(dir, tangentAt(dir, 0), arc) });
 
 describe('bell friends', () => {
-  it('hide each by a different game or landmark', () => {
+  it('hide far apart, each right by a different game or landmark, spread over the seasons', () => {
     const friends = hideFriends(world, world.hideRng, [SPAWN.dir]);
     expect(friends.map((f) => f.name)).toEqual(NOTES.map((n) => n.name));
-    const by = friends.map((friend) => world.sites.find((site) => arcBetween(friend.dir, site.dir) < site.r + 6));
     expect(friends.every((f) => f.state === 'hiding')).toBe(true);
+    // Inside its clearing, or just past the edge of a little one with no room left inside.
+    const by = friends.map((friend) => world.sites.find((site) => arcBetween(friend.dir, site.dir) < site.r + 2));
     expect(by.every(Boolean)).toBe(true);
     expect(new Set(by).size).toBe(friends.length);
+    expect(SEASONS.map((season) => by.filter((site) => site.season === season).length).sort()).toEqual([1, 2, 2, 2]);
+    for (const [i, friend] of friends.entries()) {
+      for (const other of friends.slice(i + 1)) expect(arcBetween(friend.dir, other.dir)).toBeGreaterThan(50);
+    }
   });
 
   it('dash off from where they stand to hide at their spots', () => {

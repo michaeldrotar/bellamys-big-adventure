@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createBell } from './bell.js';
-import { findHidingSpot } from './hunt.js';
+import { findHidingSpot, pickHidingSites } from './hunt.js';
 import { around, findWay } from './pathing.js';
 import { moundUnder, pushOut } from './physics.js';
 import { addSnooze } from './snooze.js';
@@ -65,13 +65,13 @@ export const found = (friend) => friend.state === 'following' || friend.state ==
 // Whether a friend's asleep where it hides, with it `dark` out, from 0 by day to 1 at night.
 export const asleep = (friend, dark) => friend.state === 'hiding' && dark >= BEDTIME;
 
-// Hide every friend somewhere new, all away from `avoid`. Each one given where it stands, in
-// `from`, dashes there first.
+// Hide every friend somewhere new, each right by a game or landmark of its own, spread out over
+// the seasons, far apart and away from `avoid`. Each one given where it stands, in `from`, dashes
+// there first.
 export function hideFriends(world, rng, avoid = [], from = []) {
-  const taken = [...avoid];
+  const sites = pickHidingSites(world.sites, rng, NOTES.length, avoid);
   return NOTES.map((note, index) => {
-    const spot = findHidingSpot(world, rng, taken);
-    taken.push(spot.dir);
+    const spot = findHidingSpot(world, sites[index], rng);
     const was = from[index];
     return {
       ...note, index, spot, dir: spot.dir.clone(), state: 'hiding', place: 0,

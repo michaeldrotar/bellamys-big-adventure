@@ -171,9 +171,9 @@ lose.
 
 It's noon, and Bellamy's seven bell friends want to play hide and seek. Each is its own colour
 and rings its own note. They stand in a ring with Bellamy in front of the Jingle Tower, ring their
-notes with a twirl, and dash off one after another to hide, each by a different game or landmark
-anywhere in Wibblewom, where they potter about near their hiding spots by day and fall asleep there
-at night. Awake, each rings its note
+notes with a twirl, and dash off one after another to hide, each right by a different game or
+landmark, as near its middle as there's room, far apart and spread out over all four seasons. There
+they potter about near their hiding spots by day and fall asleep at night. Awake, each rings its note
 every few seconds, but you only hear the ones close by, louder the closer you get and from their
 side. Bump into a hiding friend, awake or asleep, or ring near it, and once the ring's wave reaches it, it's found and hops
 along quietly behind Bellamy in a line. With every friend found, the tower answers a ring with a tinkle, louder the
