@@ -7,8 +7,10 @@ import { groundAt } from './terrain.js';
 
 // A patch of dug-up earth in a summer meadow, with molehills all over it. Come close and moles pop
 // up to peek out, one here, one there. Jump on one (or walk into it and hop up) to bonk it on the
-// head, and down it ducks with a squeak. Ring and out they all leap, one after another round the
-// patch, up over Bellamy's head, and flip over with a twist and dive back in head first.
+// head, and down it ducks with a squeak. Left alone, it dives head first back down its hole once
+// it's done peeking, its bottom stuck out a moment with its legs kicking as it wriggles down. Ring
+// and out they all leap, one after another round the patch, up over Bellamy's head, and flip over
+// with a twist and dive back in head first.
 
 const PATCH = 4.4;
 // Holes in the middle and all round it.
@@ -28,6 +30,10 @@ const BONK = 0.4;
 // in `time` seconds, flipping head over heels with a half twist between `flip[0]` and `flip[1]` of
 // the way, so it dives back in head first.
 const LEAP = { high: 2.8, time: 1.1, flip: [0.3, 0.6] };
+// Diving back down when it's done peeking, it tips over head first round its middle, sinking to
+// `low` over `flip` seconds, so just its bottom's out of the hole. It wiggles there with its legs
+// kicking for `kick` seconds, then slips out of sight down to `gone` over `slip` seconds.
+const DIVE = { flip: 0.3, low: -0.5 * SIZE, kick: 0.9, slip: 0.25, gone: -1.6 * SIZE };
 
 const COCOA = 0xa8806e;
 const DIRT = 0x9a6b4a;
@@ -49,8 +55,16 @@ function mole() {
   for (let i = -1; i <= 1; i++) {
     kit.add('base', new THREE.ConeGeometry(0.05, 0.22, 5), COCOA, { at: [i * 0.07, 1.02, 0], rot: [0, 0, -i * 0.5] });
   }
+  // A stubby tail low down at the back.
+  kit.add('base', new THREE.SphereGeometry(0.08, 8, 6), COCOA, { at: [0, 0.14, -0.44], scale: [1, 1, 1.6] });
   return model(kit.build());
 }
+
+// A hind leg hanging down from its hip, with a pink foot.
+const LEG = new Kit()
+  .add('base', new THREE.CylinderGeometry(0.06, 0.08, 0.36, 8), COCOA, { at: [0, -0.18, 0] })
+  .add('base', new THREE.SphereGeometry(0.12, 10, 8), 0xffc6b4, { at: [0, -0.38, 0.03], scale: [1, 0.55, 1.3] })
+  .build();
 
 // A ring of loose earth round a hole.
 function hill() {
@@ -73,9 +87,15 @@ export const moles = {
       mound.scale.setScalar(SIZE);
       world.root.add(ground.put(mound, x, z));
       const dir = ground.dirAt(x, z);
-      // It turns over round its middle.
+      // Its body turns over round its middle, with its hind legs at the bottom, at the back.
       const body = mole();
       body.position.y = -MIDDLE;
+      const legs = [-1, 1].map((side) => {
+        const hip = model(LEG);
+        hip.position.set(side * 0.17, 0.1, -0.18);
+        body.add(hip);
+        return hip;
+      });
       const turn = new THREE.Group().add(body);
       turn.position.y = MIDDLE;
       const group = new THREE.Group().add(turn);
@@ -84,7 +104,10 @@ export const moles = {
       const head = { dir, r: 0.45 * SIZE, reach: 0.55 * SIZE, top: -Infinity };
       world.colliders.push(head);
       world.platforms.push(head);
-      return { x, z, dir, floor: groundAt(dir).height, group, turn, body, head, up: 0, out: false, stay: 0, bonked: -Infinity, yaw: 0, leapt: Infinity, flying: false };
+      return {
+        x, z, dir, floor: groundAt(dir).height, group, turn, body, legs, head,
+        up: 0, out: false, stay: 0, bonked: -Infinity, yaw: 0, dove: null, leapt: Infinity, flying: false,
+      };
     });
     const headOf = (m) => ground.spot(m.x, m.z, HEAD);
     let wait = 0;
@@ -93,7 +116,7 @@ export const moles = {
       wait -= dt;
       if (wait <= 0 && arcBetween(bell.dir, site.dir) < site.r + 3) {
         wait = rng.range(...BETWEEN);
-        const hiding = list.filter((m) => !m.out && m.up < 0.05 && m.leapt === Infinity && t - m.bonked > 1 && arcBetween(m.dir, bell.dir) > 1.4);
+        const hiding = list.filter((m) => !m.out && m.up < 0.05 && m.dove === null && m.leapt === Infinity && t - m.bonked > 1 && arcBetween(m.dir, bell.dir) > 1.4);
         const m = rng.pick(hiding);
         if (m) {
           ground.xz(bell.dir, toward);
@@ -107,19 +130,30 @@ export const moles = {
           continue;
         }
         m.stay -= dt;
-        if (m.out && m.stay <= 0) m.out = false;
+        if (m.out && m.stay <= 0) Object.assign(m, { out: false, dove: t });
         if (m.out && bell.landed && m.up > 0.6 && arcBetween(m.dir, bell.dir) < 0.95) {
           Object.assign(m, { out: false, bonked: t });
           on('bonk', headOf(m));
         }
         m.up = THREE.MathUtils.clamp(m.up + (m.out ? 7 : -5) * dt, 0, 1);
-        const lift = HIDDEN * (1 - m.up) ** 3;
-        m.head.top = m.floor + lift + HEAD;
-        ground.put(m.group, m.x, m.z, lift, m.yaw);
+        // How far down it is, how far it's tipped over, and how hard it's kicking.
+        let [down, tip, kick] = [HIDDEN * (1 - m.up) ** 3, 0, 0];
+        if (m.dove !== null) {
+          const flip = THREE.MathUtils.smoothstep(t - m.dove, 0, DIVE.flip);
+          const slip = THREE.MathUtils.smoothstep(t - m.dove, DIVE.flip + DIVE.kick, DIVE.flip + DIVE.kick + DIVE.slip);
+          down = THREE.MathUtils.lerp(DIVE.low * flip, DIVE.gone, slip);
+          [tip, kick] = [flip * Math.PI, flip * (1 - slip)];
+          if (slip === 1) m.dove = null;
+        }
+        // Diving, it's not something to stand on.
+        m.head.top = m.dove === null ? m.floor + down + HEAD : -Infinity;
+        ground.put(m.group, m.x, m.z, down, m.yaw);
+        m.turn.rotation.set(tip, 0, Math.sin(t * 18) * 0.15 * kick);
+        m.legs.forEach((hip, i) => hip.rotation.set(Math.sin(t * 22 + i * Math.PI) * 0.9 * kick, 0, (i ? 1 : -1) * 0.2 * kick));
         // Squashed flat for a moment when it's bonked.
         const squash = THREE.MathUtils.smoothstep(t - m.bonked, BONK, 0) * 0.45;
         m.body.scale.set(SIZE * (1 + squash * 0.6), SIZE * (1 - squash), SIZE * (1 + squash * 0.6));
-        m.group.visible = m.up > 0;
+        m.group.visible = m.up > 0 || m.dove !== null;
       }
     }
     // Out of its hole and up, over and back in, saying hi on the way out.
@@ -146,7 +180,7 @@ export const moles = {
     function ring(t, dir) {
       ground.xz(dir, toward);
       list.forEach((m, k) => {
-        if (!m.out && m.leapt === Infinity && t - m.bonked > 1 && arcBetween(m.dir, dir) > 1.4) Object.assign(m, { leapt: t + k * ROLL_CALL, yaw: Math.atan2(toward.x - m.x, toward.y - m.z) });
+        if (!m.out && m.dove === null && m.leapt === Infinity && t - m.bonked > 1 && arcBetween(m.dir, dir) > 1.4) Object.assign(m, { leapt: t + k * ROLL_CALL, yaw: Math.atan2(toward.x - m.x, toward.y - m.z) });
       });
     }
     // The middle of the patch, where the moles come out all round.
