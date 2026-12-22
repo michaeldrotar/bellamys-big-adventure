@@ -1061,6 +1061,7 @@ function updateWind(t, dt) {
 // Floating bells drift all over Wibblewom, sinking low as Bellamy comes near. Jump up to one, or
 // pull one down by its string, and it pops in a burst of its colour, or, for a golden one, a
 // rainbow shines up from the nearest friend still hiding, or from the tower once they're all found.
+// Once they're all home, a golden one pops like the rest.
 function updatePrizes(t, dt) {
   stepPrizes(prizes, world.near, dt, world.hideRng, player);
   drawPrizes(prizes, t);
@@ -1072,7 +1073,7 @@ function updatePrizes(t, dt) {
   if (!game.started || game.won) return;
   const prize = catchPrize(prizes, player);
   if (!prize) return;
-  if (!prize.gold) {
+  if (!prize.gold || game.done) {
     tally.did('floating_bells', 1, prize.name);
     audio.boop(1, false);
     bits.burst(bell.object.position, player.dir, { ...SPARKLE, colors: [prize.color, prize.color, 0xffffff] });
