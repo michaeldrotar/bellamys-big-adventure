@@ -50,6 +50,19 @@ describe('little games', () => {
     expect(said).toEqual(['ready', 'ready', 'go', 'finish']);
   });
 
+  it('cheers the bell instead for getting round first, even off the track', () => {
+    const { site, said, run, goTo } = setUp(race);
+    const ground = layout(site);
+    while (!said.includes('go')) run(0.02);
+    // Round the inside of the track, as fast as Bellamy runs.
+    for (let a = 0; a < Math.PI * 2 + 0.1; a += 0.04) {
+      goTo(ground.dirAt(Math.cos(a) * 5, Math.sin(a) * 5));
+      run(0.02);
+    }
+    run(8);
+    expect(said).toEqual(['ready', 'ready', 'go', 'cheer']);
+  });
+
   it('bonks a mole that peeks out when the bell lands on it', () => {
     const { world, bell, said, run, goTo } = setUp(moles);
     run(4);
