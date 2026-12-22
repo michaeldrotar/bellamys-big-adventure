@@ -31,11 +31,12 @@ nothing to win or lose:
 
 - **Rabbit race (spring):** a rabbit in a sweatband waits at the start of a race track. Come up to
   it and it counts down, ding, ding, DING, then off it goes, once round the track. Race it!
-- **Moles (summer):** moles peek out of their molehills one by one. Jump on one, or walk into it to
-  hop on top, to bonk it on the head, and down it ducks with a squeak. Left alone, a mole dives back
-  down head first, its bottom stuck out a moment with its legs kicking. Ring and they shoot up out
-  of their molehills one after another, higher than Bellamy, turn round in the air and dive back in
-  head first.
+- **Moles (summer):** moles peek out of their molehills one by one, mostly just for a moment, but
+  now and then long enough to run over and jump on. Jump on one, or walk into it to hop on top, to
+  bonk it on the head, and down it ducks with a squeak. Left alone, a mole dives back down head
+  first, its bottom stuck out a moment with its legs kicking. Ring and they shoot up out of their
+  molehills one after another, higher than Bellamy, turn round in the air and dive back in head
+  first.
 - **Hungry turtles (summer):** four turtles sit round a sandy ring with berries rolling about in the
   middle. Jump on a turtle's shell, or walk into it to hop on top, and it stretches its neck right
   out to gobble up any berries in reach. Gobbled berries grow back.
