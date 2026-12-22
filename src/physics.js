@@ -3,8 +3,9 @@ import { PLANET_RADIUS } from './sphere.js';
 
 // Things on the ground the bell can't walk through: a direction from the planet's middle and a
 // radius along the ground. Some are low enough to jump onto, with a `top` (a height, like the
-// bell's), and a flat `reach` round about it to stand on, which can be `bouncy`. The smallest of
-// those are a `mound` the bell walks up and over instead.
+// bell's), and a `reach` round about it to stand on, which can be `bouncy`. It's flat right across,
+// or a `dome` falling away by that much toward the edge. The smallest of those are a `mound` the
+// bell walks up and over instead.
 
 // How far up the bell can step onto something without jumping.
 const STEP_UP = 0.3;
@@ -25,9 +26,16 @@ export function isBlocked(colliders, dir, radius, ignore = null) {
 
 const axis = new THREE.Vector3();
 
+// How high the top of `c` is right under `dir`.
+export function topAt(c, dir) {
+  if (!c.dome) return c.top ?? Infinity;
+  const across = (Math.acos(Math.min(1, dir.dot(c.dir))) * PLANET_RADIUS) / c.reach;
+  return c.top - c.dome * Math.min(1, across * across);
+}
+
 // Whether a round body at `dir`, `height` high, overlaps `c`, isn't above it and can't walk over it.
 const overlaps = (c, dir, radius, height) =>
-  !c.mound && height <= (c.top ?? Infinity) - STEP_UP && dir.dot(c.dir) > Math.cos((c.r + radius) / PLANET_RADIUS);
+  !c.mound && dir.dot(c.dir) > Math.cos((c.r + radius) / PLANET_RADIUS) && height <= topAt(c, dir) - STEP_UP;
 
 // The first thing a round body at `dir`, `height` high, is bumping into, if any.
 export const bumped = (colliders, dir, radius, height = -Infinity) => colliders.find((c) => overlaps(c, dir, radius, height)) ?? null;
@@ -48,9 +56,11 @@ export function pushOut(dir, radius, colliders, height = -Infinity) {
 // and not below.
 export function platformUnder(platforms, dir, height) {
   let best = null;
+  let highest = -Infinity;
   for (const p of platforms) {
-    if (p.mound || p.top > height + STEP_UP || (best && p.top <= best.top)) continue;
-    if (dir.dot(p.dir) > Math.cos(p.reach / PLANET_RADIUS)) best = p;
+    if (p.mound || p.top - (p.dome ?? 0) > height + STEP_UP || dir.dot(p.dir) <= Math.cos(p.reach / PLANET_RADIUS)) continue;
+    const top = topAt(p, dir);
+    if (top <= height + STEP_UP && top > highest) [best, highest] = [p, top];
   }
   return best;
 }

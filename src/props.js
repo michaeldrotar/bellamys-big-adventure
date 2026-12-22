@@ -414,11 +414,12 @@ function cloud() {
 
 // What grows in Wibblewom and how much of it: everywhere, or only in its `season` or seasons. `radius`, or
 // the `colliders` round about it, is what the bell bumps into, up to its `top`, if it has one,
-// which may be a `platform` to stand on that far round, and `bouncy`; `altitude` lifts a prop off
-// the ground, copies kept `apart` stand at least that far from each other, and nothing else big
-// stands on the ground a prop keeps `clear`. `alive` ones bob about and giggle when booped, unless
-// they don't `giggle`; ones that `peal` ring like bells when a ring reaches them, instead of
-// singing back; and every `flower` plays a note when the bell runs through it.
+// which may be a `platform` to stand on that far round, a `dome` that falls that far toward its
+// edge, and `bouncy`; `altitude` lifts a prop off the ground, copies kept `apart` stand at least
+// that far from each other, and nothing else big stands on the ground a prop keeps `clear`.
+// `alive` ones bob about and giggle when booped, unless they don't `giggle`; ones that `peal` ring
+// like bells when a ring reaches them, instead of singing back; and every `flower` plays a note
+// when the bell runs through it.
 export const BLOSSOM = [0xffb3d9, 0xffd6ec, 0xfff4fa, 0xc9b3ff];
 const LEAFY = [0x7fe0b0, 0x5fcf8a, 0xa8f0c6, 0x9fe37a];
 export const FALL = [0xff9f45, 0xff6f4a, 0xffcf5a, 0xe0603a];
@@ -453,7 +454,7 @@ export const PROPS = [
 
   { name: 'autumn tree', season: 'autumn', build: () => bellTree(false), count: 90, radius: 0.6, scale: [0.8, 1.3], palette: FALL, gap: 1.5, sway: true, alive: true },
   { name: 'topsy autumn tree', season: 'autumn', build: () => bellTree(true), count: 24, radius: 0.6, scale: [0.8, 1.2], palette: FALL, gap: 1.5, sway: true, alive: true },
-  { name: 'mushroom', season: 'autumn', build: mushroom, count: 400, radius: 0.45, top: 1.85, platform: 1, bouncy: true, scale: [0.6, 1.1], palette: [0xff6f91, 0xff9f45, 0xb58cff, 0x5ec8ff], gap: 1, sway: true, alive: true },
+  { name: 'mushroom', season: 'autumn', build: mushroom, count: 400, radius: 0.45, top: 1.85, platform: 1.3, dome: 0.8, bouncy: true, scale: [0.6, 1.1], palette: [0xff6f91, 0xff9f45, 0xb58cff, 0x5ec8ff], gap: 1, sway: true, alive: true },
   { name: 'pumpkin', season: 'autumn', build: pumpkin, count: 250, radius: 0.7, top: 1.15, platform: 0.5, scale: [0.7, 1.3], palette: [0xff8a2a, 0xff9f45, 0xffb347], gap: 1, alive: true, giggle: false },
   { name: 'fallen leaves', season: 'autumn', build: fallenLeaves, count: 22500, scale: [0.8, 1.5], palette: FALL, shadow: false, gap: 0 },
   { name: 'autumn grass', season: 'autumn', build: () => tuft([0xd9b45a, 0xc99a4a, 0xe8c46a]), count: 20000, scale: [0.8, 1.5], shadow: false, gap: 0, sway: true },

@@ -255,7 +255,7 @@ export function standOne(world, def, room, dir, height, forward, size) {
   }
   if (def.platform) {
     const mound = !def.bouncy && (def.top - (def.sink ?? 0.15)) * size <= MOUND;
-    world.platforms.push(Object.assign(world.colliders.at(-1), { reach: def.platform * size, bouncy: Boolean(def.bouncy), mound }));
+    world.platforms.push(Object.assign(world.colliders.at(-1), { reach: def.platform * size, dome: (def.dome ?? 0) * size, bouncy: Boolean(def.bouncy), mound }));
     if (!def.alive && !def.bouncy) world.perches.push(world.platforms.at(-1));
   }
   return placed;
