@@ -8,6 +8,19 @@ function setIcon(svg, icon) {
   svg.querySelector('use').setAttribute('href', `#i-${icon}`);
 }
 
+// Where Bellamy is on the map, and the last thing tapped, each on its own line.
+export function createMapLabel() {
+  const label = $('map');
+  label.hidden = false;
+  const lines = { here: '', tapped: '' };
+  const show = (line, text) => {
+    if (lines[line] === text) return;
+    lines[line] = text;
+    label.textContent = `${lines.here}\n${lines.tapped}`.trim();
+  };
+  return { here: (text) => show('here', text), tapped: (text) => show('tapped', text) };
+}
+
 export function createFpsCounter() {
   const label = $('fps');
   label.hidden = false;
