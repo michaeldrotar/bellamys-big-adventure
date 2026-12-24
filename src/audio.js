@@ -532,6 +532,54 @@ export function createAudio({ previewOnly = false } = {}) {
       if (!ready()) return;
       pluck(freq, { when, gain: 0.06, decay: 1.2, out });
     },
+    // A stiff page turning: a papery swish and a soft flop as it lands.
+    page(out = sfx) {
+      if (!ready()) return;
+      noiseBurst({ duration: 0.38, type: 'bandpass', from: 1500, to: 3600, gain: 0.13, out });
+      noiseBurst({ duration: 0.09, attack: 0.008, type: 'lowpass', from: 700, to: 260, gain: 0.22, when: 0.4, out });
+    },
+    // A little crowd going hooray and clapping.
+    hooray(out = sfx) {
+      if (!ready()) return;
+      for (let i = 0; i < 9; i++) {
+        const pitch = 300 * 2 ** (((i * 5) % 12) / 12);
+        const voice = { wave: 'sawtooth', formant: 850 + (i % 3) * 180, gain: 0.05, pan: (i / 8) * 1.4 - 0.7, out };
+        const when = Math.random() * 0.12;
+        glide({ ...voice, from: pitch, to: pitch * 1.4, length: 0.32, when });
+        glide({ ...voice, from: pitch * 1.4, to: pitch * 1.15, length: 0.75, when: when + 0.24 });
+      }
+      for (let i = 0; i < 26; i++) {
+        noiseBurst({ duration: 0.05, attack: 0.004, type: 'bandpass', from: 1700, to: 1100, gain: 0.13, when: 0.25 + Math.random() * 1.3, pan: Math.random() * 1.6 - 0.8, offset: Math.random(), out });
+      }
+    },
+    // Hooves on the ground, `steps` of them, clip-clop.
+    hooves(steps = 1, out = sfx) {
+      if (!ready()) return;
+      for (let i = 0; i < steps; i++) {
+        const from = i % 2 ? 620 : 820;
+        glide({ wave: 'triangle', from, to: from * 0.6, length: 0.05, gain: 0.13, when: i * 0.17, out });
+      }
+    },
+    // A little horse neighing, lower at a lower `pitch`.
+    neigh(pitch = 1, out = sfx) {
+      if (!ready()) return;
+      for (let i = 0; i < 7; i++) {
+        const from = (980 - i * 75) * pitch;
+        glide({ wave: 'sawtooth', from, to: from * 0.84, length: 0.09, formant: 1300, gain: 0.11 - i * 0.01, when: i * 0.075, out });
+      }
+    },
+    // A long breath out, sad and falling, or, at a higher `pitch`, a yawn.
+    sigh(pitch = 1, out = sfx) {
+      if (!ready()) return;
+      glide({ wave: 'triangle', from: 400 * pitch, to: 520 * pitch, length: 0.4, formant: 700, gain: 0.12, out });
+      glide({ wave: 'triangle', from: 520 * pitch, to: 240 * pitch, length: 0.9, formant: 700, gain: 0.14, when: 0.32, out });
+    },
+    // A sleeper's soft snore, in and out.
+    snore(out = sfx) {
+      if (!ready()) return;
+      noiseBurst({ duration: 0.8, type: 'bandpass', from: 260, to: 420, gain: 0.16, out });
+      noiseBurst({ duration: 0.9, type: 'bandpass', from: 900, to: 420, gain: 0.06, when: 1, out });
+    },
     // A critter's `voice` saying `what` (hi, chatter, hello or giggle).
     call(voice, what, volume = 1, pan = 0, out = sfx) {
       call(voice, what, volume, pan, out);
