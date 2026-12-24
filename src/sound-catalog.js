@@ -75,6 +75,10 @@ export function soundCatalog(audio) {
       audio.call('oak', 'chatter', 1, 0, out);
       audio.rustle(out);
     }, 2400, { models: ['site-oak'] }),
+    ...[
+      ['Page turn', (out) => audio.page(out)], ['Hooray', (out) => audio.hooray(out)], ['Clip-clop', (out) => audio.hooves(6, out)],
+      ['Neigh', (out) => audio.neigh(1, out)], ['Sigh', (out) => audio.sigh(1, out)], ['Snore', (out) => audio.snore(out)],
+    ].map(([name, play]) => sound('Pop-up book', name, play, 2800, { models: ['site-popup-book'] })),
     sound('Night sounds', 'Crickets and owl', (out) => audio.nightSounds(out), 4000),
   ];
 

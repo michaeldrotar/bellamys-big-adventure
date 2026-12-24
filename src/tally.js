@@ -28,6 +28,7 @@ const PASTIMES = {
   bounces: 'toys', puddles: 'toys', dandelions: 'toys', leaf_piles: 'toys', snowmen: 'toys', hats: 'toys', floating_bells: 'toys', acorns_kicked: 'toys',
   notes: 'music', tunes_sung_back: 'music', flowers: 'music',
   pegasus_rides: 'exploring',
+  books_read: 'reading', pages_turned: 'reading',
 };
 // What goes on in the games with nobody playing: moles peeking out, penguins sliding, and things
 // standing back up.

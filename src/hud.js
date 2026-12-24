@@ -131,6 +131,10 @@ export function createHud() {
     showSeek(show) {
       $('seek-btn').hidden = !show;
     },
+    // A button to read the pop-up book, while Bellamy's near it.
+    showRead(show) {
+      $('read-btn').hidden = !show;
+    },
     // A button to take the whole screen, or give it back once it's taken.
     showFullScreen(show, full) {
       const button = $('fullscreen-btn');

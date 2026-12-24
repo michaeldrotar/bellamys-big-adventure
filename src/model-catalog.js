@@ -132,6 +132,7 @@ function clearingModel(name) {
     peal: createPeal(), prints: { walk() {} },
   };
   const game = site.create(world, site, createRng(6));
+  while (world.book?.paint());
   const ground = layout(site);
   const away = site.dir.clone().negate();
   const observer = { dir: away, height: 20, grounded: false, radius: 0.9, vel: new THREE.Vector3() };
@@ -180,7 +181,7 @@ const siteNames = {
   bowling: 'Pumpkin bowling', bubbles: 'Bubble wand and tub', stepping: 'Singing stepping stones',
   blossom_tree: 'Giant blossom tree', sunflower: 'Giant sunflower', oak: 'Old oak', pine: 'Giant pine',
   fairy_ring: 'Fairy ring', standing_stones: 'Standing stones', candy_canes: 'Candy cane grove',
-  flower_arches: 'Flower arches', village: 'Bell village', windmill: 'Windmill', lighthouse: 'Lighthouse',
+  flower_arches: 'Flower arches', popup_book: 'Pop-up book', village: 'Bell village', windmill: 'Windmill', lighthouse: 'Lighthouse',
 };
 const siteEntries = (sites) => sites.map(({ name }) =>
   entry(siteNames[name] ?? title(name.replaceAll('_', ' ')), () => clearingModel(name), `site-${modelId(name)}`));

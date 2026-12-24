@@ -83,7 +83,8 @@ giants' tops from, and a grove of giant candy canes in winter. Winter has a
 little village as well: a ring of bell houses all looking in at a golden fountain on a round
 square. Up on a spring hilltop a windmill turns a pinwheel for sails, spinning faster when the
 wind blows, and by a summer pond stands a red and white lighthouse with a golden bell for a roof,
-sweeping its light round and round. Lamps light the way all over Wibblewom at night, each season in
+sweeping its light round and round. Not far from the Jingle Tower, on a tree stump, lies a pop-up
+book with its paper characters bobbing about. Lamps light the way all over Wibblewom at night, each season in
 its own style: a bellflower on its stalk in spring, a paper lantern on a bamboo pole in summer, a
 pumpkin lantern in autumn and a candy cane with a bell in winter. They come on as it gets dark.
 
@@ -94,6 +95,12 @@ and falls slowly back down, the windmill's sails whirl round, and the lighthouse
 and flashes its light. The oak doesn't like being woken: it squeezes its eyes shut, puffs out its
 cheeks in a grumpy pout and shakes itself crossly, and a few acorns tumble out for Bellamy to kick
 about.
+
+Come up to the pop-up book and Bellamy can read it. It rises up in front of you, and its ten pages
+tell, without a word, how a Pegasus who never quite fitted in found Wibblewom, where everybody loves
+a nap under the great belltower as much as it does. Swipe the pages over, slide the tab on each one
+to move its part of the story along, and poke anything that pops up to make it wobble. Cheers,
+chimes and snores go along with it.
 
 Everything big in Wibblewom is alive. Houses, trees, pumpkins and the clouds at the feet of every
 rainbow smile out at you, and they all sway and hop about now and then, bouncing for joy whenever
@@ -129,6 +136,9 @@ call out at night.
 | <kbd>Q</kbd> <kbd>E</kbd> | Step sideways |
 | <kbd>Space</kbd> or the jump button | Jump |
 | <kbd>R</kbd> | Ring and listen |
+| <kbd>B</kbd>, or tap or click the book | Read the pop-up book, when Bellamy's near it |
+| Left and right arrows, or swipe | Turn the book's pages |
+| <kbd>Esc</kbd> or the close button | Put the book back |
 | <kbd>M</kbd> | Hush, or turn the sound back up |
 | <kbd>Enter</kbd> | Hide and seek, once everyone's home |
 | Drag | Turn |
@@ -139,7 +149,7 @@ call out at night.
 | Tap or click a bell friend at home or its little bell at the top, or <kbd>1</kbd>–<kbd>7</kbd> | Ring its note |
 
 On a phone or tablet, move with the thumbstick, drag anywhere else to turn, and tap the round
-buttons to jump and ring. Phones play sideways: held upright, the start card asks to turn the phone,
+buttons to jump, ring and read. Phones play sideways: held upright, the start card asks to turn the phone,
 and if it won't turn, Play anyway starts the game upright. Where the browser allows it, a button
 beside the sound takes the whole screen, hiding the browser's bars and turning a phone sideways, and
 gives it back; iPhones don't allow it. Added to a home screen, the game opens like an app, without the

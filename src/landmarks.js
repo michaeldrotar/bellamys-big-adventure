@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createBook } from './book.js';
 import { layout } from './clearing.js';
 import { WIND, glow } from './materials.js';
 import { BLOSSOM, FALL, GOLD, Kit, PROPS, WHITE, bellGeometry, cylinder, grimace, model, smiley, sphere, surfaceZ, torus, wobble } from './props.js';
@@ -562,6 +563,38 @@ function lighthouse(world, ground) {
   };
 }
 
+// A giant pop-up book lying open on a tree stump, tipped up to look at, its paper friends moving
+// about, looking out toward the Jingle Tower. When a ring reaches it, they all hop. It's the world's
+// `book`, on its `stand`, for Bellamy to read.
+const BOOK = { size: 2.9, high: 1.1, tip: 0.3, reach: 3.3 };
+const STORY = tune([523.25, 659.25, 587.33, 783.99]);
+function popupBook(world, ground) {
+  const kit = new Kit();
+  kit.add('base', cylinder(1.7, 2, BOOK.high, 24), BARK, { at: [0, BOOK.high / 2 - 0.65, 0] });
+  kit.add('base', cylinder(3.1, 2.8, 0.2, 36), 0xff8fb8, { at: [0, BOOK.high - 0.12, 0], rot: [BOOK.tip, 0, 0] });
+  for (const [x, z, size] of [[-2.9, 1.1, 0.5], [2.95, 0.9, 0.55], [-2.5, 1.8, 0.32], [2.5, 1.75, 0.38]]) {
+    kit.add('base', cylinder(size * 0.35, size * 0.45, size, 10), WHITE, { at: [x, size / 2, z] });
+    kit.add('base', sphere(size * 0.8, 14, 8), 0xffe156, { at: [x, size, z], scale: [1, 0.6, 1] });
+  }
+  const stand = new THREE.Group();
+  stand.position.y = BOOK.high + 0.02;
+  stand.rotation.x = BOOK.tip;
+  stand.scale.setScalar(BOOK.size);
+  const book = createBook();
+  stand.add(book.object);
+  world.root.add(ground.put(new THREE.Group().add(model(kit.build()), stand), 0, 0, -0.1, Math.PI / 2));
+  world.colliders.push({ dir: ground.dirAt(0, 0), r: BOOK.reach });
+  Object.assign(world, { book, stand });
+  return {
+    move: (t, dt) => book.update(t, dt),
+    start: ground.dirAt(6, 0),
+    ring(t, dir, on) {
+      book.cheer();
+      on('answer', ground.spot(0, 0, 2), STORY);
+    },
+  };
+}
+
 // How much of the ground round `dir`, from just outside a clearing `r` round to twice as far, is
 // under water, from 0 to 1.
 function wetAround(dir, r) {
@@ -586,9 +619,9 @@ const landmark = (name, season, r, bare, build, rate) => ({
   rate,
   create(world, site) {
     const ground = layout(site);
-    const { move, ring: answer } = build(world, ground, site) ?? {};
     // The bell starts at the edge of the clearing, in front, where faces and doors look out.
-    return { update: (t, dt, bell, on) => move?.(t, dt, bell, on), ring: answer, start: ground.dirAt(0, r), animated: Boolean(move) };
+    const { move, ring: answer, start = ground.dirAt(0, r) } = build(world, ground, site) ?? {};
+    return { update: (t, dt, bell, on) => move?.(t, dt, bell, on), ring: answer, start, animated: Boolean(move) };
   },
 });
 
@@ -604,6 +637,7 @@ export const LANDMARKS = [
   landmark('candy_canes', 'winter', 8, 0, caneGrove),
   landmark('flower_arches', 'spring', 9, 0, flowerArches),
   landmark('village', 'winter', 13.5, 6.7, village),
+  landmark('popup_book', 'spring', 6, 4.2, popupBook),
   // Up on a hill: the higher the better, so long as the top's flat enough.
   landmark('windmill', 'spring', 4.5, 2.5, windmill, (dir, bumps) => bumps - 1.5 * heightAt(dir)),
   // Right by a pond, the bigger the better.
