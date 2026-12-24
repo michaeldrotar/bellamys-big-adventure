@@ -25,6 +25,7 @@ import { around, findWay, hoppable, pastThings, thingAhead } from './pathing.js'
 import { bumped, moundUnder, platformUnder, pushOut, topAt } from './physics.js';
 import { createPlay } from './play.js';
 import { drawPortraits } from './portraits.js';
+import { createReader } from './reader.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, spawnPrizes, stepPrizes } from './prizes.js';
 import { RAIN, createRain } from './rain.js';
 import { createRide } from './ride.js';
@@ -89,6 +90,9 @@ const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, 
 composer.setPixelRatio(renderer.getPixelRatio());
 composer.setSize(window.innerWidth, window.innerHeight);
 composer.addPass(new RenderPass(scene, camera));
+// The pop-up book's drawn over the world while it's being read.
+const bookPass = Object.assign(new RenderPass(null, null), { clear: false, clearDepth: true, enabled: false });
+composer.addPass(bookPass);
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.35, 0.5, 1);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -212,12 +216,17 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   tally.used(/^Digit/.test(event.code) ? 'number_keys' : 'keys');
+  if (event.code === 'KeyM' && !event.repeat) heard(audio.toggleMute());
+  if (reader.reading) {
+    if (!event.repeat) reader.key(event.code);
+    return;
+  }
   keys.add(event.code);
   if (event.repeat) return;
   if (event.code === 'Space') jumpQueued = true;
   if (event.code === 'Enter') hideAndSeek();
   if (event.code === 'KeyR') ring();
-  if (event.code === 'KeyM') heard(audio.toggleMute());
+  if (event.code === 'KeyB' && nearBook()) read();
   // Number keys play the bell friends at home, from the big low one up.
   const key = /^Digit([1-7])$/.exec(event.code);
   if (key) playFriend(friends[key[1] - 1]);
@@ -235,13 +244,19 @@ const pointing = (event, how) => POINTING[event.pointerType === 'mouse' ? 'mouse
 // buttons are left alone, and bring up no menu over the game.
 let drag = null;
 canvas.addEventListener('pointerdown', (event) => {
+  if (reader.reading && event.button === 0) {
+    tally.used(pointing(event, 'drag'));
+    canvas.setPointerCapture(event.pointerId);
+    reader.press(event);
+    return;
+  }
   if (drag || event.button !== 0) return;
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 };
   canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 canvas.addEventListener('pointermove', (event) => {
-  if (event.pointerId !== drag?.id) return;
+  if (reader.move(event) || event.pointerId !== drag?.id) return;
   const across = event.clientX - drag.x;
   drag.moved += Math.hypot(across, event.clientY - drag.y);
   Object.assign(drag, { x: event.clientX, y: event.clientY });
@@ -253,7 +268,7 @@ canvas.addEventListener('pointermove', (event) => {
   view.forward.applyAxisAngle(player.dir, across * DRAG_TURN);
 });
 const endDrag = (event) => {
-  if (event.pointerId !== drag?.id) return;
+  if (reader.drop(event) || event.pointerId !== drag?.id) return;
   if (event.type === 'pointerup' && drag.moved < TAP_SLOP) {
     tally.used(pointing(event, 'tap'));
     tap(event);
@@ -268,6 +283,8 @@ hud.onButton('start-btn', () => start());
 hud.onButton('mute-btn', () => heard(audio.toggleMute()));
 hud.onVolume((volume) => heard(audio.setVolume(volume)));
 hud.onButton('seek-btn', () => hideAndSeek());
+hud.onButton('read-btn', () => read());
+hud.onButton('close-btn', () => reader.close());
 hud.onButton('anyway-btn', () => playAnyway());
 hud.onButton('fullscreen-btn', () => toggleFullScreen());
 hud.onChoir((i) => playFriend(friends[i]));
@@ -305,7 +322,7 @@ function tap({ clientX, clientY }) {
   const ground = groundHit(ray.origin, ray.direction);
   const far = ground ? ray.origin.distanceTo(pointAt(ground, groundAt(ground).height, tmp)) : Infinity;
   if (mapLabel) tapMap(far, ground);
-  if (tapFriend() || pullPrize(far)) return;
+  if (tapFriend() || pullPrize(far) || tapBook(far)) return;
   tapThing(far);
   const perch = tapPerch(far, ground);
   // How far off the tap is, or none for the sky; right by the bell, it goes the way the tap faces.
@@ -382,6 +399,14 @@ function tapFriend() {
 function pullPrize(far) {
   if (!grabPrize(prizes, raycaster.ray, far)) return false;
   audio.swish(0.6);
+  return true;
+}
+
+// A tap on the pop-up book, in front of the ground `far` away and close enough to read, opens it.
+// Returns whether it did.
+function tapBook(far) {
+  if (!nearBook() || !raycaster.intersectObject(world.book.object).some((h) => h.distance < far + 1)) return false;
+  read();
   return true;
 }
 
@@ -1083,7 +1108,8 @@ function nudgeNear() {
 const SONG_REACH = 40;
 function sing(dt) {
   const heard = song.part === 'round' ? hearing(NORTH, SONG_REACH).volume : 0;
-  audio.setMusic(Math.max(0, 1 - 2 * heard));
+  // It's hushed a little for a story, too.
+  audio.setMusic(Math.max(0, 1 - 2 * heard) * (reader.reading ? 0.4 : 1));
   if (song.part !== 'round') return;
   const from = song.beat;
   song.beat += dt / BEAT;
@@ -1161,6 +1187,39 @@ const RIDE_SAYS = {
   },
   up: () => audio.swish(),
 };
+// The pop-up book, to pick up and read whenever Bellamy's in its clearing.
+const bookSite = world.sites.find(({ name }) => name === 'popup_book');
+const reader = createReader({
+  book: world.book, stand: world.stand, camera, audio,
+  on(what) {
+    if (what === 'turn') tally.did('pages_turned');
+    if (what === 'finish') tally.count('books_finished');
+    if (what === 'closed') document.body.classList.remove('reading');
+  },
+});
+Object.assign(bookPass, { scene: reader.scene, camera: reader.camera });
+const nearBook = () => game.started && !game.won && !reader.out && !ride.horse.rider && player.grounded && arcBetween(player.dir, bookSite.dir) < bookSite.r + bell.radius;
+function read() {
+  clearGoal();
+  landing = null;
+  keys.clear();
+  player.vel.set(0, 0, 0);
+  document.body.classList.add('reading');
+  tally.did('books_read');
+  reader.open();
+}
+// As Bellamy comes near, the pictures get painted, one a frame, so nothing stalls.
+const PAINT_REACH = 60;
+function updateBook(dt) {
+  if (arcBetween(player.dir, bookSite.dir) < PAINT_REACH) {
+    const painted = world.book.paint(mobile ? 512 : undefined);
+    if (painted) renderer.initTexture(painted);
+  }
+  reader.update(dt);
+  bookPass.enabled = reader.out;
+  hud.showRead(nearBook());
+}
+
 function updatePegasus(t, dt) {
   const said = ride.update(dt, song.part === 'round', game.started && !game.won ? playing() : null);
   if (said) RIDE_SAYS[said]();
@@ -1261,6 +1320,7 @@ function saveAdventure(now = Date.now()) {
 }
 
 function restoreAdventure(state, returnToTower) {
+  reader.close();
   const pose = state.pose ?? {};
   const position = savedVector(pose.dir)?.normalize();
   const dir = !returnToTower && position?.lengthSq() ? position : SPAWN.dir;
@@ -1383,7 +1443,7 @@ function frame(now) {
     });
   }
   if (game.started && !game.won) {
-    updatePlayer(dt);
+    if (!reader.reading) updatePlayer(dt);
     touchFriends();
     hearCall();
     welcomeHome();
@@ -1424,6 +1484,7 @@ function frame(now) {
   updateWaves(dt);
   drawCall();
   updateCamera(dt);
+  updateBook(dt);
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   world.cull(camera, atmosphere.light, play.cull);
   composer.render();
@@ -1441,7 +1502,7 @@ const later = new THREE.Group().add(marker, new THREE.Mesh(RING_SHAPE, ringLook(
 castShadows(scene);
 scene.add(later);
 renderer.setRenderTarget(composer.readBuffer);
-const compiled = renderer.compileAsync(scene, camera);
+const compiled = Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(world.book.object, reader.camera, reader.scene)]);
 renderer.setRenderTarget(null);
 scene.remove(later);
 await Promise.all([portraits, document.fonts.ready, compiled]);

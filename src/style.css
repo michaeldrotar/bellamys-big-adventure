@@ -456,6 +456,28 @@ kbd {
   --edge: #3fae4f;
 }
 
+/* Bellamy's come across something to read. */
+#read-btn {
+  animation: pop 0.5s ease-out;
+}
+
+/* While the book's being read, there's just it, how loud it is, and a way to close it. */
+#close-btn {
+  display: none;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.reading #close-btn {
+  display: inline-flex;
+}
+
+.reading :is(.controls, .buttons, .top-right, #stick, #toast) {
+  display: none;
+}
+
 /* ---------- cards ---------- */
 
 .overlay {
@@ -797,7 +819,7 @@ body.touch .buttons {
   right: calc(16px + env(safe-area-inset-right));
   bottom: calc(16px + env(safe-area-inset-bottom));
   display: grid;
-  grid-template-areas: '. seek' 'ring jump';
+  grid-template-areas: 'read seek' 'ring jump';
   gap: 12px;
   place-items: center;
   touch-action: none;
@@ -816,6 +838,7 @@ body.touch #jump-btn {
   font-size: 2.2rem;
 }
 
+#read-btn { grid-area: read; }
 #seek-btn { grid-area: seek; }
 #ring-btn { grid-area: ring; }
 #jump-btn { grid-area: jump; }
