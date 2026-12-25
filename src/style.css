@@ -571,6 +571,7 @@ kbd {
   display: flex;
   padding: 12px;
   overflow-y: auto;
+  touch-action: pan-y;
   background: radial-gradient(circle at 50% 30%, #ffd6ecdd, #7cc8ffdd);
 }
 

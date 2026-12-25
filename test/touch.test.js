@@ -11,6 +11,7 @@ const prevented = (type, values = {}) => {
 describe('preventZoom', () => {
   it('stops pinches on a touch screen or trackpad', () => {
     expect(prevented('gesturestart')).toBe(true);
+    expect(prevented('gesturechange')).toBe(true);
     expect(prevented('wheel', { ctrlKey: true })).toBe(true);
   });
 
