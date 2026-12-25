@@ -16,6 +16,13 @@ export function stickPush(dx, dy, reach = REACH) {
   return { x: dx * scale, y: -dy * scale };
 }
 
+// Keep pinches from zooming the `page`: Safari sends them as gestures, and trackpads as a wheel turned
+// with ctrl held.
+export function preventZoom(page = window) {
+  page.addEventListener('gesturestart', (event) => event.preventDefault(), { passive: false });
+  page.addEventListener('wheel', (event) => event.ctrlKey && event.preventDefault(), { passive: false });
+}
+
 export function createTouchControls({ onJump, onRing }) {
   const stick = document.getElementById('stick');
   const knob = document.getElementById('stick-knob');
