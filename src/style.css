@@ -31,7 +31,8 @@ body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  /* Lists can still scroll, but pinches and double taps never zoom the page. */
+  touch-action: pan-x pan-y;
 }
 
 .sprite {
