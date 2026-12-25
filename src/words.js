@@ -7,7 +7,7 @@ export const SAY = {
   home: { icon: 'notes', text: 'Home!' },
   notYet: { icon: 'seek', text: 'Find them all first!' },
   won: { icon: 'star', text: 'Yay! Everyone is home!' },
-  play: { icon: 'notes', text: "Play the bells! They'll sing it back!" },
+  play: { icon: 'notes', text: "Slide across the bells! They'll sing it back!" },
   seek: { icon: 'seek', text: 'Hide and seek! Find them!' },
   prize: { icon: 'rainbow', text: 'Follow the rainbow!' },
 };

@@ -99,6 +99,10 @@
           <path d="M24 30v15" fill="none" />
         </g>
       </symbol>
+      <!-- A hand with a finger out, to show where to slide. -->
+      <symbol id="i-hand" viewBox="0 0 48 48">
+        <path d="M18 45c-5-3-8-8-11-13-2-4 2-7 5-4l5 5V8a4.5 4.5 0 0 1 9 0v13l10 2.5c4 1 6 4 5 8L38 45Z" fill="#fff" stroke="#3a2147" stroke-width="3" stroke-linejoin="round" />
+      </symbol>
       <symbol id="i-close" viewBox="0 0 48 48">
         <path d="M13 13 35 35M35 13 13 35" fill="none" stroke="#3a2147" stroke-width="7" stroke-linecap="round" />
       </symbol>
@@ -162,6 +166,7 @@
       </div>
       <div class="hud top-right">
         <span id="choir" class="panel"></span>
+        <svg id="choir-hand" class="i" aria-hidden="true" hidden><use href="#i-hand" /></svg>
       </div>
       <div id="toast" class="hud panel"><span class="badge"><svg class="i"><use /></svg></span><span class="text"></span></div>
 
