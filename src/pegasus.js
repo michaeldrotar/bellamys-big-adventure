@@ -28,11 +28,11 @@ function wing(side) {
   return group;
 }
 
-// A rainbow that shines up over a hiding bell friend, so little ringers can see the way from far
-// off. Too far off for its top to show over the edge of the planet, it bends over toward the
+// A light that shines up over a hiding bell friend in its own colour, or out of the Jingle Tower in
+// every colour of the rainbow, so little ringers can see the way from far off. Too far off for its top to show over the edge of the planet, it bends over toward the
 // camera, high in the sky, until its top shows just `under` the top of the screen. It's `height`
-// tall, `bottom` wide at the bottom and `top` wide at the top, with the colours of the rainbow going
-// round every `band` along it, and it's drawn in `rings` of `sides`. Its `strength`, from 0 to 1,
+// tall, `bottom` wide at the bottom and `top` wide at the top, with its bands of colour
+// repeating every `band` along it, and it's drawn in `rings` of `sides`. Its `strength`, from 0 to 1,
 // fades it in and out.
 const BEAM = { height: 60, under: 0.05, bottom: 1.5, top: 4, band: 20, rings: 64, sides: 24 };
 
@@ -40,7 +40,7 @@ const upward = new THREE.Vector3();
 const over = new THREE.Vector3();
 const look = new THREE.Vector3();
 
-// The middle of the rainbow standing at `base`, `s` of the way up it, bent over toward the camera at
+// The middle of the light standing at `base`, `s` of the way up it, bent over toward the camera at
 // `eye` until its top shows no higher than `sky`, an angle up from the camera's level.
 export function beamAt(base, eye, sky, s, out = new THREE.Vector3()) {
   upward.copy(base).normalize();
@@ -72,7 +72,7 @@ export function createBeam() {
   geometry.setIndex(indices);
   // Straight up, it fades away toward its top. Bent over, it stays bright to its very end.
   const material = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, strength: { value: 0 }, bands: { value: 3 }, bent: { value: 0 } },
+    uniforms: { time: { value: 0 }, strength: { value: 0 }, bands: { value: 3 }, bent: { value: 0 }, tint: { value: new THREE.Color() }, tinted: { value: 0 } },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -84,9 +84,15 @@ export function createBeam() {
       uniform float strength;
       uniform float bands;
       uniform float bent;
+      uniform vec3 tint;
+      uniform float tinted;
       varying vec2 vUv;
       void main() {
-        vec3 color = 0.5 + 0.5 * cos(6.2832 * (vUv.y * bands - time * 0.4 + vec3(0.0, 0.33, 0.67)));
+        float along = vUv.y * bands - time * 0.4;
+        vec3 rainbow = 0.5 + 0.5 * cos(6.2832 * (along + vec3(0.0, 0.33, 0.67)));
+        // In one colour, pale bands climb it.
+        vec3 plain = mix(tint, vec3(1.0), 0.7 * smoothstep(0.55, 0.95, 0.5 + 0.5 * cos(6.2832 * along)));
+        vec3 color = mix(rainbow, plain, tinted);
         float fade = mix(smoothstep(1.0, 0.4, vUv.y), smoothstep(1.0, 0.99, vUv.y), bent) * smoothstep(0.0, 0.03, vUv.y);
         gl_FragColor = vec4(color, fade * strength * 0.85);
       }`,
@@ -105,8 +111,9 @@ export function createBeam() {
   const point = new THREE.Vector3();
   return {
     object: beam,
-    // Shine up from `base`, bending over toward the `camera` if need be.
-    update(t, strength, base, camera) {
+    // Shine up from `base`, bending over toward the `camera` if need be, in `color`, or in every colour
+    // of the rainbow without one.
+    update(t, strength, base, camera, color = null) {
       beam.visible = strength > 0;
       if (!beam.visible) return;
       const eye = camera.position;
@@ -130,6 +137,8 @@ export function createBeam() {
       });
       geometry.attributes.position.needsUpdate = true;
       material.uniforms.time.value = t;
+      material.uniforms.tinted.value = color === null ? 0 : 1;
+      if (color !== null) material.uniforms.tint.value.set(color);
       material.uniforms.strength.value = strength;
       material.uniforms.bands.value = length / BEAM.band;
       material.uniforms.bent.value = Math.min(1, length / BEAM.height - 1);

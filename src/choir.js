@@ -225,10 +225,12 @@ export function bringHome(friends, bell) {
   return arriving;
 }
 
-// The friend hiding, or off to hide, nearest the bell.
+// Where to look for a friend that's hiding, or off to hide.
+export const hideout = (friend) => (friend.state === 'dashing' ? friend.spot.dir : friend.dir);
+// The friend hiding, or off to hide, whose hideout's nearest the bell.
 export const nearestHiding = (friends, bell) => friends
   .filter((f) => !found(f))
-  .reduce((best, f) => (!best || f.dir.angleTo(bell.dir) < best.dir.angleTo(bell.dir) ? f : best), null);
+  .reduce((best, f) => (!best || hideout(f).angleTo(bell.dir) < hideout(best).angleTo(bell.dir) ? f : best), null);
 
 // Each friend's spot at home, in a ring around the tower, with the big low bell at the front.
 const slots = NOTES.map((_, i) => {
