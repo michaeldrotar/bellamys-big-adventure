@@ -1,5 +1,27 @@
 const $ = (id) => document.getElementById(id);
 
+const css = (color) => `#${color.toString(16).padStart(6, '0')}`;
+
+// How far above or below the little bells a finger can stray and still play them.
+const STRAY = 48;
+// Which of the little bells, side by side in `boxes`, a finger at `x`, `y` plays: the nearest one
+// across, or -1 once it strays too far from them all.
+export function bellUnder(x, y, boxes) {
+  const missed = (box) => Math.max(box.left - x, x - box.right, 0);
+  const nearest = boxes.reduce((best, box, i) => (missed(box) < missed(boxes[best]) ? i : best), 0);
+  const box = boxes[nearest];
+  return missed(box) > STRAY || y < box.top - STRAY || y > box.bottom + STRAY ? -1 : nearest;
+}
+
+// The bells a finger rings sliding from bell `from` to bell `to`, in order, with none skipped however
+// fast it goes. Coming from none, it rings just the one it's on.
+export function slide(from, to) {
+  if (to < 0 || from === to) return [];
+  if (from < 0) return [to];
+  const way = Math.sign(to - from);
+  return Array.from({ length: Math.abs(to - from) }, (_, i) => from + way * (i + 1));
+}
+
 // How a little bell at the top swings from its loop as it rings.
 const SWING = [{ transform: 'none' }, { transform: 'rotate(-28deg) scale(1.2)' }, { transform: 'rotate(20deg) scale(1.2)' }, { transform: 'none' }];
 
@@ -58,12 +80,12 @@ export function createHud() {
 
   return {
     // A little bell for each bell friend in its own colour: pale while it hides, brighter while it
-    // follows the bell, and full once it's home, when it grows into a button that rings it, with
+    // follows the bell, and full once it's home, when it grows into a big key that rings it, with
     // the number key that rings it too.
     setChoir(friends) {
       const choir = $('choir');
       if (choir.children.length !== friends.length) {
-        choir.innerHTML = friends.map((friend, i) => `<button style="--note: #${friend.color.toString(16).padStart(6, '0')}" aria-label="Ring ${friend.name}"><svg class="i"><use href="#i-bell" /></svg><kbd>${i + 1}</kbd></button>`).join('');
+        choir.innerHTML = friends.map((friend, i) => `<button style="--note: ${css(friend.color)}; --place: ${i}" aria-label="Ring ${friend.name}"><svg class="i"><use href="#i-bell" /></svg><kbd>${i + 1}</kbd></button>`).join('');
       }
       friends.forEach((friend, i) => {
         const bell = choir.children[i];
@@ -72,16 +94,38 @@ export function createHud() {
         bell.disabled = friend.state !== 'home';
       });
     },
+    // Invite little ringers to play the bells at the top: they hop one after another, with a hand
+    // sliding across to show how if it's `showHow`.
+    inviteChoir(invite, showHow) {
+      $('choir').classList.toggle('inviting', invite);
+      $('choir-hand').toggleAttribute('hidden', !(invite && showHow));
+    },
     // Hear about a little bell at the top being pressed, by its place in the choir. Like a piano
-    // key, it rings the moment it's pressed, and a finger on each rings them together.
+    // key, it rings the moment it's pressed, a finger on each rings them together, and a finger
+    // sliding across rings each one it comes to.
     onChoir(handler) {
       const choir = $('choir');
+      // The bell each finger's on.
+      const fingers = new Map();
+      const showHeld = () => [...choir.children].forEach((bell, i) => bell.toggleAttribute('data-held', [...fingers.values()].includes(i)));
+      const play = (event) => {
+        const bells = [...choir.children];
+        const to = bellUnder(event.clientX, event.clientY, bells.map((bell) => bell.getBoundingClientRect()));
+        slide(fingers.get(event.pointerId) ?? -1, to).forEach(handler);
+        fingers.set(event.pointerId, to);
+        showHeld();
+      };
       choir.addEventListener('pointerdown', (event) => {
-        const bell = event.target.closest('button');
-        if (!bell || bell.disabled) return;
+        if (event.button !== 0 || !choir.querySelector('.home')) return;
         event.preventDefault();
-        handler([...choir.children].indexOf(bell));
+        choir.setPointerCapture(event.pointerId);
+        play(event);
       });
+      choir.addEventListener('pointermove', (event) => fingers.has(event.pointerId) && play(event));
+      const letGo = (event) => {
+        if (fingers.delete(event.pointerId)) showHeld();
+      };
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) choir.addEventListener(type, letGo);
     },
     // Swing the little bell at the top at place `i` as its friend rings.
     ringChoir(i) {

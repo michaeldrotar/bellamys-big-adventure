@@ -8,6 +8,8 @@
 }
 
 :root {
+  /* How wide each bell at the top is once it's home, to fit all seven beside the sound. */
+  --key: clamp(44px, calc((100vw - 340px) / 7), 64px);
   --ink: #3a2147;
   --paper: #fffaf3;
   --accent-2: #9f7aff;
@@ -156,17 +158,79 @@ svg.i {
   animation: wiggle 1.2s ease-in-out infinite;
 }
 
-/* Once they're all home, the bells grow into buttons that ring them, each showing the number key
-   that rings it too. */
-#choir .home {
-  padding: 0 3px;
+/* Once they're all home, the bells grow into a row of big coloured keys to press or slide across,
+   each showing the number key that rings it too. The gaps between them play as well. */
+#choir:has(.home) {
+  gap: 0;
+  padding: 4px;
+  border-radius: 22px;
   cursor: pointer;
   pointer-events: auto;
   touch-action: none;
 }
 
+#choir .home {
+  width: var(--key);
+  padding: 6px 0 10px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: linear-gradient(color-mix(in srgb, var(--note) 45%, #fff), var(--note)) padding-box;
+  box-shadow: inset 0 -6px 0 rgb(58 33 71 / 0.2);
+  cursor: pointer;
+  transition: transform 0.08s, filter 0.08s;
+}
+
+#choir .home[data-held] {
+  transform: translateY(4px);
+  filter: brightness(1.12) saturate(1.2);
+  box-shadow: inset 0 -2px 0 rgb(58 33 71 / 0.2);
+}
+
+/* Left alone, they hop one after another, asking to be played. */
+#choir.inviting .home {
+  animation: invite 3.2s calc(var(--place) * 0.11s) ease-in-out infinite;
+}
+
+@keyframes invite {
+  0%, 16%, 100% {
+    translate: 0;
+  }
+  8% {
+    translate: 0 -7px;
+  }
+}
+
+/* A finger slides across them till they've been played. */
+#choir-hand {
+  position: absolute;
+  top: 58%;
+  left: 0;
+  width: 46px;
+  height: 46px;
+  filter: drop-shadow(0 3px 4px rgb(58 33 71 / 0.35));
+  animation: slide-across 3.2s ease-in-out infinite;
+}
+
+#choir-hand[hidden] {
+  display: none;
+}
+
+@keyframes slide-across {
+  0% {
+    left: 2%;
+    opacity: 0;
+  }
+  10%, 60% {
+    opacity: 1;
+  }
+  70%, 100% {
+    left: calc(98% - 46px);
+    opacity: 0;
+  }
+}
+
 #choir .home .i {
-  --bell: var(--note);
+  --bell: color-mix(in srgb, var(--note) 25%, #fff);
   width: 40px;
   height: 40px;
   opacity: 1;
@@ -176,7 +240,12 @@ svg.i {
 
 /* What the game says drops below them while they're big. */
 body:has(#choir .home) #toast {
-  top: 108px;
+  top: 124px;
+}
+
+/* The strip along the top to pull down stops short of them, so they get every press. */
+body:has(#choir .home) #refresh-zone {
+  right: calc(7 * var(--key) + 36px + env(safe-area-inset-right));
 }
 
 #choir kbd {
@@ -727,6 +796,7 @@ body.touch #refresh-zone { pointer-events: auto; }
     filter: drop-shadow(0 0 4px #fff);
   }
   .refreshing .i { animation: none; }
+  #choir.inviting .home { animation: none; }
 }
 
 #recovery {
@@ -907,6 +977,10 @@ body.touch #jump-btn {
 }
 
 @media (orientation: portrait) and (max-width: 600px) {
+  :root {
+    --key: min(56px, calc((100vw - 32px) / 7));
+  }
+
   body.touch:not(.upright) #start-btn {
     display: none;
   }
@@ -968,18 +1042,26 @@ body.touch #jump-btn {
     top: 64px;
   }
 
+  body:has(#choir .home) #refresh-zone {
+    right: 0;
+  }
+
   #choir .home .i {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
   }
 
   body:has(#choir .home) #toast {
-    top: 128px;
+    top: 144px;
   }
 }
 
 /* Short screens, like a phone held sideways. */
 @media (max-height: 520px) {
+  :root {
+    --key: clamp(40px, calc((100vw - 270px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 7), 60px);
+  }
+
   .top-right {
     top: 8px;
     right: calc(8px + env(safe-area-inset-right));
@@ -1001,12 +1083,12 @@ body.touch #jump-btn {
   }
 
   #choir .home .i {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
   }
 
   body:has(#choir .home) #toast {
-    top: 60px;
+    top: 84px;
   }
 
   #toast {

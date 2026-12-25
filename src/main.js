@@ -420,6 +420,7 @@ function playFriend(friend) {
   ringFriend(friend);
   hush(ECHO_WAIT + ROUND_REST);
   echo.notes.push({ friend, at: elapsed });
+  Object.assign(bells, { played: true, quiet: 0 });
   echo.wait = ECHO_WAIT;
 }
 
@@ -427,6 +428,15 @@ function playFriend(friend) {
 function ringFriend(friend) {
   drawFriends.models[friend.index].ring();
   hud.ringChoir(friend.index);
+// Whether the bells have been played yet, and how many seconds they've been left alone. Left alone
+// this long, they invite someone to play, straight away if nobody ever has.
+const bells = { played: false, quiet: 0 };
+const LONELY = 8;
+function inviteToPlay(dt) {
+  bells.quiet += dt;
+  hud.inviteChoir(game.done && !game.won && (!bells.played || bells.quiet > LONELY), !bells.played);
+}
+
 }
 
 function singBack(dt) {
@@ -1474,6 +1484,7 @@ function frame(now) {
   drawFriends.draw(friends, game.started ? player : null, elapsed, dt, dark);
   chime(dark, dt);
   hud.setChoir(friends);
+  inviteToPlay(dt);
   nudgeNear();
   sing(dt);
   singBack(dt);
