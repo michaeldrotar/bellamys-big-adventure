@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIND_REACH, NOTES, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, heardRing, hideFriends, resumeFriends, saveFriends, wander } from '../src/choir.js';
+import { FIND_REACH, NOTES, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, heardRing, hideFriends, nearestHiding, resumeFriends, saveFriends, wander } from '../src/choir.js';
 import { GAMES, createGames } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
 import { createRng } from '../src/noise.js';
@@ -77,6 +77,16 @@ describe('bell friends', () => {
     expect(heardRing(friends, rang, 0.6)).toEqual([first]);
     expect(findFriends(friends, near(second.dir, 1))).toEqual([second]);
     expect([first.state, first.place, second.place]).toEqual(['following', 0, 1]);
+  });
+
+  it('are looked for nearest first, by where they hide, even while still dashing off there', () => {
+    const [found, far, dashing] = hideFriends(world, world.hideRng);
+    found.state = 'following';
+    const bell = near(dashing.spot.dir, 3);
+    Object.assign(dashing, { state: 'dashing', dir: far.dir.clone() });
+    expect(nearestHiding([found, far, dashing], bell)).toBe(dashing);
+    expect(nearestHiding([found, far, dashing], near(found.dir, 1))).not.toBe(found);
+    expect(nearestHiding([found], bell)).toBeNull();
   });
 
   it('go home with the bell once it brings them all to the tower together', () => {

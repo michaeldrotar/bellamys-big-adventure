@@ -81,16 +81,17 @@ export function createHud() {
   return {
     // A little bell for each bell friend in its own colour: pale while it hides, brighter while it
     // follows the bell, and full once it's home, when it grows into a big key that rings it, with
-    // the number key that rings it too.
-    setChoir(friends) {
+    // the number key that rings it too. The one whose light is showing the way, if any, is `calling`.
+    setChoir(friends, calling = null) {
       const choir = $('choir');
       if (choir.children.length !== friends.length) {
         choir.innerHTML = friends.map((friend, i) => `<button style="--note: ${css(friend.color)}; --place: ${i}" aria-label="Ring ${friend.name}"><svg class="i"><use href="#i-bell" /></svg><kbd>${i + 1}</kbd></button>`).join('');
       }
       friends.forEach((friend, i) => {
         const bell = choir.children[i];
-        if (bell.className === friend.state) return;
-        bell.className = friend.state;
+        const look = friend === calling ? `${friend.state} calling` : friend.state;
+        if (bell.className === look) return;
+        bell.className = look;
         bell.disabled = friend.state !== 'home';
       });
     },
@@ -146,9 +147,10 @@ export function createHud() {
       for (const button of document.querySelectorAll('.buttons .nudge')) button.classList.remove('nudge');
       if (id) $(id).classList.add('nudge');
     },
-    // Say something with a picture: `{ icon, text }`.
-    toast({ icon, text }, seconds = 3) {
+    // Say something with a picture: `{ icon, text }`, with a bell in its own `color` if it has one.
+    toast({ icon, text, color }, seconds = 3) {
       setIcon(toastIcon, icon);
+      toastIcon.style.setProperty('--bell', color === undefined ? '' : css(color));
       toastText.textContent = text;
       toastEl.classList.add('show');
       clearTimeout(toastTimer);

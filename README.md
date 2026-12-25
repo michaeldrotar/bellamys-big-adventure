@@ -196,6 +196,13 @@ side. Bump into a hiding friend, awake or asleep, or ring near it, and once the 
 along quietly behind Bellamy in a line. With every friend found, the tower answers a ring with a tinkle, louder the
 closer you get.
 
+Ring with nobody close enough to find and the nearest friend hiding answers with its note, from
+however far off, and a light in its own colour shines up over it for a while, bending over toward
+Bellamy high in the sky when it's too far off to see. An arrow in the same colour goes round Bellamy
+to point the way, and that friend's little bell at the top hops about. The light stays on the same
+friend till it's found, then moves on to the next. Once they're all found, a rainbow shines up out of
+the top of the tower instead, with a golden arrow pointing the way home.
+
 Once every friend is found, lead them all to the Jingle Tower and they go home together, each
 ringing its note. Bring them any sooner and a picture says there are still more to find. A little
 bell for each friend, in its colour, is pale while it hides, brightens as it follows and fills in
@@ -217,7 +224,7 @@ about from its back, and ring to make the clouds nearby rain for a while. Once B
 jump, or move forward, back or sideways, and Bellamy hops off and floats straight down, slowing as it
 nears the ground, and the Pegasus flies back to the tower and lands. Once everyone's home, whenever
 Bellamy's off the Pegasus and out of earshot of the song, the rainbow shines up out of the top of the
-tower to show the way back.
+tower again, with the arrow, to show the way back.
 Whenever you like, press the hide and seek button and the friends ring their notes, twirl and dash
 off to hide somewhere new, hats and all, for another round of finding them, and the Pegasus walks
 back to its bed and goes back to sleep.
@@ -225,9 +232,8 @@ back to its bed and goes back to sleep.
 Floating bells drift all over Wibblewom, rising and sinking, swinging side to side and looping
 round, and they sink down low when Bellamy comes near. Jump up and catch one, or tap one or its
 string from anywhere to pull it down to Bellamy, and it pops in a burst of its colour. Catch a
-golden one, with a star on top, and a rainbow shines up from the nearest friend still hiding, or,
-once they're all found, out of the top of the Jingle Tower, bending over toward Bellamy high in the
-sky when it's too far off to see. Once they're all home, a golden one pops like the rest.
+golden one, with a star on top, and the light over the nearest friend still hiding shines for three
+minutes. Once they're all found, a golden one pops like the rest.
 
 ## Run it
 

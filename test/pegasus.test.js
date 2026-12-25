@@ -16,7 +16,7 @@ function inSight(eye, point) {
   return eye.clone().addScaledVector(look, nearest).length() > PLANET_RADIUS + 3;
 }
 
-describe('the rainbow over a hiding friend', () => {
+describe('the light over a hiding friend', () => {
   it('shines straight up when its top shows high enough', () => {
     const eye = eyeAt(0.5);
     const top = beamAt(base, eye, 0.1, 1);

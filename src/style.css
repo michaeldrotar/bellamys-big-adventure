@@ -158,6 +158,20 @@ svg.i {
   animation: wiggle 1.2s ease-in-out infinite;
 }
 
+/* The friend whose light is showing the way hops about in its full colour. */
+#choir .calling .i {
+  --bell: var(--note);
+  opacity: 1;
+  rotate: 0deg;
+  animation: calling 0.8s ease-in-out infinite;
+}
+
+@keyframes calling {
+  50% {
+    transform: translateY(-3px) scale(1.35);
+  }
+}
+
 /* Once they're all home, the bells grow into a row of big coloured keys to press or slide across,
    each showing the number key that rings it too. The gaps between them play as well. */
 #choir:has(.home) {
