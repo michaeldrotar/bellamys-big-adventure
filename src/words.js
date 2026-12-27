@@ -4,7 +4,7 @@
 export const SAY = {
   start: { icon: 'bell', text: 'Ring to find your friends!' },
   found: { icon: 'star', text: 'Ding! Found you!' },
-  allFound: { icon: 'arrow', text: 'Found everyone! Follow the arrow home!' },
+  allFound: { icon: 'rainbow', text: 'Found everyone! Follow the light home!' },
   home: { icon: 'notes', text: 'Home!' },
   notYet: { icon: 'seek', text: 'Find them all first!' },
   won: { icon: 'star', text: 'Yay! Everyone is home!' },
