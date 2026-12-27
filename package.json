@@ -8,7 +8,8 @@
     "dev": "vite --port 5173",
     "build": "vite build",
     "test": "vitest run",
-    "map": "node scripts/map.js"
+    "map": "node scripts/map.js",
+    "media": "node scripts/media.js"
   },
   "dependencies": {
     "posthog-js": "1.457.11",
