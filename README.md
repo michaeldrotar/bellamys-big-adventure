@@ -247,6 +247,10 @@ npm run map    # put anything new on the map
 
 The built file holds the whole game. Open it in a browser to play, no server needed.
 
+Pushing to `main` updates [bellamy.stayputgames.com](https://bellamy.stayputgames.com). The old
+address, playbellamy.com, opens [public/moved.html](public/moved.html), which sends the player and
+their saved adventure to the new one.
+
 The [third-party notices](THIRD_PARTY_NOTICES.txt) for Three.js, Fredoka and PostHog are included in
 the standalone HTML.
 

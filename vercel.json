@@ -3,6 +3,7 @@
   "framework": "vite",
   "outputDirectory": "dist",
   "rewrites": [
+    { "source": "/", "has": [{ "type": "host", "value": "www.playbellamy.com" }], "destination": "/moved.html" },
     { "source": "/", "destination": "/bellamys-big-adventure.html" },
     { "source": "/ingest/(.*)", "destination": "https://us.i.posthog.com/$1" }
   ]

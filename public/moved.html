@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Bellamy’s Big Adventure has moved</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#15171c;color:#f4efe4;font:18px/1.5 system-ui,sans-serif;text-align:center}a{color:#ffc83d}</style>
+</head>
+<body>
+<p>Bellamy’s Big Adventure has moved to <a id="to" href="https://www.stayputgames.com">stayputgames.com</a>.</p>
+<script>
+// Browsers keep saves per address, so this page sends them along to the new one.
+// The game there puts them in place, in src/moved.js. Nothing is deleted here.
+const url = 'https://bellamy.stayputgames.com' + location.pathname
+const mine = /^bellamys-big-adventure:/
+const saves = Object.fromEntries(
+  Object.entries(localStorage).filter(([key]) => mine.test(key)),
+)
+const bytes = new TextEncoder().encode(JSON.stringify(saves))
+const hash = Object.keys(saves).length
+  ? '#moved=' + btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))
+  : location.hash
+to.href = to.textContent = url
+location.replace(url + location.search + hash)
+</script>
+</body>
+</html>

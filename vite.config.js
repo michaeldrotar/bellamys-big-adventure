@@ -7,7 +7,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 export default defineConfig(({ mode }) => {
   if (mode === 'test') return {};
   const icon = `data:image/svg+xml,${encodeURIComponent(readFileSync('assets/icon.svg', 'utf8'))}`;
-  const siteUrl = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'playbellamy.com'}`;
+  const siteUrl = 'https://bellamy.stayputgames.com';
   return {
     base: './',
     build: { modulePreload: false },
