@@ -1,3 +1,4 @@
+import './moved.js';
 import './style.css';
 import { track } from './analytics.js';
 import { createRecovery } from './recovery.js';
