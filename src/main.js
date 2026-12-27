@@ -24,7 +24,6 @@ import { createPetals } from './petals.js';
 import { around, findWay, hoppable, pastThings, thingAhead } from './pathing.js';
 import { bumped, moundUnder, platformUnder, pushOut, topAt } from './physics.js';
 import { createPlay } from './play.js';
-import { createPointer } from './pointer.js';
 import { drawPortraits } from './portraits.js';
 import { createReader } from './reader.js';
 import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, spawnPrizes, stepPrizes } from './prizes.js';
@@ -142,12 +141,10 @@ const petals = createPetals(world.root);
 const portraits = hud.showPortraits(drawPortraits());
 const prizes = spawnPrizes(world.near, world.hideRng);
 const drawPrizes = createPrizeModels(world, prizes);
-// Bellamy's bell friends, and the light that shows the way to one hiding, or home to the tower, with
-// an arrow by Bellamy pointing to it.
+// Bellamy's bell friends, and the light that shows the way to one hiding, or home to the tower.
 const drawFriends = createFriendModels(world);
 const beam = createBeam();
-const arrow = createPointer();
-scene.add(beam.object, arrow.object);
+scene.add(beam.object);
 const pegasus = createPegasus();
 scene.add(pegasus.object);
 
@@ -1201,12 +1198,11 @@ function updatePrizes(t, dt) {
   if (!shining) showLight();
 }
 
-// The way to go shines up into the sky, with an arrow by Bellamy: to a friend still hiding, in
-// its own colour, or, once they're all found, in a rainbow to the tower to bring them home to. Once
-// they're home, the rainbow shows the way back whenever Bellamy's out of earshot of the song. It's
-// off while Bellamy rides the Pegasus.
+// The way to go shines up into the sky: to a friend still hiding, in its own colour, or, once
+// they're all found, in a rainbow to the tower to bring them home to. Once they're home, the rainbow
+// shows the way back whenever Bellamy's out of earshot of the song. It's off while Bellamy rides the
+// Pegasus.
 const HOME_LIGHT = { from: TOWER_REACH, to: TOWER_REACH + 6 };
-const ARROW_HOME = 0xffd84a;
 function showWay(t, dt) {
   const all = friends.every(found);
   // Once its friend's found, the light moves on to the next one hiding.
@@ -1219,7 +1215,6 @@ function showWay(t, dt) {
   const strength = all ? wayHome : friend ? lit() : 0;
   const base = friend ? (friend.state === 'hiding' ? drawFriends.models[friend.index].object.position : pointAt(friend.spot.dir, friend.spot.height, tmp)) : towerFoot;
   beam.update(t, strength, base, camera, friend?.color);
-  arrow.update(t, reader.out ? 0 : strength, player, bell.object.position, view.forward, friend ? hideout(friend) : NORTH, friend?.color ?? ARROW_HOME);
 }
 
 // The Pegasus at the Jingle Tower, asleep till the friends are home, then up and about to give
