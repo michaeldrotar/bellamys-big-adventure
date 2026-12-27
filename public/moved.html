@@ -22,8 +22,10 @@ const bytes = new TextEncoder().encode(JSON.stringify(saves))
 const hash = Object.keys(saves).length
   ? '#moved=' + btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))
   : location.hash
-to.href = to.textContent = url
-location.replace(url + location.search + hash)
+// If the browser won't go on by itself, the link does the same.
+to.textContent = url
+to.href = url + location.search + hash
+location.replace(to.href)
 </script>
 </body>
 </html>

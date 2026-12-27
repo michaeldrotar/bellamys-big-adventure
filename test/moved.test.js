@@ -12,10 +12,16 @@ function storage(start = {}) {
 }
 
 it('reads saves that the old address sends, and nobody else', () => {
-  expect(sent(link({ ...saves, other: 'x' }), OLD)).toEqual(saves);
-  expect(sent(link(saves), 'https://example.com/')).toBeNull();
-  expect(sent(link(saves), '')).toBeNull();
-  expect(sent('#moved=broken', OLD)).toBeNull();
+  const yes = () => true;
+  const no = () => false;
+  expect(sent(link({ ...saves, other: 'x' }), OLD, no)).toEqual(saves);
+  expect(sent(link(saves), 'https://example.com/', yes)).toBeNull();
+  expect(sent('#moved=broken', OLD, yes)).toBeNull();
+});
+
+it('asks the player when the browser hides where a link came from', () => {
+  expect(sent(link(saves), '', () => true)).toEqual(saves);
+  expect(sent(link(saves), '', () => false)).toBeNull();
 });
 
 it('puts them in place once, and keeps an adventure already begun here', () => {
