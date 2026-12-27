@@ -242,6 +242,7 @@ npm run dev    # play at http://localhost:5173
 npm test       # run the tests
 npm run build  # build dist/bellamys-big-adventure.html
 npm run map    # put anything new on the map
+npm run media  # record the demo video again, once set up as scripts/media.js says
 ```
 
 The built file holds the whole game. Open it in a browser to play, no server needed.
