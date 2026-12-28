@@ -255,10 +255,11 @@ needed.
 The [third-party notices](THIRD_PARTY_NOTICES.txt) for Three.js, Fredoka and PostHog are included in
 the standalone HTML.
 
-Pushing to `main` updates [bellamy.stayputgames.com](https://bellamy.stayputgames.com), with the
-homepage at `/` and the game at [/play](https://bellamy.stayputgames.com/play). The old address,
-playbellamy.com, opens [public/moved.html](public/moved.html), which sends the player and their saved
-adventure to the game. Links from there that open the homepage bring the adventure along too, and go
+[stay-put-games](https://github.com/michaeldrotar/stay-put-games#publishing) publishes `main` to
+[bellamy.stayputgames.com](https://bellamy.stayputgames.com) every night, with the homepage at `/`
+and the game at [/play](https://bellamy.stayputgames.com/play). The old address, playbellamy.com,
+opens [public/moved.html](public/moved.html), which sends the player and their saved adventure to
+the game. Links from there that open the homepage bring the adventure along too, and go
 on to the game. So does a home screen app that opens the homepage.
 
 The development server also hosts the [3D Model Gallery](http://localhost:5173/models.html) and

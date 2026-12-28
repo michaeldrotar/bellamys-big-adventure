@@ -53,14 +53,14 @@ function holdTime() {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-  performance.now = () => now ?? real.now();
+  performance.now = () => now ?? 1000;
   window.requestAnimationFrame = (run) => {
     if (now === null) real.raf(() => (window.demo ? frames.push(run) : run(performance.now())));
     else frames.push(run);
     return 0;
   };
   window.setTimeout = (run, wait = 0, ...args) => (now === null ? real.timeout(run, wait, ...args) : timers.push({ at: now + wait, run }));
-  window.hold = () => (now = real.now());
+  window.hold = () => (now = 1000);
   window.tick = (dt) => {
     now += dt * 1000;
     const due = timers.filter((timer) => timer.at <= now);
