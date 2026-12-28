@@ -55,8 +55,10 @@ export function createAudio({ previewOnly = false } = {}) {
   // How loud it is, from 0 (silent) to 1, and how loud it was before it was last hushed.
   let volume = 0.88;
   let unhushed = volume;
-  // Whether the game is out of sight, and the wait before the sound rests once it is.
+  // Whether the game is out of sight, whether sound was refused, and the wait before the sound rests
+  // once the game's out of sight.
   let hidden = false;
+  let refused = false;
   let resting;
   const level = () => LOUDEST * volume * volume;
   // Fade to how loud it should be, silent while hidden, with a time constant of `seconds`.
@@ -234,6 +236,17 @@ export function createAudio({ previewOnly = false } = {}) {
     }
   }
 
+  // Let the sound play. A phone can refuse, so the game carries on without sound and asks again at
+  // the next tap or key press.
+  function wake() {
+    ctx.resume().then(() => {
+      refused = false;
+    }, () => {
+      refused = true;
+      for (const event of ['keydown', 'pointerup']) window.addEventListener(event, wake, { capture: true, once: true });
+    });
+  }
+
   // `pan` places it from the left (-1) to the right (1).
   function bell(freq, { when = 0, gain = 0.3, decay = 2.5, pan = 0, out = sfx } = {}) {
     const t0 = ctx.currentTime + when;
@@ -301,7 +314,7 @@ export function createAudio({ previewOnly = false } = {}) {
     stopAt(osc, out, t0 + length + 0.02);
   }
 
-  const ready = () => ctx && volume > 0 && !hidden;
+  const ready = () => ctx && volume > 0 && !hidden && !refused;
 
   function waterPlop(strength, length, out) {
     if (!ready() || strength <= 0) return;
@@ -340,7 +353,7 @@ export function createAudio({ previewOnly = false } = {}) {
   return {
     start() {
       if (!ctx) init();
-      if (ctx.state === 'suspended') ctx.resume();
+      if (ctx.state === 'suspended') wake();
     },
     // Give a soundboard row its own bus so it can stop one preview without affecting another.
     preview() {
@@ -403,7 +416,7 @@ export function createAudio({ previewOnly = false } = {}) {
       clearTimeout(resting);
       fade(hidden ? HIDE_FADE : SHOW_FADE);
       if (hidden) resting = setTimeout(() => ctx.suspend(), REST_AFTER * 1000);
-      else ctx.resume();
+      else wake();
     },
     get volume() {
       return volume;
