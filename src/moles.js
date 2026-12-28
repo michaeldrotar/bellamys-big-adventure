@@ -110,10 +110,11 @@ export const moles = {
       turn.position.y = MIDDLE;
       const group = new THREE.Group().add(turn);
       world.root.add(group);
-      // A mole peeking out is something to bump into and stand on.
+      // A mole peeking out is something to bump into, stand on, and tap to go jump on.
       const head = { dir, r: 0.45 * SIZE, reach: 0.55 * SIZE, top: -Infinity };
       world.colliders.push(head);
       world.platforms.push(head);
+      world.perches.push(head);
       return {
         x, z, dir, floor: groundAt(dir).height, group, turn, body, legs, head,
         up: 0, out: false, stay: 0, bonked: -Infinity, yaw: 0, dove: null, leapt: Infinity, flying: false,

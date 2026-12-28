@@ -46,11 +46,12 @@ export const stepping = {
     const stones = PATH.map(({ x, z }, i) => {
       const object = stone(RAINBOW[i]);
       world.root.add(ground.put(new THREE.Group().add(object), x, z, -0.05, Math.PI));
-      // Something to bump into, and to walk along the tops of.
+      // Something to bump into, to walk along the tops of, and to tap to go stand on.
       const dir = ground.dirAt(x, z);
       const top = { dir, r: STONE.r - 0.05, reach: STONE.gap / 2, top: groundAt(dir).height + STONE.high - 0.1 };
       world.colliders.push(top);
       world.platforms.push(top);
+      world.perches.push(top);
       return { x, z, object, top, rung: -Infinity, due: Infinity };
     });
     const tops = stones.map((s) => s.top);
