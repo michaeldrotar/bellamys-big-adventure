@@ -9,5 +9,6 @@ These rules say how every game's site should work. Check what a site already has
 - Every page of a game links to that game's homepage. The homepage links to https://www.stayputgames.com.
 - Every game can be played without an account, and saves in the browser. A Stay Put Games account is optional, shared by all the games, and lets players keep their things online.
 - Every site counts visits with cookieless analytics. Never send anything that could identify a player.
+- Online matches get their passes to Cloudflare's paid relay only from https://www.michaeldrotar.com/api/friend-play/ice, as [Opposition](https://github.com/michaeldrotar/opposition/blob/main/vercel.json) does. It stops giving them out before the free amount runs out, so a match must also work without one. No game has a Cloudflare key of its own.
 - Everything is in beta. Copy may say that something is free now, but never promise that it will stay free.
 - Game homepages follow the [accessibility rules in stay-put-games](https://github.com/michaeldrotar/stay-put-games/blob/main/AGENTS.md#accessibility).
