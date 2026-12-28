@@ -1,10 +1,5 @@
-@font-face {
-  font-family: Fredoka;
-  font-style: normal;
-  font-display: swap;
-  font-weight: 300 700;
-  src: url('../../node_modules/@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2-variations');
-}
+@import './font.css';
+@import './footer.css';
 
 :root {
   --ink: #3a2147;
@@ -595,23 +590,6 @@ article.card {
 .facts li:nth-child(2) { --place: 2; }
 .facts li:nth-child(3) { --place: 4; }
 .facts li:nth-child(4) { --place: 5; }
-
-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  padding: 0 0.6em;
-  border-radius: 28px;
-  background: var(--paper);
-  font-weight: 600;
-}
-
-footer a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 0.6em;
-}
 
 /* ---------- smaller screens ---------- */
 

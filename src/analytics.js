@@ -36,7 +36,8 @@ async function connect() {
   });
   // Whether the game was opened from a home screen, like an app, or in the browser.
   const app = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
-  posthog.register({ launched_as: app ? 'app' : 'browser' });
+  // Nor does PostHog work out roughly where the player is from their IP address.
+  posthog.register({ launched_as: app ? 'app' : 'browser', $geoip_disable: true });
   window.addEventListener('appinstalled', () => track('app_installed'));
   return posthog;
 }

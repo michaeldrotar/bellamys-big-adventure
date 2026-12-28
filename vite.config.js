@@ -40,10 +40,15 @@ const game = {
   ],
 };
 
-// The homepage, index.html, is built after it. It isn't called index.html on the website, since that
-// would be shown at the old address too, before vercel.json could say otherwise.
+// The homepage, index.html, is built after it, with the privacy page and terms. It isn't called
+// index.html on the website, since that would be shown at the old address too, before vercel.json
+// could say otherwise.
 const homepage = {
-  build: { emptyOutDir: false, copyPublicDir: false },
+  build: {
+    emptyOutDir: false,
+    copyPublicDir: false,
+    rolldownOptions: { input: ['index.html', 'privacy.html', 'terms.html'] },
+  },
   plugins: [metadata(), renamed('index.html', 'home.html')],
 };
 

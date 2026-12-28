@@ -308,7 +308,7 @@ and tap anything to see which it is and its line on the map.
 ## Counting play
 
 The homepage counts visits and the game counts how it gets played, anonymously and without cookies,
-with PostHog, as the [privacy page](public/privacy.html) explains. Opening either sends one
+with PostHog, as the [privacy page](privacy.html) explains to kids and their grown-ups. Opening either sends one
 `$pageview`, told apart by `$pathname`, which shows how many visitors go on to play. Counting is built in only when the game is built with
 a PostHog project key in `VITE_POSTHOG_KEY`, which on Vercel is an environment variable. Without it,
 nothing is counted, so to turn counting off, remove the variable and redeploy. Counts go to the
