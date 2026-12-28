@@ -29,12 +29,16 @@ function wing(side) {
 }
 
 // A light that shines up over a hiding bell friend in its own colour, or out of the Jingle Tower in
-// every colour of the rainbow, so little ringers can see the way from far off. Too far off for its top to show over the edge of the planet, it bends over toward the
-// camera, high in the sky, until its top shows just `under` the top of the screen. It's `height`
+// gold, with a picture in it of who or what it's over, so little ringers can see the way from far
+// off. Too far off for its top to show over the edge of the planet, it bends over toward the camera,
+// high in the sky, until its top shows just `under` the top of the screen. It's `height`
 // tall, `bottom` wide at the bottom and `top` wide at the top, with its bands of colour
 // repeating every `band` along it, and it's drawn in `rings` of `sides`. Its `strength`, from 0 to 1,
 // fades it in and out.
-const BEAM = { height: 60, under: 0.05, bottom: 1.5, top: 4, band: 20, rings: 64, sides: 24 };
+const BEAM = { height: 60, under: 0.05, bottom: 1.8, top: 6, band: 20, rings: 64, sides: 24 };
+// The picture in the light shows this far under the top of the screen, clear of what the game says,
+// and this big however far off it is, both as a share of the screen's height.
+const PICTURE = { under: 0.24, size: 0.15, pixels: 256 };
 
 const upward = new THREE.Vector3();
 const over = new THREE.Vector3();
@@ -54,7 +58,33 @@ export function beamAt(base, eye, sky, s, out = new THREE.Vector3()) {
     .setLength(base.length() + BEAM.height * s);
 }
 
-export function createBeam() {
+// The portrait at `url` on a round white badge with a rim of `color`.
+function badge(url, color) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = PICTURE.pixels;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const image = new Image();
+  image.onload = () => {
+    const c = canvas.getContext('2d');
+    const middle = PICTURE.pixels / 2;
+    const rim = PICTURE.pixels / 16;
+    c.arc(middle, middle, middle - rim, 0, Math.PI * 2);
+    c.fillStyle = '#fffaf3';
+    c.fill();
+    c.strokeStyle = `#${new THREE.Color(color).getHexString()}`;
+    c.lineWidth = rim * 1.6;
+    c.stroke();
+    const size = PICTURE.pixels * 0.74;
+    c.drawImage(image, middle - size / 2, middle - size / 2, size, size);
+    texture.needsUpdate = true;
+  };
+  image.src = url;
+  return texture;
+}
+
+// The light, to show the pictures in `portraits`, image URLs by name.
+export function createBeam(portraits = {}) {
   const around = BEAM.sides + 1;
   const positions = new Float32Array((BEAM.rings + 1) * around * 3);
   const uvs = new Float32Array((BEAM.rings + 1) * around * 2);
@@ -72,7 +102,7 @@ export function createBeam() {
   geometry.setIndex(indices);
   // Straight up, it fades away toward its top. Bent over, it stays bright to its very end.
   const material = new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, strength: { value: 0 }, bands: { value: 3 }, bent: { value: 0 }, tint: { value: new THREE.Color() }, tinted: { value: 0 } },
+    uniforms: { time: { value: 0 }, strength: { value: 0 }, bands: { value: 3 }, bent: { value: 0 }, tint: { value: new THREE.Color() } },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -85,16 +115,13 @@ export function createBeam() {
       uniform float bands;
       uniform float bent;
       uniform vec3 tint;
-      uniform float tinted;
       varying vec2 vUv;
       void main() {
         float along = vUv.y * bands - time * 0.4;
-        vec3 rainbow = 0.5 + 0.5 * cos(6.2832 * (along + vec3(0.0, 0.33, 0.67)));
-        // In one colour, pale bands climb it.
-        vec3 plain = mix(tint, vec3(1.0), 0.7 * smoothstep(0.55, 0.95, 0.5 + 0.5 * cos(6.2832 * along)));
-        vec3 color = mix(rainbow, plain, tinted);
-        float fade = mix(smoothstep(1.0, 0.4, vUv.y), smoothstep(1.0, 0.99, vUv.y), bent) * smoothstep(0.0, 0.03, vUv.y);
-        gl_FragColor = vec4(color, fade * strength * 0.85);
+        // Pale bands climb it.
+        vec3 color = mix(tint, vec3(1.0), 0.4 * smoothstep(0.7, 0.95, 0.5 + 0.5 * cos(6.2832 * along)));
+        float fade = mix(smoothstep(1.0, 0.7, vUv.y), smoothstep(1.0, 0.99, vUv.y), bent) * smoothstep(0.0, 0.03, vUv.y);
+        gl_FragColor = vec4(color, fade * strength * 0.95);
       }`,
     transparent: true,
     depthWrite: false,
@@ -102,7 +129,16 @@ export function createBeam() {
   });
   const beam = new THREE.Mesh(geometry, material);
   beam.frustumCulled = false;
-  beam.visible = false;
+  // The picture shows over everything, so no house or tree hides it.
+  const picture = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false }));
+  picture.renderOrder = 10;
+  const badges = new Map();
+  const badgeOf = (name, color) => {
+    if (!badges.has(name)) badges.set(name, badge(portraits[name], color));
+    return badges.get(name);
+  };
+  const object = new THREE.Group().add(beam, picture);
+  object.visible = false;
 
   const middles = Array.from({ length: BEAM.rings + 1 }, () => new THREE.Vector3());
   const ahead = new THREE.Vector3();
@@ -110,12 +146,12 @@ export function createBeam() {
   const across = new THREE.Vector3();
   const point = new THREE.Vector3();
   return {
-    object: beam,
-    // Shine up from `base`, bending over toward the `camera` if need be, in `color`, or in every colour
-    // of the rainbow without one.
-    update(t, strength, base, camera, color = null) {
-      beam.visible = strength > 0;
-      if (!beam.visible) return;
+    object,
+    // Shine up from `base`, bending over toward the `camera` if need be, in `color`, with
+    // the portrait called `name` in it.
+    update(t, strength, base, camera, { color, name }) {
+      object.visible = strength > 0.001;
+      if (!object.visible) return;
       const eye = camera.position;
       const level = Math.asin(camera.getWorldDirection(look).dot(upward.copy(eye).normalize()));
       const sky = level + THREE.MathUtils.degToRad(camera.fov / 2) - BEAM.under;
@@ -137,11 +173,24 @@ export function createBeam() {
       });
       geometry.attributes.position.needsUpdate = true;
       material.uniforms.time.value = t;
-      material.uniforms.tinted.value = color === null ? 0 : 1;
-      if (color !== null) material.uniforms.tint.value.set(color);
+      material.uniforms.tint.value.set(color).offsetHSL(0, 0, -0.06);
       material.uniforms.strength.value = strength;
       material.uniforms.bands.value = length / BEAM.band;
       material.uniforms.bent.value = Math.min(1, length / BEAM.height - 1);
+
+      picture.visible = Boolean(portraits[name]);
+      if (!picture.visible) return;
+      const tall = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const most = level + Math.atan(tall * (0.5 - PICTURE.under));
+      const up = upward.copy(eye).normalize();
+      const rise = (point) => Math.asin(look.subVectors(point, eye).normalize().dot(up));
+      const past = Math.max(1, middles.findIndex((middle) => rise(middle) > most));
+      const [from, to] = [middles[past - 1], middles[past]];
+      const share = THREE.MathUtils.clamp((most - rise(from)) / (rise(to) - rise(from)), 0, 1);
+      picture.position.lerpVectors(from, to, share);
+      picture.scale.setScalar(PICTURE.size * tall);
+      picture.material.map = badgeOf(name, color);
+      picture.material.opacity = strength;
     },
   };
 }

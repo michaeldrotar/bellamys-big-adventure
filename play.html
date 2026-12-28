@@ -106,16 +106,6 @@
       <symbol id="i-close" viewBox="0 0 48 48">
         <path d="M13 13 35 35M35 13 13 35" fill="none" stroke="#3a2147" stroke-width="7" stroke-linecap="round" />
       </symbol>
-      <symbol id="i-rainbow" viewBox="0 0 48 48">
-        <g fill="none">
-          <path d="M11 32a13 13 0 0 1 26 0" stroke="#3a2147" stroke-width="19" />
-          <path d="M6 32a18 18 0 0 1 36 0" stroke="#ff5d73" stroke-width="5" />
-          <path d="M11 32a13 13 0 0 1 26 0" stroke="#ffe156" stroke-width="5" />
-          <path d="M16 32a8 8 0 0 1 16 0" stroke="#5ec8ff" stroke-width="5" />
-        </g>
-        <path id="i-rainbow-cloud" d="M5 39a3.5 3.5 0 0 1 0-7 5 5 0 0 1 9.5-1.5 4.3 4.3 0 0 1 1 8.5Z" fill="#fff" stroke="#3a2147" stroke-width="3" stroke-linejoin="round" />
-        <use href="#i-rainbow-cloud" transform="matrix(-1 0 0 1 48 0)" />
-      </symbol>
       <!-- A computer mouse, its left button pink for clicking. -->
       <symbol id="i-mouse" viewBox="0 0 48 48">
         <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
@@ -178,7 +168,7 @@
         <span id="choir" class="panel"></span>
         <svg id="choir-hand" class="i" aria-hidden="true" hidden><use href="#i-hand" /></svg>
       </div>
-      <div id="toast" class="hud panel"><span class="badge"><svg class="i"><use /></svg></span><span class="text"></span></div>
+      <div id="toast" class="hud panel"><span class="badge"></span><span class="text"></span></div>
 
       <!-- How to get about with the keys and the mouse, where the thumbstick sits on a touch screen. -->
       <div class="hud controls panel">
@@ -206,11 +196,19 @@
         <div class="card">
           <h1>Bellamy's Big Adventure</h1>
           <div class="story">
-            <img class="portrait" data-portrait="friend" alt="a bell friend">
+            <span class="friends">
+              <img data-portrait="G" alt="the purple bell friend">
+              <img data-portrait="C" alt="the red bell friend">
+              <img data-portrait="D" alt="the orange bell friend">
+              <img data-portrait="E" alt="the yellow bell friend">
+              <img data-portrait="F" alt="the green bell friend">
+              <img data-portrait="high G" alt="the blue bell friend">
+              <img data-portrait="A" alt="the indigo bell friend">
+            </span>
             <svg class="story-arrow" viewBox="0 0 40 40" aria-hidden="true"><use href="#i-arrow" /></svg>
             <img class="portrait" data-portrait="tower" alt="the Jingle Tower">
           </div>
-          <p class="say">Play hide and seek on Wibblewom!</p>
+          <p class="say">Play hide and seek with seven bell friends!</p>
           <div class="todo">
             <figure><img class="portrait" data-portrait="gold" alt="a golden floating bell"><figcaption>Catch bells</figcaption></figure>
             <figure><img class="portrait" data-portrait="hat" alt="a wizard hat"><figcaption>Find hats</figcaption></figure>

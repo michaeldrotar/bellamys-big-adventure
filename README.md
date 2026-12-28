@@ -200,15 +200,17 @@ along quietly behind Bellamy in a line. With every friend found, the tower answe
 closer you get.
 
 Ring with nobody close enough to find and the nearest friend hiding answers with its note, from
-however far off, and a light in its own colour shines up over it for a while, bending over toward
-Bellamy high in the sky when it's too far off to see, and that friend's little bell at the top hops
-about. The light stays on the same friend till it's found, then moves on to the next. Once they're
-all found, a rainbow shines up out of the top of the tower instead, to show the way home.
+however far off, and a light in its own colour shines up over it for a while, with a picture of its
+face in it, bending over toward Bellamy high in the sky when it's too far off to see, and that
+friend's face at the top hops about. The friend says to look for its light the first time, and after
+that the light shines without a word. The light stays on the same friend till it's found, then moves
+on to the next. Once they're all found, a golden light with a picture of the tower in it shines up
+out of the top of the tower instead, to show the way home.
 
 Once every friend is found, lead them all to the Jingle Tower and they go home together, each
-ringing its note. Bring them any sooner and a picture says there are still more to find. A little
-bell for each friend, in its colour, is pale while it hides, brightens as it follows and fills in
-as it comes home, growing into a big coloured key. Tap a friend at home, or its key, to ring its
+ringing its note. Bring them any sooner and a picture shows who's still hiding. Each friend's face at
+the top is pale while it hides, brightens as it follows, and grows into a big coloured key as it
+comes home. Tap a friend at home, or its key, to ring its
 note, or slide a finger across the keys to ring them one after another. Till they've been played, and
 whenever they've been left alone a while, the keys hop one after another, asking to be played, with a
 hand sliding across them the first time to show how.
@@ -225,7 +227,7 @@ starts somewhere new each time, and round them all again for as long as you like
 about from its back, and ring to make the clouds nearby rain for a while. Once Bellamy's settled on,
 jump, or move forward, back or sideways, and Bellamy hops off and floats straight down, slowing as it
 nears the ground, and the Pegasus flies back to the tower and lands. Once everyone's home, whenever
-Bellamy's off the Pegasus and out of earshot of the song, the rainbow shines up out of the top of the
+Bellamy's off the Pegasus and out of earshot of the song, the golden light shines up out of the top of the
 tower again, to show the way back.
 Whenever you like, press the hide and seek button and the friends ring their notes, twirl and dash
 off to hide somewhere new, hats and all, for another round of finding them, and the Pegasus walks
@@ -235,7 +237,7 @@ Floating bells drift all over Wibblewom, rising and sinking, swinging side to si
 round, and they sink down low when Bellamy comes near. Jump up and catch one, or tap one or its
 string from anywhere to pull it down to Bellamy, and it pops in a burst of its colour. Catch a
 golden one, with a star on top, and the light over the nearest friend still hiding shines for three
-minutes. Once they're all found, a golden one pops like the rest.
+minutes. A picture says so the first time Bellamy comes near one with friends still hiding. Once they're all found, a golden one pops like the rest.
 
 ## Run it
 

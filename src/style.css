@@ -123,7 +123,7 @@ svg.i {
   font-weight: 600;
 }
 
-/* ---------- bells to find ---------- */
+/* ---------- friends to find ---------- */
 
 #choir {
   gap: 2px;
@@ -140,27 +140,24 @@ svg.i {
   font: inherit;
 }
 
-/* Each bell swings from its loop. Hiding ones lean over in a pale wash of their colour. */
+/* Each friend swings from its loop. Hiding ones lean over, faded. */
 #choir .i {
-  --bell: color-mix(in srgb, var(--note) 45%, #fff);
-  width: 26px;
-  height: 26px;
-  opacity: 0.8;
+  width: 34px;
+  height: 34px;
+  opacity: 0.45;
   rotate: -14deg;
   transform-origin: 50% 15%;
   transition: opacity 0.4s, rotate 0.4s, width 0.4s, height 0.4s;
 }
 
 #choir .following .i {
-  --bell: color-mix(in srgb, var(--note) 75%, #fff);
   opacity: 1;
   rotate: 0deg;
   animation: wiggle 1.2s ease-in-out infinite;
 }
 
-/* The friend whose light is showing the way hops about in its full colour. */
+/* The friend whose light is showing the way hops about. */
 #choir .calling .i {
-  --bell: var(--note);
   opacity: 1;
   rotate: 0deg;
   animation: calling 0.8s ease-in-out infinite;
@@ -244,9 +241,8 @@ svg.i {
 }
 
 #choir .home .i {
-  --bell: color-mix(in srgb, var(--note) 25%, #fff);
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   opacity: 1;
   rotate: 0deg;
   animation: pop 0.5s ease-out;
@@ -404,8 +400,28 @@ body:not(.touch) #choir .home kbd {
   height: 1.5em;
 }
 
+#toast .badge img.i {
+  width: 2em;
+  height: 2em;
+}
+
 #toast.show .badge .i {
   animation: pop 0.5s ease-out;
+}
+
+/* A few friends at once stand in a row over what's said about them. */
+#toast.crowd {
+  flex-direction: column;
+  gap: 0;
+  padding: 0.3em 1.2em 0.5em;
+  border-radius: 1.4em;
+}
+
+#toast.crowd .badge {
+  display: flex;
+  width: auto;
+  background: none;
+  box-shadow: none;
 }
 
 /* ---------- keys ---------- */
@@ -684,7 +700,28 @@ kbd {
   margin-top: 10px;
 }
 
+.friends {
+  display: grid;
+  grid-template-columns: repeat(8, 28px);
+}
+
+/* Four in front and three peeking out between them. */
+.friends img {
+  grid-column: span 2;
+  width: 56px;
+  height: 56px;
+}
+
+.friends img:nth-child(5) {
+  grid-column: 2 / span 2;
+}
+
+.friends img:nth-child(n + 5) {
+  margin-top: -8px;
+}
+
 .story-arrow {
+  flex: none;
   width: 44px;
   height: 44px;
   transform: rotate(90deg);
@@ -1045,9 +1082,22 @@ body.touch #jump-btn {
     font-size: 2.4rem;
   }
 
+  .story {
+    gap: 2px;
+  }
+
   .story .portrait {
-    width: 96px;
-    height: 96px;
+    width: 84px;
+    height: 84px;
+  }
+
+  .friends {
+    grid-template-columns: repeat(8, 22px);
+  }
+
+  .friends img {
+    width: 44px;
+    height: 44px;
   }
 
   .say {
@@ -1079,13 +1129,15 @@ body.touch #jump-btn {
   }
 
   #choir .i {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
   }
 
   #toast {
     top: 76px;
     width: max-content;
+    max-width: calc(100vw - 116px);
+    font-size: 1rem;
   }
 
   /* Once they're all home, the big bells take a row of their own under the sound, with what the
@@ -1135,13 +1187,13 @@ body.touch #jump-btn {
   }
 
   #choir .i {
-    width: 20px;
-    height: 20px;
+    width: 25px;
+    height: 25px;
   }
 
   #choir .home .i {
-    width: 36px;
-    height: 36px;
+    width: 42px;
+    height: 42px;
   }
 
   body:has(#choir .home) #toast {
@@ -1176,6 +1228,15 @@ body.touch #jump-btn {
 
   .card h1 {
     font-size: 2.2rem;
+  }
+
+  .friends {
+    grid-template-columns: repeat(8, 21px);
+  }
+
+  .friends img {
+    width: 42px;
+    height: 42px;
   }
 
   .todo .portrait {

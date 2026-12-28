@@ -4,11 +4,12 @@ import { hat } from './hats.js';
 import { goldenBell } from './prizes.js';
 import { jingleTower } from './props.js';
 import { rabbit } from './race.js';
+import { NOTES } from './song.js';
 
 const FIELD_OF_VIEW = 30;
 
-// Pictures of Bellamy, a bell friend, the Jingle Tower and things to do in Wibblewom, drawn from
-// their 3D models, so the cards and HUD can show who's who and what's what instead of saying it.
+// Pictures of Bellamy, each bell friend by its name, the Jingle Tower and things to do in Wibblewom,
+// drawn from their 3D models, so the cards and HUD can show who's who and what's what instead of saying it.
 // Returns image URLs by name, or none if the pictures can't be drawn.
 export function drawPortraits(size = 256) {
   try {
@@ -22,8 +23,9 @@ export function drawPortraits(size = 256) {
     const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 100);
     const bounds = new THREE.Sphere();
 
-    // Frame just the solid parts, leaving out sparkles.
-    const draw = (object) => {
+    // Frame just the solid parts, leaving out sparkles, seen `from` one side, `close` or with room
+    // round it.
+    const draw = (object, { from = [0.9, 0.35, 1], close = 0.8 } = {}) => {
       scene.add(object);
       object.updateWorldMatrix(true, true);
       const box = new THREE.Box3();
@@ -33,8 +35,8 @@ export function drawPortraits(size = 256) {
       });
       box.getBoundingSphere(bounds);
       // A bounding sphere is roomier than the model, so come in a little closer than it.
-      const distance = 0.8 * bounds.radius / Math.sin(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
-      camera.position.set(0.9, 0.35, 1).setLength(distance).add(bounds.center);
+      const distance = close * bounds.radius / Math.sin(THREE.MathUtils.degToRad(FIELD_OF_VIEW / 2));
+      camera.position.set(...from).setLength(distance).add(bounds.center);
       camera.lookAt(bounds.center);
       renderer.render(scene, camera);
       scene.remove(object);
@@ -43,11 +45,15 @@ export function drawPortraits(size = 256) {
 
     const bell = createBell();
     bell.animate({ t: 0, dt: 0, speed: 0, grounded: true, vy: 0 });
-    const friend = createBell({ color: 0x5ec8ff });
-    friend.animate({ t: 0, dt: 0, speed: 0, grounded: true, vy: 0 });
+    // Face on and close up, so the friends' faces show even when they're small.
+    const friends = NOTES.map(({ name, color }) => {
+      const friend = createBell({ color });
+      friend.animate({ t: 0, dt: 0, speed: 0, grounded: true, vy: 0 });
+      return [name, draw(friend.object, { from: [0.3, 0.12, 1], close: 0.72 })];
+    });
     const portraits = {
       bell: draw(bell.object),
-      friend: draw(friend.object),
+      ...Object.fromEntries(friends),
       tower: draw(jingleTower().object),
       gold: draw(goldenBell()),
       hat: draw(hat('wizard hat')),
