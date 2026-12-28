@@ -38,3 +38,13 @@ it('tracks the pageview with an unrelated query parameter', async () => {
 
   expect(posthog.capture).toHaveBeenCalledWith('$pageview', undefined, undefined);
 });
+
+it('never asks PostHog where the player is', async () => {
+  vi.stubGlobal('location', new URL('https://bellamy.stayputgames.com/play'));
+  const { track } = await import('../src/analytics.js');
+
+  track('$pageview');
+  await vi.dynamicImportSettled();
+
+  expect(posthog.register).toHaveBeenCalledWith(expect.objectContaining({ $geoip_disable: true }));
+});
