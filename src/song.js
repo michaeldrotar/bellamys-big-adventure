@@ -1,13 +1,13 @@
 // The seven bell friends, each with its own colour and its own note of the song, from the big low G to
 // the little high A.
 export const NOTES = [
-  { name: 'G', freq: 392, color: 0xc77dff },
-  { name: 'C', freq: 523.25, color: 0xff5d73 },
-  { name: 'D', freq: 587.33, color: 0xff9f45 },
-  { name: 'E', freq: 659.25, color: 0xffe156 },
-  { name: 'F', freq: 698.46, color: 0x7be07b },
-  { name: 'high G', freq: 783.99, color: 0x5ec8ff },
-  { name: 'A', freq: 880, color: 0x7a7cff },
+  { name: 'G', freq: 392, color: 0xc77dff, shade: 'purple' },
+  { name: 'C', freq: 523.25, color: 0xff5d73, shade: 'red' },
+  { name: 'D', freq: 587.33, color: 0xff9f45, shade: 'orange' },
+  { name: 'E', freq: 659.25, color: 0xffe156, shade: 'yellow' },
+  { name: 'F', freq: 698.46, color: 0x7be07b, shade: 'green' },
+  { name: 'high G', freq: 783.99, color: 0x5ec8ff, shade: 'blue' },
+  { name: 'A', freq: 880, color: 0x7a7cff, shade: 'indigo' },
 ];
 
 // The song the bell friends sing at the Jingle Tower: Frère Jacques, about bells ringing in the

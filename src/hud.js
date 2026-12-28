@@ -73,19 +73,25 @@ export function createFpsCounter() {
 
 export function createHud() {
   const toastEl = $('toast');
-  const toastIcon = toastEl.querySelector('svg');
+  const toastBadge = toastEl.querySelector('.badge');
   const toastText = toastEl.querySelector('.text');
   const slider = $('volume');
   let toastTimer = 0;
+  // Image URLs of the portraits, by name.
+  let portraits = {};
+  // A friend's face, or a bell in its colour if there's no portrait of it.
+  const face = ({ name, color }) => (portraits[name]
+    ? `<img class="i" src="${portraits[name]}" alt="">`
+    : `<svg class="i" style="--bell: ${css(color)}"><use href="#i-bell" /></svg>`);
 
   return {
-    // A little bell for each bell friend in its own colour: pale while it hides, brighter while it
+    // Each bell friend's face: pale while it hides, brighter while it
     // follows the bell, and full once it's home, when it grows into a big key that rings it, with
     // the number key that rings it too. The one whose light is showing the way, if any, is `calling`.
     setChoir(friends, calling = null) {
       const choir = $('choir');
       if (choir.children.length !== friends.length) {
-        choir.innerHTML = friends.map((friend, i) => `<button style="--note: ${css(friend.color)}; --place: ${i}" aria-label="Ring ${friend.name}"><svg class="i"><use href="#i-bell" /></svg><kbd>${i + 1}</kbd></button>`).join('');
+        choir.innerHTML = friends.map((friend, i) => `<button style="--note: ${css(friend.color)}; --place: ${i}" aria-label="Ring ${friend.name}">${face(friend)}<kbd>${i + 1}</kbd></button>`).join('');
       }
       friends.forEach((friend, i) => {
         const bell = choir.children[i];
@@ -134,6 +140,7 @@ export function createHud() {
     },
     // Fill in every picture of a character on the page. Resolves once they're all ready to show.
     showPortraits(pictures) {
+      portraits = pictures;
       const showing = [];
       for (const img of document.querySelectorAll('img[data-portrait]')) {
         if (!pictures[img.dataset.portrait]) continue;
@@ -147,10 +154,12 @@ export function createHud() {
       for (const button of document.querySelectorAll('.buttons .nudge')) button.classList.remove('nudge');
       if (id) $(id).classList.add('nudge');
     },
-    // Say something with a picture: `{ icon, text }`, with a bell in its own `color` if it has one.
-    toast({ icon, text, color }, seconds = 3) {
-      setIcon(toastIcon, icon);
-      toastIcon.style.setProperty('--bell', color === undefined ? '' : css(color));
+    // Say something with a picture: an `icon`, the portrait named `face`, or the `faces` of some
+    // friends.
+    toast({ icon = 'bell', face: named, faces = [], text }, seconds = 3) {
+      const pictures = named ? (portraits[named] ? `<img class="i" src="${portraits[named]}" alt="">` : '') : faces.map(face).join('');
+      toastBadge.innerHTML = pictures || `<svg class="i"><use href="#i-${icon}" /></svg>`;
+      toastEl.classList.toggle('crowd', faces.length > 1);
       toastText.textContent = text;
       toastEl.classList.add('show');
       clearTimeout(toastTimer);

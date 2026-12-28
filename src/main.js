@@ -138,12 +138,13 @@ const rain = createRain(scene, world.clouds);
 const play = createPlay(world, createRng(5));
 const games = createGames(world, createRng(6));
 const petals = createPetals(world.root);
-const portraits = hud.showPortraits(drawPortraits());
+const portraits = drawPortraits();
+const portraitsShown = hud.showPortraits(portraits);
 const prizes = spawnPrizes(world.near, world.hideRng);
 const drawPrizes = createPrizeModels(world, prizes);
 // Bellamy's bell friends, and the light that shows the way to one hiding, or home to the tower.
 const drawFriends = createFriendModels(world);
-const beam = createBeam();
+const beam = createBeam(portraits);
 scene.add(beam.object);
 const pegasus = createPegasus();
 scene.add(pegasus.object);
@@ -178,7 +179,8 @@ let friends = [];
 // The hiding friend the light shines up from, if any.
 let beamFriend = null;
 const towerFoot = pointAt(NORTH, 0);
-// How brightly the rainbow shines up out of the tower to show the way there, once everyone's found.
+// How brightly the golden light shines up out of the tower to show the way there, once everyone's
+// found.
 let wayHome = 0;
 // The friends' song: waiting till they're all home, then sung as a round over and over, stopping
 // to listen while little ringers play the bells themselves.
@@ -594,7 +596,7 @@ function seeOff() {
   track('round_started', { round: rounds.count });
   friends.forEach((f, i) => audio.note(f.freq, 0.3 + i * SEND_OFF.gap));
   twirlFriends(0.3, SEND_OFF.gap);
-  hud.toast(SAY.seek, SEE_OFF);
+  hud.toast(SAY.seek(friends), SEE_OFF);
 }
 
 // On a phone or tablet, a button in the corner takes the whole screen where the browser lets it,
@@ -792,7 +794,7 @@ function joinLine(spotted, at, how) {
     drawFriends.models[f.index].ring();
   });
   const all = friends.every(found);
-  hud.toast(all ? SAY.allFound : SAY.found, all ? 6 : 3);
+  hud.toast(all ? SAY.allFound : SAY.found(spotted), all ? 6 : 3);
   if (all) cue(null);
   saveAdventure();
 }
@@ -1093,7 +1095,7 @@ function welcomeHome() {
   const arriving = bringHome(friends, player);
   const there = arcBetween(player.dir, NORTH) < TOWER_REACH;
   if (there && !atTower && friends.some((f) => f.state === 'following')) {
-    hud.toast(SAY.notYet, 3);
+    hud.toast(SAY.notYet(friends.filter((f) => !found(f))), 3);
     cue('ring-btn');
   }
   atTower = there;
@@ -1163,9 +1165,25 @@ const lit = () => Math.min(1, Math.max(game.boost, game.answer));
 function aimBeam() {
   beamFriend = nearestHiding(friends, player);
 }
-function showLight() {
+// Its friend says so, but only when it's a different one than last time, or it's a `treat` from a
+// golden bell, so ringing for fun isn't forever answered with where to go.
+let spoke = null;
+function showLight(treat = false) {
   aimBeam();
-  if (beamFriend) hud.toast({ ...SAY.light, color: beamFriend.color }, 4);
+  if (!beamFriend || (beamFriend === spoke && !treat)) return;
+  spoke = beamFriend;
+  hud.toast(SAY.light(beamFriend), 5);
+}
+
+// The first time Bellamy comes near a golden floating bell with friends still hiding, a picture says
+// what it's for.
+const HINT_REACH = 14;
+let hinted = false;
+function hintGolden() {
+  if (hinted || (rounds.count && rounds.seconds < 15) || lit() > 0 || friends.every(found)) return;
+  if (!prizes.some((p) => p.gold && !p.gone && arcBetween(p.dir, player.dir) < HINT_REACH)) return;
+  hinted = true;
+  hud.toast(SAY.golden, 5);
 }
 
 const BREEZE = 0.12;
@@ -1188,6 +1206,7 @@ function updatePrizes(t, dt) {
   stepPrizes(prizes, world.near, dt, world.hideRng, player);
   drawPrizes(prizes, t);
   if (!game.started || game.won) return;
+  hintGolden();
   const prize = catchPrize(prizes, player);
   if (!prize) return;
   if (!prize.gold || friends.every(found)) {
@@ -1197,18 +1216,20 @@ function updatePrizes(t, dt) {
     return;
   }
   tally.did('golden_bells');
+  hinted = true;
   const shining = lit() > 0;
   game.boost = BOOST_TIME;
   audio.pickup();
   bits.burst(bell.object.position, player.dir, CONFETTI);
-  if (!shining) showLight();
+  if (!shining) showLight(true);
 }
 
 // The way to go shines up into the sky: to a friend still hiding, in its own colour, or, once
-// they're all found, in a rainbow to the tower to bring them home to. Once they're home, the rainbow
+// they're all found, in gold to the tower to bring them home to. Once they're home, the golden light
 // shows the way back whenever Bellamy's out of earshot of the song. It's off while Bellamy rides the
 // Pegasus.
 const HOME_LIGHT = { from: TOWER_REACH, to: TOWER_REACH + 6 };
+const TOWER_LIGHT = { name: 'tower', color: 0xffc21f };
 function showWay(t, dt) {
   const all = friends.every(found);
   // Once its friend's found, the light moves on to the next one hiding.
@@ -1220,7 +1241,7 @@ function showWay(t, dt) {
   hud.setChoir(friends, friend);
   const strength = all ? wayHome : friend ? lit() : 0;
   const base = friend ? (friend.state === 'hiding' ? drawFriends.models[friend.index].object.position : pointAt(friend.spot.dir, friend.spot.height, tmp)) : towerFoot;
-  beam.update(t, strength, base, camera, friend?.color);
+  beam.update(t, strength, base, camera, friend ?? TOWER_LIGHT);
 }
 
 // The Pegasus at the Jingle Tower, asleep till the friends are home, then up and about to give
@@ -1559,7 +1580,7 @@ renderer.setRenderTarget(composer.readBuffer);
 const compiled = Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(world.book.object, reader.camera, reader.scene)]);
 renderer.setRenderTarget(null);
 scene.remove(later);
-await Promise.all([portraits, document.fonts.ready, compiled]);
+await Promise.all([portraitsShown, document.fonts.ready, compiled]);
 const readyAt = performance.now();
 game.ready = true;
 if (saved && !backToTower) start(true);
