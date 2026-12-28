@@ -10,8 +10,9 @@ import { groundAt } from './terrain.js';
 // the way down and drops into the bucket on a seesaw, which tips up and flings a little bell onto a
 // drum, which bounces it up to ring the big bell: DING! A while later it all sets itself back up.
 
-// Where everything stands, across (x) and along (z) the clearing, and how high up.
-const BUTTON = { x: -8.6, z: -2.6 };
+// Where everything stands, across (x) and along (z) the clearing, and how high up. The button
+// presses with the bell anywhere within `r` of its middle.
+const BUTTON = { x: -8.6, z: -2.6, r: 0.9, top: 0.5 };
 const SPRING = { x: -8, z: -0.6, cup: 1.48 };
 // The rail winds down from its top, a little lower at every bend.
 const RAIL = [[-7.5, 0.4], [-6, 2.4], [-3.6, 3.2], [-1.8, 1.4], [-2.4, -1.4], [-0.8, -3.6], [1.8, -3.8], [3.4, -1.8], [2, 0.6]]
@@ -161,6 +162,8 @@ export const machine = {
     world.root.add(marble, little);
 
     const buttonDir = ground.dirAt(BUTTON.x, BUTTON.z);
+    // Tap the button to go step right on it.
+    world.perches.push({ dir: buttonDir, r: BUTTON.r, top: groundAt(buttonDir).height + BUTTON.top });
     const cup = ground.spot(SPRING.x, SPRING.z, SPRING.cup);
     const railStart = rail.getPointAt(0);
     const railEnd = rail.getPointAt(1);
@@ -201,7 +204,7 @@ export const machine = {
       switch (step) {
         case 'idle':
           marble.position.copy(cup);
-          if (bell.grounded && arcBetween(bell.dir, buttonDir) < 0.9) go('flick', on, 'press', ground.spot(BUTTON.x, BUTTON.z, 0.4));
+          if (bell.grounded && arcBetween(bell.dir, buttonDir) < BUTTON.r) go('flick', on, 'press', ground.spot(BUTTON.x, BUTTON.z, 0.4));
           break;
         case 'flick':
           hopAlong(cup, railStart, 1.2, k, marble.position);

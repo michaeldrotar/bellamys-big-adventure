@@ -170,7 +170,8 @@ key that rings each one.
 Tapped somewhere, Bellamy skips along there on its own, going round trees and houses, over or
 onto rocks and pumpkins, and bouncing off any mushroom in the way, and lands right on the spot. Tap
 a pebble or a snow lump, or the ground right up against one, even the big flat stone in the middle
-of the summer stone circle, and Bellamy goes and stands on top of it.
+of the summer stone circle, and Bellamy goes and stands on top of it. It's the same with the
+machine's big red button, a turtle, a bell stepping stone or a mole peeking out.
 
 The camera always follows behind Bellamy, swinging back round after you look about. Whenever a
 house, a tree, the tower or something else big comes between them, it opens a soft round window
