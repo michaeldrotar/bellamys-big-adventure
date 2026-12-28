@@ -1,4 +1,5 @@
-// Records public/media/demo.mp4, and demo.jpg, its first frame, by playing the game.
+// Records public/media/demo.mp4, and the homepage's clips, public/home/*.mp4, each with its first
+// frame as a .jpg beside it, by playing the game.
 //   npm install --no-save playwright ffmpeg-static
 //   npm run media                     every shot
 //   npm run media -- moles bowling    only these again, keeping the rest from last time
@@ -14,25 +15,29 @@ const { default: ffmpeg } = await import('ffmpeg-static');
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const OUT = path('../public/media/');
+const HOME = path('../public/home/');
 const SHOTS_DIR = path('../node_modules/.cache/media/');
 const [WIDTH, HEIGHT, FPS] = [960, 540, 30];
 const BYTES = 1.45e6;
 
 // The shots, in the order they're cut together. Each starts by the game or landmark `at`, and plays
-// for `warm` seconds before the camera rolls for `secs`. Bellamy runs along `path`, [x, z] in that
+// for `warm` seconds before the camera rolls for `secs`. The homepage shows the first `home` seconds of
+// it, if it's one of its clips, and a shot without `secs` is only for there. Bellamy runs along `path`, [x, z] in that
 // clearing, at `speed`, a share of full speed, setting off `off` seconds from when the camera rolls,
 // if not straight away, and rings `ring` seconds from then. Or Bellamy rides the Pegasus on from
 // there, flying `over` each place named.
 const wave = (from, to) => Array.from({ length: Math.abs(to - from) + 1 }, (_, i) => from + i * Math.sign(to - from)).map((z) => [2.2 * Math.sin(z * 0.4), z]);
 const arc = (r, from, to) => Array.from({ length: 41 }, (_, i) => from + ((to - from) * i) / 40).map((a) => [Math.cos(a) * r(a), Math.sin(a) * r(a)]);
 const SHOTS = [
-  { name: 'moles', at: 'moles', warm: 1.55, secs: 1.8, speed: 0.55, path: [[-9, -3.75], [0, 0], [12, 4]], ring: -0.3 },
+  { name: 'moles', at: 'moles', warm: 1.55, secs: 1.8, home: 2.4, speed: 0.55, path: [[-9, -3.75], [0, 0], [12, 4]], ring: -0.3 },
   { name: 'toadstools', at: 'fairy_ring', query: 'found', warm: 1.7, secs: 1.7, path: [[-16, -2], [0, 0], [16, 2]] },
   { name: 'dominoes', at: 'dominoes', warm: 1, secs: 2.3, speed: 0.72, path: [[5.9, -8], [5.9, -3], [5.6, -0.2], ...arc((a) => 4.5 - 0.484 * a, 0.5, 4.5)] },
   { name: 'stepping', at: 'stepping', warm: 1.3, secs: 2.2, path: [[3.5, -17], [0.1, -8], ...wave(-7, 16)] },
-  { name: 'bowling', at: 'bowling', warm: 0.95, secs: 2.4, speed: 0.6, path: [[0, -12], [0, -6.4], [2.7, -3.5], [3, 0], [2.7, 12]] },
+  { name: 'bowling', at: 'bowling', warm: 0.95, secs: 2.4, home: 4, speed: 0.6, path: [[0, -12], [0, -6.4], [2.7, -3.5], [3, 0], [2.7, 12]] },
   { name: 'race', at: 'race', warm: 4.6, secs: 2.1, off: -0.3, speed: 0.74, path: [...arc(() => 7, -0.5, 0.1), ...arc(() => 5, 0.4, 5)] },
-  { name: 'pegasus', at: 'apples', warm: 5.65, secs: 2.4, over: ['oak', 'machine'] },
+  { name: 'pegasus', at: 'apples', warm: 5.65, secs: 2.4, home: 6, over: ['oak', 'machine'] },
+  { name: 'friends', at: 'flower_arches', query: 'found', warm: 1.7, home: 4, path: [[-16, -2], [0, 0], [16, 2]] },
+  { name: 'night', at: 'village', query: 'night&found', warm: 1.7, home: 5, speed: 0.7, path: [[0, 13], [3.5, 5], ...arc(() => 5, 1, 5)] },
 ];
 
 // Runs in the page before the game: time and chance that go only as the recording says.
@@ -167,11 +172,11 @@ async function record(browser, shot) {
   const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2 });
   page.on('pageerror', (error) => console.error(shot.name, error.message));
   await page.addInitScript(holdTime);
-  await page.goto(`http://localhost:5199/?mute&at=${shot.at}&${shot.query ?? ''}`);
+  await page.goto(`http://localhost:5199/play?mute&at=${shot.at}&${shot.query ?? ''}`);
   await page.waitForFunction('window.demo', null, { polling: 100, timeout: 120000 });
   await page.evaluate(play, { shot, width: WIDTH, height: HEIGHT, fps: FPS });
   const film = encode(['-f', 'image2pipe', '-framerate', `${FPS}`, '-c:v', 'mjpeg', '-i', '-', '-c', 'copy', file(shot)]);
-  for (let left = Math.round(shot.secs * FPS); left > 0; left -= 15) {
+  for (let left = Math.round(Math.max(shot.secs ?? 0, shot.home ?? 0) * FPS); left > 0; left -= 15) {
     const frames = await page.evaluate((count) => window.shoot(count), Math.min(15, left));
     for (const frame of frames) film.input.write(Buffer.from(frame.split(',')[1], 'base64'));
   }
@@ -196,16 +201,26 @@ try {
   await server.close();
 }
 
+const FORMAT = 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p';
+const COLORS = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+const still = (shot, out) => encode(['-i', file(shot), '-frames:v', '1', '-q:v', '3', out]).done;
+
+mkdirSync(HOME, { recursive: true });
+await Promise.all(SHOTS.filter(({ home }) => home).map(async (shot) => {
+  await encode(['-i', file(shot), '-t', `${shot.home}`, '-an', '-vf', FORMAT, '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', '27', ...COLORS, '-movflags', '+faststart', `${HOME}${shot.name}.mp4`]).done;
+  await still(shot, `${HOME}${shot.name}.jpg`);
+}));
+
 // Two goes at it, to fit it all in under `BYTES`.
+const cut = SHOTS.filter(({ secs }) => secs);
 const list = `${SHOTS_DIR}shots.txt`;
-writeFileSync(list, SHOTS.map((shot) => `file '${shot.name}.mkv'\n`).join(''));
-const rate = Math.floor((BYTES * 8) / SHOTS.reduce((sum, { secs }) => sum + secs, 0));
+writeFileSync(list, cut.map((shot) => `file '${shot.name}.mkv'\noutpoint ${shot.secs}\n`).join(''));
+const rate = Math.floor((BYTES * 8) / cut.reduce((sum, { secs }) => sum + secs, 0));
 for (const pass of [1, 2]) {
   await encode([
-    '-f', 'concat', '-i', list, '-an', '-vf', 'scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p',
+    '-f', 'concat', '-i', list, '-an', '-vf', FORMAT,
     '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-b:v', `${rate}`, '-pass', `${pass}`, '-passlogfile', `${SHOTS_DIR}pass`, '-r', `${FPS}`,
-    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-    ...(pass === 1 ? ['-f', 'null', '-'] : ['-movflags', '+faststart', `${OUT}demo.mp4`]),
+    ...COLORS, ...(pass === 1 ? ['-f', 'null', '-'] : ['-movflags', '+faststart', `${OUT}demo.mp4`]),
   ]).done;
 }
-await encode(['-i', file(SHOTS[0]), '-frames:v', '1', '-q:v', '3', `${OUT}demo.jpg`]).done;
+await still(cut[0], `${OUT}demo.jpg`);

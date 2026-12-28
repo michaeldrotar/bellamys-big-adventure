@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Play Bellamy's Big Adventure | Musical Hide and Seek</title>
+    <meta name="description" content="Play musical hide and seek in your browser. Hop around Wibblewom, follow the chimes, and bring Bellamy's friends home." />
+    <link rel="canonical" href="%SITE_URL%/play" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Bellamy's Big Adventure" />
+    <meta property="og:description" content="Explore the tiny planet Wibblewom and follow the chimes to find Bellamy's bell friends." />
+    <meta property="og:url" content="%SITE_URL%/play" />
+    <meta property="og:image" content="%SITE_URL%/bellamy-share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Bellamy's Big Adventure title screen, with a bell friend and the Jingle Tower on Wibblewom." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+    <!-- Added to a home screen, the game opens like an app: full screen, without the browser's bars. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body class="loading">
+    <!-- Every picture on the page, drawn once and shown with <use href="#i-name">. -->
+    <svg class="sprite" aria-hidden="true">
+      <!-- A little smiling face, centred on 0 0, for pictures that are alive like everything in Wibblewom. -->
+      <defs>
+        <g id="i-face" stroke="none">
+          <ellipse cx="-3.4" cy="-2" rx="1.6" ry="2.1" fill="#3a2147" />
+          <ellipse cx="3.4" cy="-2" rx="1.6" ry="2.1" fill="#3a2147" />
+          <ellipse cx="-6" cy="2" rx="1.8" ry="1.2" fill="#ff8fb8" />
+          <ellipse cx="6" cy="2" rx="1.8" ry="1.2" fill="#ff8fb8" />
+          <path d="M-2.3 1.2q2.3 2.6 4.6 0" fill="none" stroke="#3a2147" stroke-width="1.8" stroke-linecap="round" />
+        </g>
+      </defs>
+      <symbol id="i-bell" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round">
+          <circle cx="24" cy="8.5" r="4" fill="none" />
+          <circle cx="24" cy="40.5" r="4" fill="#ff8fb8" />
+          <path d="M24 12C15 12 13 20 13 27l-1 6c-2 2-4 3-4 5h32c0-2-2-3-4-5l-1-6c0-7-2-15-11-15Z" style="fill: var(--bell, #ffc93c)" />
+        </g>
+        <path d="M18 27c0-4 1-8 4-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.7" />
+      </symbol>
+      <symbol id="i-sound" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M7 18h7l10-8v28l-10-8H7Z" fill="#b79bff" />
+          <path d="M31 18c3 4 3 8 0 12M36 13c6 6 6 16 0 22" fill="none" stroke-width="3.5" />
+        </g>
+      </symbol>
+      <symbol id="i-quiet" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M7 18h7l10-8v28l-10-8H7Z" fill="#b79bff" />
+          <path d="M31 18c3 4 3 8 0 12" fill="none" stroke-width="3.5" />
+        </g>
+      </symbol>
+      <symbol id="i-hush" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M7 18h7l10-8v28l-10-8H7Z" fill="#d9d0ea" />
+          <path d="M31 19l10 10M41 19 31 29" fill="none" stroke-width="3.5" />
+        </g>
+      </symbol>
+      <symbol id="i-jump" viewBox="0 0 48 48">
+        <path d="M24 6 40 23h-9v17H17V23H8Z" fill="#fff" stroke="#3a2147" stroke-width="3" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 48 48">
+        <path d="M17 11 37 24 17 37Z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-reload" viewBox="0 0 48 48">
+        <path d="M37 16a16 16 0 1 0 2 14M37 6v12H25" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 40 40">
+        <path d="M20 3 34 31 20 24 6 31Z" fill="#ff8fb8" stroke="#3a2147" stroke-width="2.5" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-notes" viewBox="0 0 48 48">
+        <g fill="#9f7aff" stroke="#3a2147" stroke-width="3" stroke-linejoin="round">
+          <path d="M16 35V13l24-6v24h-5V14l-14 3.5V35Z" />
+          <ellipse cx="13" cy="35" rx="6.5" ry="5" />
+          <ellipse cx="32" cy="31" rx="6.5" ry="5" />
+        </g>
+      </symbol>
+      <symbol id="i-star" viewBox="0 0 48 48">
+        <path d="M24 5l5.3 12.7L43 18.8l-10.4 9L35.8 41.2 24 34l-11.8 7.2 3.2-13.4L5 18.8l13.7-1.1Z" fill="#ffe156" stroke="#3a2147" stroke-width="3" stroke-linejoin="round" />
+        <use href="#i-face" x="24" y="25.5" />
+      </symbol>
+      <!-- A bell peeking out from behind a bush. -->
+      <symbol id="i-seek" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round">
+          <circle cx="24" cy="8.5" r="4" fill="none" />
+          <path d="M24 12c-8 0-11 7-11 15v5h22v-5c0-8-3-15-11-15Z" fill="#ffc93c" />
+          <path d="M4 43c-2-6 2-11 8-10 1-5 8-7 12-3 4-4 11-2 12 3 6-1 10 4 8 10Z" fill="#7be07b" />
+        </g>
+        <ellipse cx="20" cy="23" rx="2" ry="2.8" fill="#3a2147" />
+        <ellipse cx="28" cy="23" rx="2" ry="2.8" fill="#3a2147" />
+      </symbol>
+      <!-- An open book with a star popping up out of it. -->
+      <symbol id="i-book" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round">
+          <path d="M24 3l3.2 6.8 7.4 .8-5.5 5 1.6 7.3L24 19.2l-6.7 3.7 1.6-7.3-5.5-5 7.4-.8Z" fill="#ffe156" />
+          <path d="M24 30c-5-4-12-5-20-4v15c8-1 15 0 20 4 5-4 12-5 20-4V26c-8-1-15 0-20 4Z" fill="#fff" />
+          <path d="M24 30v15" fill="none" />
+        </g>
+      </symbol>
+      <!-- A hand with a finger out, to show where to slide. -->
+      <symbol id="i-hand" viewBox="0 0 48 48">
+        <path d="M18 45c-5-3-8-8-11-13-2-4 2-7 5-4l5 5V8a4.5 4.5 0 0 1 9 0v13l10 2.5c4 1 6 4 5 8L38 45Z" fill="#fff" stroke="#3a2147" stroke-width="3" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 48 48">
+        <path d="M13 13 35 35M35 13 13 35" fill="none" stroke="#3a2147" stroke-width="7" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-rainbow" viewBox="0 0 48 48">
+        <g fill="none">
+          <path d="M11 32a13 13 0 0 1 26 0" stroke="#3a2147" stroke-width="19" />
+          <path d="M6 32a18 18 0 0 1 36 0" stroke="#ff5d73" stroke-width="5" />
+          <path d="M11 32a13 13 0 0 1 26 0" stroke="#ffe156" stroke-width="5" />
+          <path d="M16 32a8 8 0 0 1 16 0" stroke="#5ec8ff" stroke-width="5" />
+        </g>
+        <path id="i-rainbow-cloud" d="M5 39a3.5 3.5 0 0 1 0-7 5 5 0 0 1 9.5-1.5 4.3 4.3 0 0 1 1 8.5Z" fill="#fff" stroke="#3a2147" stroke-width="3" stroke-linejoin="round" />
+        <use href="#i-rainbow-cloud" transform="matrix(-1 0 0 1 48 0)" />
+      </symbol>
+      <!-- A computer mouse, its left button pink for clicking. -->
+      <symbol id="i-mouse" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="12" y="5" width="24" height="38" rx="12" fill="#fff" />
+          <path d="M12 21v-4A12 12 0 0 1 24 5v16Z" fill="#ff8fb8" />
+          <path d="M12 21h24" fill="none" />
+          <rect x="21.5" y="10" width="5" height="8" rx="2.5" fill="#b79bff" />
+        </g>
+      </symbol>
+      <symbol id="i-phone" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round">
+          <rect x="13" y="3" width="22" height="42" rx="6" fill="#9f7aff" />
+          <rect x="16.5" y="8" width="15" height="28" rx="2.5" fill="#cfe6ff" />
+        </g>
+        <circle cx="24" cy="40.5" r="2" fill="#fffaf3" />
+      </symbol>
+      <symbol id="i-fullscreen" viewBox="0 0 48 48">
+        <rect x="15" y="15" width="18" height="18" rx="3" fill="#cfe6ff" stroke="#3a2147" stroke-width="3" />
+        <path d="M6 16V6h10M32 6h10v10M42 32v10H32M16 42H6V32" fill="none" stroke="#3a2147" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <!-- A bell house. -->
+      <symbol id="i-house" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round">
+          <circle cx="24" cy="8" r="4" fill="none" />
+          <path d="M24 12C14 12 12 21 12 29l-1 6c-2 2-4 3-4 6h34c0-3-2-4-4-6l-1-6c0-8-2-17-12-17Z" fill="#ff8fb8" />
+          <path d="M19 41v-8a5 5 0 0 1 10 0v8Z" fill="#fffaf3" />
+        </g>
+      </symbol>
+      <symbol id="i-exit-fullscreen" viewBox="0 0 48 48">
+        <rect x="18" y="18" width="12" height="12" rx="2.5" fill="#cfe6ff" stroke="#3a2147" stroke-width="3" />
+        <path d="M14 4v10H4M34 4v10h10M44 34H34v10M4 34h10v10" fill="none" stroke="#3a2147" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+    </svg>
+
+    <div id="refresh-hint" role="status" aria-hidden="true">
+      <div class="refresh-prompt">
+        <span class="refresh-indicator" aria-hidden="true">
+          <svg class="refresh-progress" viewBox="0 0 56 56"><circle cx="28" cy="28" r="25" pathLength="1" /></svg>
+          <svg class="i"><use href="#i-reload" /></svg>
+        </span>
+        <span id="refresh-text">Pull down to reload</span>
+      </div>
+    </div>
+
+    <div id="game-view">
+      <canvas id="game"></canvas>
+      <span id="fps" class="hud" hidden>— FPS</span>
+      <span id="map" class="hud" hidden></span>
+
+      <!-- Full screen comes first, in the corner where Safari on iPad puts its own button to leave it. -->
+      <div class="hud volume panel">
+        <button id="fullscreen-btn" class="candy" aria-label="Full screen" hidden><svg class="i"><use href="#i-fullscreen" /></svg></button>
+        <button id="mute-btn" class="candy" aria-label="Sound on or off"><svg class="i"><use href="#i-sound" /></svg></button>
+        <input id="volume" type="range" min="0" max="1" step="0.05" aria-label="Volume" />
+        <kbd>M</kbd>
+      </div>
+      <!-- The way out, small and in a corner, with a card to say so first, so a little hand never leaves by accident. -->
+      <button id="leave-btn" class="hud candy" aria-label="Stop playing"><svg class="i"><use href="#i-house" /></svg></button>
+      <div class="hud top-right">
+        <span id="choir" class="panel"></span>
+        <svg id="choir-hand" class="i" aria-hidden="true" hidden><use href="#i-hand" /></svg>
+      </div>
+      <div id="toast" class="hud panel"><span class="badge"><svg class="i"><use /></svg></span><span class="text"></span></div>
+
+      <!-- How to get about with the keys and the mouse, where the thumbstick sits on a touch screen. -->
+      <div class="hud controls panel">
+        <figure class="move">
+          <span class="keys"><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
+          <span class="or">or</span>
+          <span class="keys arrows"><kbd class="up">↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+          <figcaption>move</figcaption>
+        </figure>
+        <figure class="mouse">
+          <svg class="i"><use href="#i-mouse" /></svg>
+          <figcaption><b>click</b> to go<br><b>drag</b> to turn</figcaption>
+        </figure>
+      </div>
+      <div class="hud buttons">
+        <button id="read-btn" class="candy gold" aria-label="Read the book" hidden><svg class="i"><use href="#i-book" /></svg><span class="label">Read</span><kbd>B</kbd></button>
+        <button id="ring-btn" class="candy pink" aria-label="Ring"><svg class="i"><use href="#i-bell" /></svg><span class="label">Ring</span><kbd>R</kbd></button>
+        <button id="seek-btn" class="candy" aria-label="Hide and seek" hidden><svg class="i"><use href="#i-seek" /></svg><span class="label">Hide and seek</span><kbd>Enter</kbd></button>
+        <button id="jump-btn" class="candy mint" aria-label="Jump"><svg class="i"><use href="#i-jump" /></svg><span class="label">Jump</span><kbd>Space</kbd></button>
+      </div>
+      <button id="close-btn" class="hud candy" aria-label="Close the book"><svg class="i"><use href="#i-close" /></svg><kbd>Esc</kbd></button>
+      <div id="stick" class="hud touch-only"><span id="stick-knob"></span></div>
+
+      <section id="start" class="overlay">
+        <div class="card">
+          <h1>Bellamy's Big Adventure</h1>
+          <div class="story">
+            <img class="portrait" data-portrait="friend" alt="a bell friend">
+            <svg class="story-arrow" viewBox="0 0 40 40" aria-hidden="true"><use href="#i-arrow" /></svg>
+            <img class="portrait" data-portrait="tower" alt="the Jingle Tower">
+          </div>
+          <p class="say">Play hide and seek on Wibblewom!</p>
+          <div class="todo">
+            <figure><img class="portrait" data-portrait="gold" alt="a golden floating bell"><figcaption>Catch bells</figcaption></figure>
+            <figure><img class="portrait" data-portrait="hat" alt="a wizard hat"><figcaption>Find hats</figcaption></figure>
+            <figure><img class="portrait" data-portrait="game" alt="the racing rabbit"><figcaption>Play games</figcaption></figure>
+          </div>
+          <button id="start-btn" class="candy pink big nudge" aria-labelledby="start-label"><svg class="i"><use href="#i-play" /></svg><span id="start-label">Play</span><kbd>Enter</kbd></button>
+          <svg class="i loader" role="img" aria-label="Loading"><use href="#i-bell" /></svg>
+          <p id="startup-status" role="status" hidden>Still waking up Wibblewom… You can wait or pull down from the top to reload.</p>
+          <!-- A phone held upright is asked to turn sideways first, with a way to play if it won't. -->
+          <div class="sideways">
+            <p>Wibblewom is wide! Sideways, there's more to see and room for both thumbs.</p>
+            <p class="turn"><svg class="i"><use href="#i-phone" /></svg>Turn your phone sideways!</p>
+            <p>Won't turn? <button id="anyway-btn" class="candy">Play anyway</button></p>
+          </div>
+          <p class="small-print"><a href="/" data-home>About the game</a><a href="privacy.html" target="_blank">Privacy</a></p>
+        </div>
+      </section>
+
+      <section id="turn-phone" class="overlay" aria-label="Turn your phone sideways"><svg class="i"><use href="#i-phone" /></svg></section>
+
+      <dialog id="leave" class="overlay" aria-labelledby="leave-title">
+        <div class="card">
+          <h2 id="leave-title">Stop playing?</h2>
+          <form method="dialog"><button class="candy pink big"><svg class="i"><use href="#i-play" /></svg>Keep playing</button></form>
+          <p class="small-print"><a href="/" data-home>Leave Wibblewom</a></p>
+        </div>
+      </dialog>
+
+      <div id="refresh-zone" aria-hidden="true"></div>
+      <section id="recovery" class="overlay" aria-labelledby="recovery-title" hidden>
+        <div class="card">
+          <h2 id="recovery-title">Let's wake Wibblewom up!</h2>
+          <p id="recovery-message"></p>
+          <button class="candy pink big" data-reload><svg class="i"><use href="#i-reload" /></svg>Reload game</button>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="./src/boot.js"></script>
+  </body>
+</html>

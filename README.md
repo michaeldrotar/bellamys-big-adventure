@@ -156,6 +156,9 @@ beside the sound takes the whole screen, hiding the browser's bars and turning a
 gives it back; iPhones don't allow it. Added to a home screen, the game opens like an app, without the
 browser's bars.
 
+The little house under the sound is the way out to the homepage. It asks first, with a big button to
+keep playing, so a small child never leaves by accident.
+
 On a touch screen, pull down from the top edge to slide the game down and reveal a reload icon
 and instructions on a pink background. Release when the ring around the icon fills and glows to
 start a new game, including when opened from the home screen.
@@ -238,35 +241,47 @@ minutes. Once they're all found, a golden one pops like the rest.
 
 ```sh
 npm install
-npm run dev    # play at http://localhost:5173
+npm run dev    # open http://localhost:5173, and play at http://localhost:5173/play
 npm test       # run the tests
-npm run build  # build dist/bellamys-big-adventure.html
+npm run build  # build the game, dist/bellamys-big-adventure.html, and the homepage
 npm run map    # put anything new on the map
-npm run media  # record the demo video again, once set up as scripts/media.js says
+npm run media  # record the demo video and the homepage's clips again, as scripts/media.js says
+npm run pictures  # draw the homepage's pictures again, as scripts/pictures.js says
 ```
 
-The built file holds the whole game. Open it in a browser to play, no server needed.
-
-Pushing to `main` updates [bellamy.stayputgames.com](https://bellamy.stayputgames.com). The old
-address, playbellamy.com, opens [public/moved.html](public/moved.html), which sends the player and
-their saved adventure to the new one.
+`dist/bellamys-big-adventure.html` holds the whole game. Open it in a browser to play, no server
+needed.
 
 The [third-party notices](THIRD_PARTY_NOTICES.txt) for Three.js, Fredoka and PostHog are included in
 the standalone HTML.
+
+Pushing to `main` updates [bellamy.stayputgames.com](https://bellamy.stayputgames.com), with the
+homepage at `/` and the game at [/play](https://bellamy.stayputgames.com/play). The old address,
+playbellamy.com, opens [public/moved.html](public/moved.html), which sends the player and their saved
+adventure to the game. Links from there that open the homepage bring the adventure along too, and go
+on to the game. So does a home screen app that opens the homepage.
 
 The development server also hosts the [3D Model Gallery](http://localhost:5173/models.html) and
 the [Soundboard](http://localhost:5173/soundboard.html). Drag a model to turn it, or play its
 animations and sounds in the gallery. The soundboard links to models for sounds that have one.
 
-While developing, http://localhost:5173/?found starts with every friend already found and following
-Bellamy, ready to bring home to the tower, and http://localhost:5173/?at=apples starts Bellamy at a
+While developing, http://localhost:5173/play?found starts with every friend already found and following
+Bellamy, ready to bring home to the tower, and http://localhost:5173/play?at=apples starts Bellamy at a
 game or landmark, by its name in [games.js](src/games.js) or [landmarks.js](src/landmarks.js).
-http://localhost:5173/?night starts just as it's got dark, with the lamps glowing, and
-http://localhost:5173/?mute starts with the sound off. Use them together, as in
+http://localhost:5173/play?night starts just as it's got dark, with the lamps glowing, and
+http://localhost:5173/play?mute starts with the sound off. Use them together, as in
 `?at=village&night&found&mute`.
 
-With an adventure saved in the same browser, [add `?return`](http://localhost:5173/?return) to see
+With an adventure saved in the same browser, [add `?return`](http://localhost:5173/play?return) to see
 the tower and **Keep playing** screen for a long break.
+
+## The homepage
+
+[index.html](index.html) and [src/site](src/site) are the homepage. Scrolling down it walks Bellamy
+once round Wibblewom, through all four seasons, a whole day and the hiding friends. The planet, the
+bells, the sun and the moon in [public/home](public/home) are pictures of the game's own models, and
+the clips are the game being played. With reduced motion, Wibblewom goes straight to each season, and
+a clip plays only when its button's pressed.
 
 ## The map
 
@@ -284,13 +299,14 @@ and that nowhere on dry land is far from anything. `npm run map` finds a spot fo
 landmark or kind of thing that isn't on the map yet, and puts it on the map, leaving everything
 else where it is.
 
-Add `?map` to the address, as in http://localhost:5173/?map, to see where Bellamy is on the map,
+Add `?map` to the address, as in http://localhost:5173/play?map, to see where Bellamy is on the map,
 and tap anything to see which it is and its line on the map.
 
 ## Counting play
 
-The game counts how it gets played, anonymously and without cookies, with PostHog, as its
-[privacy page](public/privacy.html) explains. Counting is built in only when the game is built with
+The homepage counts visits and the game counts how it gets played, anonymously and without cookies,
+with PostHog, as the [privacy page](public/privacy.html) explains. Opening either sends one
+`$pageview`, told apart by `$pathname`, which shows how many visitors go on to play. Counting is built in only when the game is built with
 a PostHog project key in `VITE_POSTHOG_KEY`, which on Vercel is an environment variable. Without it,
 nothing is counted, so to turn counting off, remove the variable and redeploy. Counts go to the
 site's own `/ingest`, which [vercel.json](vercel.json) passes on to PostHog's US cloud, and a copy

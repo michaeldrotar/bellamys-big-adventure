@@ -4,7 +4,7 @@ import { skyPlanets, sleepyMoon, smileySun } from './atmosphere.js';
 import { createBell } from './bell.js';
 import { skittle } from './bowling.js';
 import { bubble, tub, wand } from './bubbles.js';
-import { FIND_REACH, NOTES, WAVE_SPEED } from './choir.js';
+import { FIND_REACH, WAVE_SPEED } from './choir.js';
 import { layout, pickClearings } from './clearing.js';
 import { HOP_RATE, SWARMS, balloon, hopSquash, wingFlap } from './critters.js';
 import { modelId } from './dev-links.js';
@@ -22,6 +22,7 @@ import { SNOWBALL_CENTER, dandelion, leafPile, snowball, snowman, snowmanPop } f
 import { goldenBell } from './prizes.js';
 import { FALL, PROPS, jingleTower, layerMaterial, model } from './props.js';
 import { arch, rabbit, racingHop, racingSquash } from './race.js';
+import { NOTES } from './song.js';
 import { stone } from './stepping.js';
 import { berry, stretchTurtle, turtle } from './turtles.js';
 import { SPAWN, planetGround, ponds } from './world.js';

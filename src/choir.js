@@ -5,23 +5,14 @@ import { findHidingSpot, pickHidingSites } from './hunt.js';
 import { around, findWay } from './pathing.js';
 import { isBlocked, moundUnder, pushOut } from './physics.js';
 import { addSnooze } from './snooze.js';
+import { NOTES } from './song.js';
 import { NORTH, arcBetween, flatten, pointAt, standUp, stepFrom, tangentAt, travel, turnToward } from './sphere.js';
 import { groundAt } from './terrain.js';
 
-// Little ringers' bell friends: seven bells, each with its own colour and its own note of the
-// song, from the big low G to the little high A. They dash off to hide, each by a different game or
-// landmark round Wibblewom, potter about at their spots by day and fall asleep there at night. Bump into one, or ring
+// Little ringers' bell friends, one for each of the NOTES. They dash off to hide, each by a different
+// game or landmark round Wibblewom, potter about at their spots by day and fall asleep there at night. Bump into one, or ring
 // anywhere near it, to find it, awake or asleep, and it hops along behind Bellamy. Once they're all found, lead them to the
 // Jingle Tower and they join the choir there.
-export const NOTES = [
-  { name: 'G', freq: 392, color: 0xc77dff },
-  { name: 'C', freq: 523.25, color: 0xff5d73 },
-  { name: 'D', freq: 587.33, color: 0xff9f45 },
-  { name: 'E', freq: 659.25, color: 0xffe156 },
-  { name: 'F', freq: 698.46, color: 0x7be07b },
-  { name: 'high G', freq: 783.99, color: 0x5ec8ff },
-  { name: 'A', freq: 880, color: 0x7a7cff },
-];
 // How far a ring's wave spreads out over the ground from where it rang, and how fast. It finds one
 // once it reaches its rim, about this far out from its middle.
 export const FIND_REACH = 16;

@@ -1,5 +1,6 @@
 // The game used to live at playbellamy.com. Browsers keep saves per address, so the old address
-// sends them along in the link, and they are put in place here before the game reads them.
+// sends them along in the link, and they are put in place here before the game reads them. Older
+// links open the homepage, which puts them in place too, then goes on to the game.
 const OLD = 'https://www.playbellamy.com';
 const HEAD = '#moved=';
 const PREFIX = 'bellamys-big-adventure:';
@@ -26,7 +27,10 @@ export function settle(saves, storage) {
   storage.setItem(DONE, '1');
 }
 
-if (typeof location !== 'undefined' && location.hash?.startsWith(HEAD)) {
+// Whether this page was opened by a link from the old address.
+export const arriving = typeof location !== 'undefined' && Boolean(location.hash?.startsWith(HEAD));
+
+if (arriving) {
   const { hash } = location;
   history.replaceState(null, '', location.pathname + location.search);
   try {

@@ -6,10 +6,11 @@
   "description": "A musical hide-and-seek game on the tiny planet Wibblewom.",
   "scripts": {
     "dev": "vite --port 5173",
-    "build": "vite build",
+    "build": "vite build && vite build --mode homepage",
     "test": "vitest run",
     "map": "node scripts/map.js",
-    "media": "node scripts/media.js"
+    "media": "node scripts/media.js",
+    "pictures": "node scripts/pictures.js"
   },
   "dependencies": {
     "posthog-js": "1.457.11",

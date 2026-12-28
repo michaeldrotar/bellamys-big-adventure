@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FIND_REACH, NOTES, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, heardRing, hideFriends, nearestHiding, resumeFriends, saveFriends, wander } from '../src/choir.js';
+import { FIND_REACH, TOWER_REACH, bringHome, chimes, dashOff, findFriends, gathering, heardRing, hideFriends, nearestHiding, resumeFriends, saveFriends, wander } from '../src/choir.js';
+import { NOTES } from '../src/song.js';
 import { GAMES, createGames } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
 import { createRng } from '../src/noise.js';

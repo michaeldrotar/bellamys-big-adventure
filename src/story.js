@@ -1,8 +1,8 @@
-import { NOTES } from './choir.js';
 import {
   INK, PEGASUS, PONY, RAINBOW_CSS, art, bell, blanket, blob, bush, cloud, drawCloud, drawHeart, drawHouse, drawStar, drawTower, drawTree, fill, heart,
   horse, mountain, moon, oval, placed, planet, rainbow, rainfall, snooze, star, sun, tree, wing,
 } from './paper.js';
+import { NOTES } from './song.js';
 
 // The pop-up book's story, told without a word. The happy Pegasus isn't like the ponies: they race
 // while it naps, and dressing up as one of them doesn't help. Sad and alone, it sets off to look
