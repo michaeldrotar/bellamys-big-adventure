@@ -225,22 +225,6 @@ button {
 
 /* ---------- words ---------- */
 
-header {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 3;
-  padding: max(12px, env(safe-area-inset-top)) 16px;
-}
-
-.studio {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 0.6em;
-  font-weight: 600;
-  text-underline-offset: 0.2em;
-}
-
 main {
   position: relative;
   overflow-x: clip;
