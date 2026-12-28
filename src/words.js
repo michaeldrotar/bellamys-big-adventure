@@ -1,5 +1,5 @@
 // What the game says, with a picture first and a few words.
-// Each `icon` is one of the pictures drawn in index.html.
+// Each `icon` is one of the pictures drawn in play.html.
 
 export const SAY = {
   start: { icon: 'bell', text: 'Ring to find your friends!' },

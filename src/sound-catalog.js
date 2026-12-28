@@ -1,7 +1,6 @@
 import { lullabySeconds } from './audio.js';
-import { NOTES } from './choir.js';
 import { modelId } from './dev-links.js';
-import { BEAT, FLOWER_TUNE, ROUND_VOICES, notesBetween, roundBeats, roundPitch } from './song.js';
+import { BEAT, FLOWER_TUNE, NOTES, ROUND_VOICES, notesBetween, roundBeats, roundPitch } from './song.js';
 
 const VOICES = [
   ['bunny', 'Bunny'], ['bird', 'Bird'], ['duck', 'Duck'], ['penguin', 'Penguin'],

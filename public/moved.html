@@ -13,7 +13,7 @@
 <script>
 // Browsers keep saves per address, so this page sends them along to the new one.
 // The game there puts them in place, in src/moved.js. Nothing is deleted here.
-const url = 'https://bellamy.stayputgames.com' + location.pathname
+const url = 'https://bellamy.stayputgames.com/play'
 const mine = /^bellamys-big-adventure:/
 const saves = Object.fromEntries(
   Object.entries(localStorage).filter(([key]) => mine.test(key)),

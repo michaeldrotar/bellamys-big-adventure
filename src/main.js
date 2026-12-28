@@ -211,6 +211,8 @@ const held = (...codes) => codes.some((code) => keys.has(code));
 window.addEventListener('keydown', (event) => {
   // Shortcuts like ⌘A are for the browser, and a key pressed with ⌘ may never say it's let go.
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  // So are keys pressed on a link, or on the card that asks about leaving.
+  if (event.target.closest?.('a, dialog')) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
   if (!game.started) {
     if (event.code === 'Enter' || event.code === 'Space') start();
@@ -287,6 +289,10 @@ hud.onButton('seek-btn', () => hideAndSeek());
 hud.onButton('read-btn', () => read());
 hud.onButton('close-btn', () => reader.close());
 hud.onButton('anyway-btn', () => playAnyway());
+hud.onButton('leave-btn', () => {
+  keys.clear();
+  document.getElementById('leave').showModal();
+});
 hud.onButton('fullscreen-btn', () => toggleFullScreen());
 hud.onChoir((i) => playFriend(friends[i]));
 

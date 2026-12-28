@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NOTES } from '../src/choir.js';
-import { SONG_BEATS, notesBetween, roundBeats } from '../src/song.js';
+import { NOTES, SONG_BEATS, notesBetween, roundBeats } from '../src/song.js';
 
 describe('the song', () => {
   it('is sung by the bell friends, all seven of them', () => {

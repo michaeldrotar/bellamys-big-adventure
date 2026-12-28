@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { sent, settle } from '../src/moved.js';
 
 const KEY = 'bellamys-big-adventure:save';
@@ -10,6 +10,11 @@ function storage(start = {}) {
   const items = new Map(Object.entries(start));
   return { getItem: (key) => items.get(key) ?? null, setItem: (key, value) => items.set(key, value) };
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
 
 it('reads saves that the old address sends, and nobody else', () => {
   const yes = () => true;
@@ -35,4 +40,20 @@ it('puts them in place once, and keeps an adventure already begun here', () => {
   const begun = storage({ [KEY]: 'here' });
   settle(saves, begun);
   expect(begun.getItem(KEY)).toBe('here');
+});
+
+it.each(['/', '/play'])('puts them in place from a link that opens %s, and takes them out of the address', async (pathname) => {
+  const here = storage();
+  const replaceState = vi.fn();
+  vi.stubGlobal('location', new URL(link(saves), `https://bellamy.stayputgames.com${pathname}`));
+  vi.stubGlobal('document', { referrer: OLD });
+  vi.stubGlobal('history', { replaceState });
+  vi.stubGlobal('localStorage', here);
+  vi.resetModules();
+
+  const { arriving } = await import('../src/moved.js');
+
+  expect(arriving).toBe(true);
+  expect(here.getItem(KEY)).toBe(saves[KEY]);
+  expect(replaceState).toHaveBeenCalledWith(null, '', pathname);
 });

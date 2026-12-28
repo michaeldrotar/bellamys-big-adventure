@@ -25,7 +25,7 @@ export function slide(from, to) {
 // How a little bell at the top swings from its loop as it rings.
 const SWING = [{ transform: 'none' }, { transform: 'rotate(-28deg) scale(1.2)' }, { transform: 'rotate(20deg) scale(1.2)' }, { transform: 'none' }];
 
-// Show one of the pictures drawn in index.html in an <svg>'s <use>.
+// Show one of the pictures drawn in play.html in an <svg>'s <use>.
 function setIcon(svg, icon) {
   svg.querySelector('use').setAttribute('href', `#i-${icon}`);
 }

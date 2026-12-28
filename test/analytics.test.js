@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 it.each(['?untrack', '?fps&untrack'])('skips analytics with %s', async (search) => {
-  vi.stubGlobal('location', new URL(search, 'https://bellamy.stayputgames.com'));
+  vi.stubGlobal('location', new URL(search, 'https://bellamy.stayputgames.com/play'));
   const { track } = await import('../src/analytics.js');
 
   track('$pageview');
@@ -30,7 +30,7 @@ it.each(['?untrack', '?fps&untrack'])('skips analytics with %s', async (search) 
 });
 
 it('tracks the pageview with an unrelated query parameter', async () => {
-  vi.stubGlobal('location', new URL('?fps', 'https://bellamy.stayputgames.com'));
+  vi.stubGlobal('location', new URL('?fps', 'https://bellamy.stayputgames.com/play'));
   const { track } = await import('../src/analytics.js');
 
   track('$pageview');
