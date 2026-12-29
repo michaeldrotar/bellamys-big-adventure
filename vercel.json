@@ -3,11 +3,15 @@
   "git": { "deploymentEnabled": false },
   "framework": "vite",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/:page(play|privacy|terms)/", "destination": "/:page", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/", "has": [{ "type": "host", "value": "www.playbellamy.com" }], "destination": "/moved.html" },
     { "source": "/play", "has": [{ "type": "host", "value": "www.playbellamy.com" }], "destination": "/moved.html" },
     { "source": "/", "destination": "/home.html" },
     { "source": "/play", "destination": "/bellamys-big-adventure.html" },
+    { "source": "/:page(privacy|terms)", "destination": "/:page.html" },
     { "source": "/ingest/(.*)", "destination": "https://us.i.posthog.com/$1" }
   ]
 }
