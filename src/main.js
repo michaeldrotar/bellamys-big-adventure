@@ -4,6 +4,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { adventureSave, longBreak, resumePosition, savedVector } from './adventure.js';
+import { createAlbum } from './album.js';
 import { track } from './analytics.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createAudio } from './audio.js';
@@ -133,6 +134,25 @@ const savedVolume = (() => {
 heard(savedVolume === null ? audio.volume : audio.setVolume(Number(savedVolume)));
 // While developing, `?mute` starts it hushed, still keeping how loud it was for next time.
 if (import.meta.env.DEV && query.has('mute')) hud.setVolume(audio.setVolume(0));
+const album = createAlbum({
+  canvas, audio,
+  say: (text) => hud.toast({ icon: 'photos', text }),
+  taken: () => tally.count('photos_taken'),
+});
+function openAlbum() {
+  keys.clear();
+  album.open();
+}
+// Say cheese! Bellamy turns round to the camera, which stays just where it is, and strikes a pose,
+// holding still, and the photo's taken when the pose is at its best, `shot` seconds from now.
+let shot = 0;
+function takePhoto() {
+  if (bell.posing || !album.ready()) return;
+  clearGoal();
+  bell.object.updateMatrixWorld();
+  const toCamera = bell.object.worldToLocal(tmp.copy(camera.position));
+  shot = bell.pose(Math.atan2(toCamera.x, toCamera.z));
+}
 const bits = createBits(scene);
 const rain = createRain(scene, world.clouds);
 const play = createPlay(world, createRng(5));
@@ -232,6 +252,8 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Enter') hideAndSeek();
   if (event.code === 'KeyR') ring();
   if (event.code === 'KeyB' && nearBook()) read();
+  if (event.code === 'KeyP') takePhoto();
+  if (event.code === 'KeyL') openAlbum();
   // Number keys play the bell friends at home, from the big low one up.
   const key = /^Digit([1-7])$/.exec(event.code);
   if (key) playFriend(friends[key[1] - 1]);
@@ -296,6 +318,8 @@ hud.onButton('leave-btn', () => {
   document.getElementById('leave').showModal();
 });
 hud.onButton('fullscreen-btn', () => toggleFullScreen());
+hud.onButton('photo-btn', () => takePhoto());
+hud.onButton('album-btn', () => openAlbum());
 hud.onChoir((i) => playFriend(friends[i]));
 
 // Fill whatever room the browser gives the game, as the phone turns, goes full screen, or slides
@@ -815,6 +839,8 @@ function updatePlayer(dt) {
     stepLeft: held('KeyQ'),
     stepRight: held('KeyE'),
   });
+  // Bellamy holds still while it poses for a photo.
+  if (bell.posing) Object.assign(intent, { ahead: 0, strafe: 0, turn: 0 });
   // Turn on the spot, and walk forward or back along the way the bell faces or step sideways.
   player.heading.applyAxisAngle(up, intent.turn * TURN_SPEED * dt);
   right.crossVectors(player.heading, up);
@@ -831,7 +857,7 @@ function updatePlayer(dt) {
   const grip = 1 - Math.exp(-GRIP[player.grounded ? (player.liquid === 'ice' ? 'ice' : 'ground') : 'air'] * dt);
   player.vel.lerp(wish.multiplyScalar(speed), grip);
 
-  if (jumpQueued && player.grounded) {
+  if (jumpQueued && player.grounded && !bell.posing) {
     player.vy = JUMP;
     player.grounded = false;
     audio.hop();
@@ -1334,10 +1360,10 @@ function insideHouse(point) {
 
 function updateCamera(dt) {
   up.copy(player.dir);
-  // The camera swings back round behind the bell whenever it isn't being dragged, and rises while
-  // friends follow the bell, so they don't hide it, and while it rides the Pegasus, to look down
-  // over Wibblewom.
-  if (game.started && !drag) {
+  // The camera swings back round behind the bell whenever it isn't being dragged, or holding still
+  // for Bellamy to pose for a photo, and rises while friends follow the bell, so they don't hide it,
+  // and while it rides the Pegasus, to look down over Wibblewom.
+  if (game.started && !drag && !bell.posing) {
     turnToward(view.forward, player.heading, up, 1 - Math.exp(-6 * dt));
     const pitch = CAMERA.pitch + (friends.some((f) => f.state === 'following') ? 0.28 : 0) + (ride.horse.rider ? 0.3 : 0);
     view.pitch += (pitch - view.pitch) * (1 - Math.exp(-2 * dt));
@@ -1536,6 +1562,7 @@ function frame(now) {
     swimming: player.grounded && player.liquid === 'water',
     sliding: player.grounded && player.liquid === 'ice',
   });
+  if (shot > 0 && (shot -= dt) <= 0) album.snap();
 
   const dark = darkness(sun.height);
   world.update(elapsed, dt, player, dark, critterSays);
@@ -1565,6 +1592,7 @@ function frame(now) {
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   world.cull(camera, atmosphere.light, play.cull);
   composer.render();
+  album.drawn();
   if (game.started && !devStart && Date.now() - savedAt >= SAVE_EVERY) saveAdventure();
   updateFps?.(now);
   mapLabel?.here(`Bellamy: ${onMap(player.dir).join(', ')}`);

@@ -551,6 +551,13 @@ export function createAudio({ previewOnly = false } = {}) {
       noiseBurst({ duration: 0.38, type: 'bandpass', from: 1500, to: 3600, gain: 0.13, out });
       noiseBurst({ duration: 0.09, attack: 0.008, type: 'lowpass', from: 700, to: 260, gain: 0.22, when: 0.4, out });
     },
+    // A camera taking a photo: the shutter clicking open and clacking shut.
+    shutter(out = sfx) {
+      if (!ready()) return;
+      noiseBurst({ duration: 0.035, attack: 0.003, type: 'highpass', from: 5000, to: 3500, gain: 0.14, out });
+      noiseBurst({ duration: 0.06, attack: 0.004, type: 'bandpass', from: 2200, to: 900, gain: 0.18, when: 0.08, out });
+      glide({ wave: 'triangle', from: 1500, to: 800, length: 0.05, gain: 0.06, when: 0.08, out });
+    },
     // A little crowd going hooray and clapping.
     hooray(out = sfx) {
       if (!ready()) return;

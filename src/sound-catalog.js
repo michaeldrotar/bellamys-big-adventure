@@ -70,6 +70,7 @@ export function soundCatalog(audio) {
       models: ['site-waterfall'], description: 'A stream changing Bellamy’s color.',
     }),
     sound('Game effects', 'Finish cheer', (out) => audio.finishCheer(1, 0, out), 3500, { models: ['racing-bunny', 'site-race'] }),
+    sound('Game effects', 'Camera shutter', (out) => audio.shutter(out), 1500, { description: 'Taking a photo.' }),
     sound('Game effects', 'Old oak grumble', (out) => {
       audio.call('oak', 'chatter', 1, 0, out);
       audio.rustle(out);
