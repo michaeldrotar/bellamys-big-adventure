@@ -34,6 +34,8 @@ async function connect() {
     advanced_disable_flags: true,
     request_queue_config: { flush_interval_ms: 5000 },
   });
+  // vercel.json redirects addresses that end in a slash, and PostHog takes this one without it.
+  posthog.analyticsDefaultEndpoint = '/e';
   // Whether the game was opened from a home screen, like an app, or in the browser.
   const app = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
   // Nor does PostHog work out roughly where the player is from their IP address.
