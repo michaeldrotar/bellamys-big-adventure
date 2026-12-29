@@ -7,6 +7,20 @@ const LIP = 0.32;
 // How much bigger the eyes are than a plain sphere 0.15 across.
 const EYE = 1.13;
 
+// Poses for a photo, one picked at random each time: a skip up into the air, a smile and a wave, a
+// wink and a grin, and a cheesy grin with jazz hands. Each says how its eyes and mouth look, how
+// high each arm goes, from 0 by its side to 1 up in the air, which arms wave, and how far it leans.
+const POSES = [
+  { eyes: 'happy', mouth: 'grin', arms: [1, 1], wave: [false, false], lean: 0, skip: true },
+  { eyes: 'open', mouth: 'smile', arms: [0.1, 1.1], wave: [false, true], lean: 0.14 },
+  { eyes: 'wink', mouth: 'grin', arms: [1.2, -0.2], wave: [false, false], lean: -0.16 },
+  { eyes: 'happy', mouth: 'cheese', arms: [0.6, 0.6], wave: [true, true], lean: 0 },
+];
+// When a pose turns round to the camera, strikes the pose, is at its best for the photo, lets go of
+// it and has turned back, in seconds. A skip leaps from `leap` to `land`, `height` high.
+const POSE = { turned: 0.3, struck: 0.5, best: 0.75, letGo: 1.05, done: 1.5, leap: 0.5, land: 1, height: 0.6 };
+const ease = THREE.MathUtils.smoothstep;
+
 // A soft line round something `color`: a darker shade of the same colour.
 const lineFor = (color) => new THREE.Color(color).multiplyScalar(0.42).getHex();
 
@@ -30,8 +44,11 @@ const mesh = (geometry, material, { cast = false, scale, at, rot } = {}) => {
 // its own `color`.
 export function createBell({ color = 0xffcf3d } = {}) {
   const root = new THREE.Group();
+  // All of it, feet and all, to turn round to the camera for a photo.
+  const stance = new THREE.Group();
   const body = new THREE.Group();
-  root.add(body);
+  root.add(stance);
+  stance.add(body);
 
   const line = lineFor(color);
   const gold = rimmed(new THREE.MeshToonMaterial({ color, emissive: 0x3a2200, gradientMap: toonGradient() }));
@@ -79,7 +96,7 @@ export function createBell({ color = 0xffcf3d } = {}) {
     const foot = mesh(new THREE.SphereGeometry(1, 14, 10), toon(0xff9f45), { cast: true, scale: [0.22, 0.13, 0.32] });
     foot.position.set(side * 0.38, 0.12, 0.12);
     addOutline(foot, 1.08, lineFor(0xff9f45));
-    root.add(foot);
+    stance.add(foot);
     return foot;
   });
 
@@ -112,7 +129,14 @@ export function createBell({ color = 0xffcf3d } = {}) {
   const smile = mesh(new THREE.TorusGeometry(0.09, 0.026, 8, 16, Math.PI), ink, { at: onFace(0.37, 0, 0), rot: [-0.1, 0, Math.PI] });
   const gasp = mesh(new THREE.SphereGeometry(0.09, 12, 10), ink, { at: onFace(0.36, 0, -0.02), scale: [0.9, 1.1, 0.5] });
   gasp.add(mesh(new THREE.SphereGeometry(0.05, 8, 6), toon(0xff6f91), { at: new THREE.Vector3(0, -0.04, 0.05), scale: [1, 0.6, 0.5] }));
-  face.add(smile, gasp);
+  // A big open grin with a tongue, and, wider, a cheesy one showing its teeth, sat flat on the face.
+  const grin = mesh(new THREE.CircleGeometry(0.12, 24, Math.PI, Math.PI), ink, { at: onFace(0.38, 0, 0.012), rot: [-0.24, 0, 0] });
+  const teeth = mesh(new THREE.PlaneGeometry(0.19, 0.035), toon(0xffffff), { at: new THREE.Vector3(0, -0.02, 0.002) });
+  grin.add(
+    mesh(new THREE.CircleGeometry(0.045, 16), toon(0xff6f91), { at: new THREE.Vector3(0, -0.075, 0.001), scale: [1.3, 0.8, 1] }),
+    teeth,
+  );
+  face.add(smile, gasp, grin);
   body.add(face);
 
   let phase = 0;
@@ -125,6 +149,10 @@ export function createBell({ color = 0xffcf3d } = {}) {
   // How far the arms are raised, from 0 down by its sides to 1 up in the air.
   let raised = 0;
   let hat = null;
+  // The pose it's striking for a photo, how long it's been striking it, and which way it turns to
+  // face the camera, and the pose it struck last.
+  let posing = null;
+  let struck = null;
 
   return {
     object: root,
@@ -148,6 +176,18 @@ export function createBell({ color = 0xffcf3d } = {}) {
       spin = 1;
       joy = 1;
     },
+    // Turn round `toward` the camera, by that much from the way it faces, and strike a pose for a
+    // photo, picked at random but never the same one twice running. Returns how many seconds it'll
+    // be till the pose is at its best.
+    pose(toward) {
+      const choices = POSES.filter((kind) => kind !== struck);
+      struck = choices[Math.floor(Math.random() * choices.length)];
+      posing = { kind: struck, t: 0, toward, landed: false };
+      return POSE.best;
+    },
+    get posing() {
+      return posing !== null;
+    },
     // Put on a `hat` that sits on the bell's crown, in place of its loop, or take it off with none.
     // Returns the hat it had on.
     wear(next) {
@@ -161,6 +201,19 @@ export function createBell({ color = 0xffcf3d } = {}) {
     // `asleep`, it breathes slowly with its eyes shut. `swimming`, it bobs and paddles its feet;
     // `sliding`, it leans back and holds its feet still.
     animate({ t, dt, speed, grounded, vy, surprised = false, asleep = false, swimming = false, sliding = false }) {
+      if (posing && (posing.t += dt) >= POSE.done) posing = null;
+      const p = posing?.t ?? 0;
+      const kind = posing?.kind;
+      // How far round to the camera it's turned, and how much of the pose it's striking, each 0 to 1.
+      const round = posing ? ease(p, 0, POSE.turned) * (1 - ease(p, POSE.done - POSE.turned, POSE.done)) : 0;
+      const strike = posing ? ease(p, POSE.turned - 0.1, POSE.struck) * (1 - ease(p, POSE.letGo, POSE.letGo + 0.2)) : 0;
+      const leap = (p - POSE.leap) / (POSE.land - POSE.leap);
+      if (kind?.skip && leap >= 1 && !posing.landed) {
+        posing.landed = true;
+        squash = Math.max(squash, 0.5);
+      }
+      stance.rotation.y = round * (posing?.toward ?? 0);
+      stance.position.y = kind?.skip && leap > 0 && leap < 1 ? 4 * leap * (1 - leap) * POSE.height : 0;
       const moving = Math.min(1, speed / 6);
       phase += sliding ? 0 : dt * (swimming ? 13 : (7 + speed * 1.4) * (grounded ? 1 : 0.2));
       const hop = swimming ? Math.sin(t * 3) * 0.06 : grounded && !sliding ? Math.abs(Math.sin(phase)) * 0.2 * moving : 0;
@@ -176,7 +229,7 @@ export function createBell({ color = 0xffcf3d } = {}) {
       body.rotation.x = sliding ? -0.14 * moving : moving * (swimming ? 0.3 : 0.16);
       body.rotation.y = (1 - (1 - spin) ** 3) * Math.PI * 2;
       body.rotation.z = (swimming ? Math.sin(t * 2.5) * 0.1 : sliding ? Math.sin(t * 5) * 0.06 * moving : Math.sin(phase) * 0.09 * moving)
-        + Math.sin(t * 28) * wobble * 0.22 + (asleep ? 0.12 : 0);
+        + Math.sin(t * 28) * wobble * 0.22 + (asleep ? 0.12 : 0) + strike * (kind?.lean ?? 0);
       clapper.position.x = Math.sin(phase + 1) * 0.06 * moving;
       feet.forEach((foot, i) => {
         const step = Math.sin(phase + i * Math.PI) * (swimming ? 1 : moving);
@@ -190,18 +243,29 @@ export function createBell({ color = 0xffcf3d } = {}) {
       arms.forEach((arm, i) => {
         const side = i ? 1 : -1;
         arm.rotation.x = -Math.sin(phase + i * Math.PI) * (swimming ? 1 : moving) * 0.7;
-        arm.rotation.z = side * (0.75 + raised * (1.3 + Math.sin(t * 18) * 0.2 * Math.min(1, joy * 2)));
+        const usual = side * (0.75 + raised * (1.3 + Math.sin(t * 18) * 0.2 * Math.min(1, joy * 2)));
+        const posed = kind ? side * (0.75 + kind.arms[i] * 1.3 + (kind.wave[i] ? Math.sin(t * 14) * 0.35 : 0)) : 0;
+        arm.rotation.z = THREE.MathUtils.lerp(usual, posed, strike);
       });
-      smile.visible = !airborne && !asleep;
-      gasp.visible = airborne || asleep;
+      // Striking a pose, its face is the pose's.
+      const look = strike > 0.5 ? kind : null;
+      const mouth = look?.mouth ?? (airborne || asleep ? 'gasp' : 'smile');
+      smile.visible = mouth === 'smile';
+      smile.scale.setScalar(look ? 1.3 : 1);
+      gasp.visible = mouth === 'gasp';
       gasp.scale.set(0.9, 1.1, 0.5).multiplyScalar(asleep ? 0.75 + Math.sin(t * 1.6) * 0.25 : 1);
+      grin.visible = mouth === 'grin' || mouth === 'cheese';
+      grin.scale.x = mouth === 'cheese' ? 1.35 : 1;
+      teeth.visible = mouth === 'cheese';
       blink -= dt;
-      const closed = blink < 0.12;
+      const closed = blink < 0.12 && !look;
+      const eyes = look?.eyes ?? (asleep ? 'sleepy' : joy > 0 ? 'happy' : 'open');
       openEyes.forEach((eye, i) => {
-        eye.visible = joy <= 0 && !asleep;
+        const shut = eyes === 'happy' || (eyes === 'wink' && i === 0);
+        eye.visible = eyes !== 'sleepy' && !shut;
         eye.scale.y = (closed ? 0.15 : 1.3) * EYE;
-        happyEyes[i].visible = joy > 0 && !asleep;
-        sleepyEyes[i].visible = asleep;
+        happyEyes[i].visible = shut;
+        sleepyEyes[i].visible = eyes === 'sleepy';
       });
       if (blink < 0) blink = 2 + Math.random() * 3;
     },

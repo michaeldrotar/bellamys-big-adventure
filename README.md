@@ -139,6 +139,8 @@ call out at night.
 | <kbd>B</kbd>, or tap or click the book | Read the pop-up book, when Bellamy's near it |
 | Left and right arrows, or swipe | Turn the book's pages |
 | <kbd>Esc</kbd> or the close button | Put the book back |
+| <kbd>P</kbd> or the camera button | Take a photo |
+| <kbd>L</kbd> or the album button | Look at the photos |
 | <kbd>M</kbd> | Hush, or turn the sound back up |
 | <kbd>Enter</kbd> | Hide and seek, once everyone's home |
 | Drag | Turn |
@@ -150,7 +152,7 @@ call out at night.
 | Slide across the bells at the top | Ring each one along the way |
 
 On a phone or tablet, move with the thumbstick, drag anywhere else to turn, and tap the round
-buttons to jump, ring and read. Phones play sideways: held upright, the start card asks to turn the phone,
+buttons to jump, ring, read and take photos. Phones play sideways: held upright, the start card asks to turn the phone,
 and if it won't turn, Play anyway starts the game upright. Where the browser allows it, a button
 beside the sound takes the whole screen, hiding the browser's bars and turning a phone sideways, and
 gives it back; iPhones don't allow it. Added to a home screen, the game opens like an app, without the
@@ -180,6 +182,14 @@ so you can still see Bellamy.
 The slider in the top corner sets how loud the game is, and the speaker next to it hushes it. The
 game remembers how loud you like it for next time. The sound fades away while you're off in another
 tab or app, and softly picks up again when you come back.
+
+Press the camera button and Bellamy turns round to face the camera, which stays just where it is,
+and strikes a pose, picked at random: a skip into the air, a smile and a wave, a wink and a grin, or
+a cheesy grin. With a click and a flash, the photo comes out as a Polaroid, shows for a moment, and
+flies into the album, kept in the browser exactly as it was taken, however the game changes later.
+The album holds 50; once it's full, let one go to make room. Tap a photo to see it big, then save
+it, share it where the device can, or remove it, with a card asking first. Each photo is a picture
+like any other, so it can be copied or saved straight from it too.
 
 Bellamy walks right up and over little pebbles, snow lumps and pumpkins. Walk into a bigger one
 and Bellamy hops up to stand on top of it, and walk or jump onto a mushroom to bounce high into the
