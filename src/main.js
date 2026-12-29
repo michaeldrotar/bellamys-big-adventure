@@ -387,9 +387,9 @@ function tapPerch(far, ground) {
   return hit ?? (ground && bumped(up, ground, bell.radius));
 }
 
-// With ?map, tap anything on the map to see which it is and its line on the map, or a game or
-// landmark's clearing, or else the ground, to see where it is.
-const mapLabel = query.has('map') ? createMapLabel() : null;
+// While developing, with `?map`, tap anything on the map to see which it is and its line on the map,
+// or a game or landmark's clearing, or else the ground, to see where it is.
+const mapLabel = import.meta.env.DEV && query.has('map') ? createMapLabel() : null;
 const mapped = world.patches.filter((mesh) => mesh.userData.kind);
 function tapMap(far, ground) {
   const hit = raycaster.intersectObjects(mapped, false).find((h) => h.distance < far + 1);
@@ -1394,7 +1394,7 @@ function updateCamera(dt) {
 
 /* ---------- loop ---------- */
 
-const updateFps = query.has('fps') ? createFpsCounter() : null;
+const updateFps = import.meta.env.DEV && query.has('fps') ? createFpsCounter() : null;
 let last = performance.now();
 let elapsed = 0;
 // Seconds into Wibblewom's day, counted from sunrise. Play starts at noon, with the sun high up, or,
