@@ -610,13 +610,15 @@ function wetAround(dir, r) {
 // A landmark known by its `name`, in `season`, a clearing `r` round with nothing growing in it out
 // to `bare`, where `build(world, ground, site)` stands everything there and returns how it `move`s,
 // with the bell about, and answers a `ring`, if it does, telling `on` what happens, as the games do.
-// It may `rate` the spots it could go, as a clearing does.
-const landmark = (name, season, r, bare, build, rate) => ({
+// It may `rate` the spots it could go, as a clearing does, and stand `high` enough that the camera
+// backs away to take it all in.
+const landmark = (name, season, r, bare, build, { rate, high } = {}) => ({
   name,
   season,
   r,
   bare: (d) => d < bare,
   rate,
+  high,
   create(world, site) {
     const ground = layout(site);
     // The bell starts at the edge of the clearing, in front, where faces and doors look out.
@@ -627,11 +629,11 @@ const landmark = (name, season, r, bare, build, rate) => ({
 
 export const LANDMARKS = [
   // Its golden bells chime softly down the scale.
-  landmark('blossom_tree', 'spring', 8, 2.1, giant(1.6, bigBlossom, tune([783.99, 659.25, 587.33, 523.25, 440, 392], 0.18, 0.1))),
-  landmark('sunflower', 'summer', 4.5, 1.1, giant(0.6, () => ({ tree: bigSunflower() }), tune([523.25, 659.25, 783.99]))),
-  landmark('oak', 'autumn', 9, 5, grumpyOak),
+  landmark('blossom_tree', 'spring', 8, 2.1, giant(1.6, bigBlossom, tune([783.99, 659.25, 587.33, 523.25, 440, 392], 0.18, 0.1)), { high: 17 }),
+  landmark('sunflower', 'summer', 4.5, 1.1, giant(0.6, () => ({ tree: bigSunflower() }), tune([523.25, 659.25, 783.99])), { high: 17 }),
+  landmark('oak', 'autumn', 9, 5, grumpyOak, { high: 16.5 }),
   // It dances, then its fairy lights twinkle to Jingle Bells.
-  landmark('pine', 'winter', 7, 1.5, giant(1, bigPine, tune([659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0, 659.25, 783.99, 523.25, 587.33, 659.25], 0.18, 0.1), true)),
+  landmark('pine', 'winter', 7, 1.5, giant(1, bigPine, tune([659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0, 659.25, 783.99, 523.25, 587.33, 659.25], 0.18, 0.1), true), { high: 19.5 }),
   landmark('fairy_ring', 'autumn', 10.5, 6, fairyRing),
   landmark('standing_stones', 'summer', 9, 6, standingStones),
   landmark('candy_canes', 'winter', 8, 0, caneGrove),
@@ -639,7 +641,7 @@ export const LANDMARKS = [
   landmark('village', 'winter', 13.5, 6.7, village),
   landmark('popup_book', 'spring', 6, 4.2, popupBook),
   // Up on a hill: the higher the better, so long as the top's flat enough.
-  landmark('windmill', 'spring', 4.5, 2.5, windmill, (dir, bumps) => bumps - 1.5 * heightAt(dir)),
+  landmark('windmill', 'spring', 4.5, 2.5, windmill, { high: 10, rate: (dir, bumps) => bumps - 1.5 * heightAt(dir) }),
   // Right by a pond, the bigger the better.
-  landmark('lighthouse', 'summer', 4, 2.6, lighthouse, (dir, bumps) => bumps - 4 * wetAround(dir, 4)),
+  landmark('lighthouse', 'summer', 4, 2.6, lighthouse, { high: 12.5, rate: (dir, bumps) => bumps - 4 * wetAround(dir, 4) }),
 ];
