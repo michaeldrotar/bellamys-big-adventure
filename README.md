@@ -175,9 +175,11 @@ a pebble or a snow lump, or the ground right up against one, even the big flat s
 of the summer stone circle, and Bellamy goes and stands on top of it. It's the same with the
 machine's big red button, a turtle, a bell stepping stone or a mole peeking out.
 
-The camera always follows behind Bellamy, swinging back round after you look about. Whenever a
-house, a tree, the tower or something else big comes between them, it opens a soft round window
-so you can still see Bellamy.
+The camera always follows behind Bellamy, swinging back round after you look about. Coming up to
+a giant tree, the windmill or the lighthouse, it slowly backs away and looks up, so you can see
+the whole thing from top to bottom with Bellamy at its foot. Whenever a house, a tree, the tower
+or something else big comes between them, it opens a soft round window so you can still see
+Bellamy.
 
 The slider in the top corner sets how loud the game is, and the speaker next to it hushes it. The
 game remembers how loud you like it for next time. The sound fades away while you're off in another

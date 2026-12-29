@@ -10,7 +10,7 @@ import { createAtmosphere } from './atmosphere.js';
 import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, SUDS, createBits } from './bits.js';
-import { reach } from './camera.js';
+import { reach, tallestNear } from './camera.js';
 import { FIND_REACH, FLOAT, SEND_OFF, TOUCH_REACH, TOWER_REACH, WAVE_SPEED, bringHome, chimes, createFriendModels, findFriends, found, gathering, heardRing, hideFriends, hideout, nearestHiding, resumeFriends, saveFriends, waveReach } from './choir.js';
 import { readIntent } from './controls.js';
 import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
@@ -184,7 +184,7 @@ const player = {
   floating: false,
 };
 const CAMERA = { pitch: 0.36, distance: 11 };
-const view = { forward: player.heading.clone(), ...CAMERA, reach: CAMERA.distance, target: new THREE.Vector3() };
+const view = { forward: player.heading.clone(), ...CAMERA, reach: CAMERA.distance, target: new THREE.Vector3(), tall: 0 };
 const game = {
   ready: false, started: false, won: false,
   ringCooldown: 0, nudgeCooldown: 0,
@@ -1369,13 +1369,19 @@ function updateCamera(dt) {
     view.pitch += (pitch - view.pitch) * (1 - Math.exp(-2 * dt));
   }
   flatten(view.forward, up).normalize();
-  tmp.copy(bell.object.position).addScaledVector(up, 1.6);
+  // Near something too tall to see the top of, the camera slowly looks further up and backs away
+  // to take in all of it as well as the bell, unless the bell's up in the air on the Pegasus or
+  // floating down from it.
+  const tall = ride.horse.rider || player.floating ? 0 : tallestNear(player.dir, world.sites);
+  view.tall += (tall - view.tall) * (1 - Math.exp(-1.5 * dt));
+  tmp.copy(bell.object.position).addScaledVector(up, Math.max(1.6, view.tall / 2));
   view.target.lerp(tmp, 1 - Math.exp(-10 * dt));
+  const distance = Math.max(view.distance, view.tall * 1.25);
   // Jump in closer, or out past a house, straight away when the camera would be inside a wall,
   // and ease back once it's clear.
   back.copy(view.forward).multiplyScalar(-Math.cos(view.pitch)).addScaledVector(up, Math.sin(view.pitch));
-  const room = reach(view.target, back, view.distance, insideHouse);
-  view.reach = room > view.distance ? room : Math.min(room, THREE.MathUtils.lerp(view.reach, room, 1 - Math.exp(-3 * dt)));
+  const room = reach(view.target, back, distance, insideHouse);
+  view.reach = room > distance ? room : Math.min(room, THREE.MathUtils.lerp(view.reach, room, 1 - Math.exp(-3 * dt)));
   camera.position.copy(view.target).addScaledVector(back, view.reach);
   // Keep the camera above the ground.
   const floor = groundAt(tmp.copy(camera.position).normalize()).height + 0.8;
