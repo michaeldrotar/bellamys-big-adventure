@@ -1,4 +1,4 @@
-import { createAudio } from './audio.js';
+import { createAudio, hushes } from './audio.js';
 
 const VOLUME_KEY = 'bellamys-big-adventure:soundboard-volume';
 
@@ -21,12 +21,19 @@ export function previewAudio(slider, note) {
     audio.setVolume(Number(slider.value));
     update();
   });
-  slider.addEventListener('change', () => {
+  function keep() {
     try {
       localStorage.setItem(VOLUME_KEY, slider.value);
     } catch {
-      // The slider already applied the volume for this visit.
+      // The volume's already set for this visit.
     }
+  }
+  slider.addEventListener('change', keep);
+  window.addEventListener('keydown', (event) => {
+    if (!hushes(event)) return;
+    audio.toggleMute();
+    update();
+    keep();
   });
   update();
   return audio;

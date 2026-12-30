@@ -24,6 +24,10 @@ const LOUDEST = 0.9;
 const HIDE_FADE = 0.08;
 const SHOW_FADE = 0.4;
 const REST_AFTER = { hidden: HIDE_FADE * 5, hushed: 12 };
+// Hushing it cuts everything off, echoes and all, with a fade only long enough not to click, in
+// seconds, and turning it up or down is nearly as quick, as a time constant.
+const HUSH = 0.015;
+const TURN = 0.03;
 // Critters' calls, and the old oak's grumbles: a little glide in pitch through a `wave`, said
 // through a mouth `formant` if they have one, and said more times, higher, the more there is to say.
 const VOICES = {
@@ -37,6 +41,11 @@ const VOICES = {
 };
 const SAYINGS = { hi: { times: 1, lift: 1 }, chatter: { times: 2, lift: 0.92 }, hello: { times: 2, lift: 1.1 }, giggle: { times: 4, lift: 1.25 } };
 const BELL_PARTIALS = [[0.5, 0.45], [1, 1], [1.19, 0.55], [1.5, 0.45], [2, 0.4], [2.5, 0.22], [2.66, 0.2], [3.01, 0.15], [4.1, 0.08]];
+
+// Whether a key press asks to hush the sound or turn it back up: M, unless it's held down, part of a
+// shortcut like ⌘M, or typed in a text field.
+export const hushes = (event) => event.code === 'KeyM' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey
+  && !event.target?.closest?.('input:not([type=range], [type=checkbox]), textarea, select, [contenteditable]');
 
 export function createAudio({ previewOnly = false } = {}) {
   let ctx = null;
@@ -62,7 +71,10 @@ export function createAudio({ previewOnly = false } = {}) {
   let resting;
   const level = () => LOUDEST * volume * volume;
   // Fade to how loud it should be, silent while hidden, with a time constant of `seconds`.
-  const fade = (seconds) => master.gain.setTargetAtTime(hidden ? 0 : level(), ctx.currentTime, seconds);
+  function fade(seconds) {
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setTargetAtTime(hidden ? 0 : level(), ctx.currentTime, seconds);
+  }
   // The music, and how loud it plays: it hushes while the bell friends' song is heard.
   let music;
   let musicLevel = 1;
@@ -354,7 +366,8 @@ export function createAudio({ previewOnly = false } = {}) {
     volume = Math.min(1, Math.max(0, next)) || 0;
     if (volume > 0) unhushed = volume;
     if (ctx) {
-      fade(0.05);
+      fade(volume ? TURN : HUSH / 5);
+      if (volume === 0) master.gain.setValueAtTime(0, ctx.currentTime + HUSH);
       settle();
     }
     return volume;

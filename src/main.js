@@ -3,7 +3,7 @@ import { adventureSave, longBreak, resumePosition, savedVector } from './adventu
 import { createAlbum } from './album.js';
 import { track } from './analytics.js';
 import { createAtmosphere } from './atmosphere.js';
-import { createAudio } from './audio.js';
+import { createAudio, hushes } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, SUDS, createBits } from './bits.js';
 import { reach, tallestNear } from './camera.js';
@@ -232,6 +232,7 @@ const held = (...codes) => codes.some((code) => keys.has(code));
 window.addEventListener('keydown', (event) => {
   // Shortcuts like ⌘A are for the browser, and a key pressed with ⌘ may never say it's let go.
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (hushes(event)) heard(audio.toggleMute());
   // So are keys pressed on a link, or on the card that asks about leaving.
   if (event.target.closest?.('a, dialog')) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
@@ -240,7 +241,6 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   tally.used(/^Digit/.test(event.code) ? 'number_keys' : 'keys');
-  if (event.code === 'KeyM' && !event.repeat) heard(audio.toggleMute());
   if (reader.reading) {
     if (!event.repeat) reader.key(event.code);
     return;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAudio } from '../src/audio.js';
+import { createAudio, hushes } from '../src/audio.js';
 
 // Stands in for any part of the browser's sound, counting the tones started.
 let started, refuse;
@@ -69,5 +69,19 @@ describe('when a phone refuses to play sound', () => {
     await settle();
     audio.ring();
     expect(started).toBeGreaterThan(0);
+  });
+});
+
+describe('hushing with the M key', () => {
+  const on = (selector) => ({ closest: (list) => (list.split(', ').includes(selector) ? {} : null) });
+  const press = (state) => hushes({ code: 'KeyM', repeat: false, metaKey: false, ctrlKey: false, altKey: false, target: on('button'), ...state });
+
+  it('hushes from anywhere but a text field', () => {
+    expect(press({})).toBe(true);
+    expect(press({ target: on('textarea') })).toBe(false);
+  });
+
+  it('leaves other keys, shortcuts and a key held down alone', () => {
+    for (const state of [{ code: 'KeyN' }, { metaKey: true }, { ctrlKey: true }, { altKey: true }, { repeat: true }]) expect(press(state)).toBe(false);
   });
 });

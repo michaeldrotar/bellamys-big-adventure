@@ -1,5 +1,5 @@
 import { track } from '../analytics.js';
-import { createAudio } from '../audio.js';
+import { createAudio, hushes } from '../audio.js';
 import { arriving } from '../moved.js';
 import { NOTES } from '../song.js';
 import { createEcho } from './echo.js';
@@ -141,6 +141,7 @@ addEventListener('load', () => {
 /* ---------- sound ---------- */
 
 const audio = createAudio({ previewOnly: true });
+addEventListener('keydown', (event) => hushes(event) && audio.toggleMute());
 
 // Bellamy rings, the title hops, and the nearest friend still hiding rings back.
 let glad;
