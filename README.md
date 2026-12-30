@@ -141,7 +141,7 @@ call out at night.
 | <kbd>Esc</kbd> or the close button | Put the book back |
 | <kbd>P</kbd> or the camera button | Take a photo |
 | <kbd>L</kbd> or the album button | Look at the photos |
-| <kbd>M</kbd> | Hush, or turn the sound back up |
+| <kbd>M</kbd> | Hush at once, or turn the sound back up |
 | <kbd>Enter</kbd> | Hide and seek, once everyone's home |
 | Drag | Turn |
 | Tap or click the ground | Go right there |
