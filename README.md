@@ -267,7 +267,7 @@ npm test       # run the tests
 npm run build  # build the game, dist/bellamys-big-adventure.html, and the homepage
 npm run map    # put anything new on the map
 npm run media  # record the demo video and the homepage's clips again, as scripts/media.js says
-npm run pictures  # draw the homepage's pictures again, as scripts/pictures.js says
+npm run pictures  # draw the homepage's pictures, share picture and icons again, as scripts/pictures.js says
 ```
 
 `dist/bellamys-big-adventure.html` holds the whole game. Open it in a browser to play, no server
