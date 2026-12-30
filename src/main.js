@@ -16,6 +16,7 @@ import { createFpsCounter, createHud, createMapLabel } from './hud.js';
 import { LANDMARKS } from './landmarks.js';
 import { ALIVE, LAMPS, SEE, WIND, boop, castShadows, glow, ringOut } from './materials.js';
 import { createRng } from './noise.js';
+import { due } from './pace.js';
 import { BACK, createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
 import { createPicture } from './picture.js';
@@ -102,26 +103,36 @@ const bell = createBell();
 scene.add(bell.object);
 const audio = createAudio();
 const hud = createHud();
-// How loud it is, kept for next time.
-const VOLUME_KEY = 'bellamys-big-adventure:volume';
-function heard(volume) {
-  hud.setVolume(volume);
+// Settings are kept on this device for next time, or only for now where there's nowhere to keep them.
+function keep(key, value) {
   try {
-    localStorage.setItem(VOLUME_KEY, String(volume));
+    localStorage.setItem(key, value);
   } catch {
-    // Nowhere to keep it, so it's only for now.
+    // It's only for now.
   }
 }
-const savedVolume = (() => {
+function kept(key) {
   try {
-    return localStorage.getItem(VOLUME_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
-})();
+}
+// How loud it is.
+const VOLUME_KEY = 'bellamys-big-adventure:volume';
+function heard(volume) {
+  hud.setVolume(volume);
+  keep(VOLUME_KEY, String(volume));
+}
+const savedVolume = kept(VOLUME_KEY);
 heard(savedVolume === null ? audio.volume : audio.setVolume(Number(savedVolume)));
 // While developing, `?mute` starts it hushed, still keeping how loud it was for next time.
 if (import.meta.env.DEV && query.has('mute')) hud.setVolume(audio.setVolume(0));
+// Whether to draw every frame the screen offers.
+const FULL_RATE_KEY = 'bellamys-big-adventure:full-frame-rate';
+const fullRate = document.getElementById('full-rate');
+fullRate.checked = kept(FULL_RATE_KEY) === 'on';
+fullRate.addEventListener('change', () => keep(FULL_RATE_KEY, fullRate.checked ? 'on' : 'off'));
 const album = createAlbum({
   canvas, audio,
   say: (text) => hud.toast({ icon: 'photos', text }),
@@ -1517,13 +1528,14 @@ else {
   view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
 }
 
-function frame(now) {
+function loop(now) {
   if (renderer.getContext().isContextLost()) return;
-  if (document.hidden) {
-    last = now;
-    requestAnimationFrame(frame);
-    return;
-  }
+  if (document.hidden) last = now;
+  else if (due(now - last, fullRate.checked)) frame(now);
+  requestAnimationFrame(loop);
+}
+
+function frame(now) {
   const seconds = (now - last) / 1000;
   const dt = THREE.MathUtils.clamp(seconds, 0, 0.05);
   last = now;
@@ -1597,7 +1609,6 @@ function frame(now) {
   if (game.started && !devStart && Date.now() - savedAt >= SAVE_EVERY) saveAdventure();
   updateFps?.(now);
   mapLabel?.here(`Bellamy: ${onMap(player.dir).join(', ')}`);
-  requestAnimationFrame(frame);
 }
 
 // Play starts once every picture on the card is ready to show and everything Wibblewom draws, even
@@ -1617,3 +1628,4 @@ game.ready = true;
 if (saved && !backToTower) start(true);
 last = readyAt;
 frame(readyAt);
+requestAnimationFrame(loop);
