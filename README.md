@@ -185,6 +185,9 @@ The slider in the top corner sets how loud the game is, and the speaker next to 
 game remembers how loud you like it for next time. The sound fades away while you're off in another
 tab or app, and softly picks up again when you come back.
 
+The game draws about 60 frames a second, to go easy on the battery. The card behind the little house
+button has a switch for the full frame rate, smoother on faster screens, which the game remembers too.
+
 Press the camera button and Bellamy turns round to face the camera, which stays just where it is,
 and strikes a pose, picked at random: a skip into the air, a smile and a wave, a wink and a grin, or
 a cheesy grin. With a click and a flash, the photo comes out as a Polaroid, shows for a moment, and
