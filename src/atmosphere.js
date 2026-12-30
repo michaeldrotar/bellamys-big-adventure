@@ -57,6 +57,10 @@ function skyDome() {
         vec3 color = h > 0.0 ? mix(horizon, top, pow(h, 0.55)) : mix(horizon, bottom, pow(-h, 0.4));
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
+        // The picture keeps few enough shades that the sky would show stripes, so grains as small as
+        // the gap between two shades blend them together.
+        float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        gl_FragColor.rgb += grain * exp2(floor(log2(max(gl_FragColor.rgb, 1e-4))) - vec3(6.0, 6.0, 5.0));
       }`,
     side: THREE.BackSide,
     depthWrite: false,
