@@ -311,7 +311,7 @@ export function castShadows(root) {
   });
 }
 
-// Unlit and brighter than white, so the bloom pass makes it glow.
+// Unlit and brighter than white, so it glows in the picture.
 export function glow(color, { intensity = 1, opacity = 1, vertexColors = false, sway = false, alive = false, open = false, see = false } = {}) {
   return cached(`glow:${color}:${intensity}:${opacity}:${vertexColors}:${sway}:${alive}:${open}:${see}`, () => {
     const material = new THREE.MeshBasicMaterial({ vertexColors, transparent: opacity < 1, opacity });

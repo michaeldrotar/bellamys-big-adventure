@@ -198,7 +198,7 @@ function drifters(count, color, amount) {
   return points;
 }
 
-export function createAtmosphere(scene, bloom) {
+export function createAtmosphere(scene, picture) {
   // The two palettes the sky is between right now, and how far from the first to the second.
   const sky = { from: PALETTES.day, to: PALETTES.dusk, k: 0 };
   const color = (key, out) => out.copy(sky.from[key]).lerp(sky.to[key], sky.k);
@@ -257,7 +257,7 @@ export function createAtmosphere(scene, bloom) {
       scene.fog.far = THREE.MathUtils.lerp(170, 120, dark);
       color('rim', RIM.color.value);
       RIM.strength.value = amount('rimPower');
-      bloom.strength = amount('bloom');
+      picture.strength = amount('bloom');
 
       hemi.color.copy(color('hemiSky', tmp));
       hemi.groundColor.copy(color('hemiGround', tmp));
