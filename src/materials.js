@@ -284,14 +284,14 @@ export function toon(
 // Faces and other thin details sit at the end of the geometry so shadows can skip them.
 export function skipDetailShadows(mesh) {
   const { drawRange, userData } = mesh.geometry;
-  const { shadowVertices } = userData;
-  if (shadowVertices === undefined) return;
+  const { shadowCorners } = userData;
+  if (shadowCorners === undefined) return;
   const { onBeforeShadow, onAfterShadow } = mesh;
   let visibleCount;
   mesh.onBeforeShadow = (...args) => {
     onBeforeShadow.apply(mesh, args);
     visibleCount = drawRange.count;
-    drawRange.count = Math.max(0, Math.min(visibleCount, shadowVertices - drawRange.start));
+    drawRange.count = Math.max(0, Math.min(visibleCount, shadowCorners - drawRange.start));
   };
   mesh.onAfterShadow = (...args) => {
     drawRange.count = visibleCount;
