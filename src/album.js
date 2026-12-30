@@ -176,6 +176,10 @@ export function createAlbum({ canvas, audio, say, taken = () => {} }) {
     snap() {
       wanted = true;
     },
+    // Whether a photo's waiting for the next frame.
+    get waiting() {
+      return wanted;
+    },
     // Each frame's just been drawn: take the photo if one's been asked for.
     drawn() {
       if (!wanted) return;

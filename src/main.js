@@ -320,6 +320,12 @@ new ResizeObserver(() => {
   picture.setSize(canvas.width, canvas.height);
 }).observe(canvas);
 
+// Whether the screen asking to turn the phone hides the whole world.
+let covered = false;
+new ResizeObserver(([{ contentRect }]) => {
+  covered = contentRect.width > 0;
+}).observe(document.getElementById('turn-phone'));
+
 /* ---------- actions ---------- */
 
 const raycaster = new THREE.Raycaster();
@@ -1582,10 +1588,12 @@ function frame(now) {
   updateCamera(dt);
   updateBook(dt);
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
-  world.cull(camera, atmosphere.light, play.cull);
-  // The pop-up book's drawn over the world while it's being read.
-  picture.draw(reader.out ? [[scene, camera], [reader.scene, reader.camera]] : [[scene, camera]]);
-  album.drawn();
+  if (!covered || album.waiting) {
+    world.cull(camera, atmosphere.light, play.cull);
+    // The pop-up book's drawn over the world while it's being read.
+    picture.draw(reader.out ? [[scene, camera], [reader.scene, reader.camera]] : [[scene, camera]]);
+    album.drawn();
+  }
   if (game.started && !devStart && Date.now() - savedAt >= SAVE_EVERY) saveAdventure();
   updateFps?.(now);
   mapLabel?.here(`Bellamy: ${onMap(player.dir).join(', ')}`);
