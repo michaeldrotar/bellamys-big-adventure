@@ -20,10 +20,10 @@ const LOOKAHEAD = 0.5;
 // How loud everything is with the volume all the way up.
 const LOUDEST = 0.9;
 // How quickly the sound fades away when the game is hidden, and back in when it's seen again, as
-// time constants in seconds. It rests once it has faded.
+// time constants in seconds. It rests once it has faded, or, hushed, once every note's died away.
 const HIDE_FADE = 0.08;
 const SHOW_FADE = 0.4;
-const REST_AFTER = HIDE_FADE * 5;
+const REST_AFTER = { hidden: HIDE_FADE * 5, hushed: 12 };
 // Critters' calls, and the old oak's grumbles: a little glide in pitch through a `wave`, said
 // through a mouth `formant` if they have one, and said more times, higher, the more there is to say.
 const VOICES = {
@@ -56,7 +56,7 @@ export function createAudio({ previewOnly = false } = {}) {
   let volume = 0.88;
   let unhushed = volume;
   // Whether the game is out of sight, whether sound was refused, and the wait before the sound rests
-  // once the game's out of sight.
+  // once there's nothing to hear.
   let hidden = false;
   let refused = false;
   let resting;
@@ -343,17 +343,27 @@ export function createAudio({ previewOnly = false } = {}) {
     }
   }
 
+  // Rest once the sound's faded away, or play on.
+  function settle() {
+    clearTimeout(resting);
+    if (hidden || volume === 0) resting = setTimeout(() => ctx.suspend(), REST_AFTER[hidden ? 'hidden' : 'hushed'] * 1000);
+    else wake();
+  }
+
   function setVolume(next) {
     volume = Math.min(1, Math.max(0, next)) || 0;
     if (volume > 0) unhushed = volume;
-    if (ctx) fade(0.05);
+    if (ctx) {
+      fade(0.05);
+      settle();
+    }
     return volume;
   }
 
   return {
     start() {
       if (!ctx) init();
-      if (ctx.state === 'suspended') wake();
+      settle();
     },
     // Give a soundboard row its own bus so it can stop one preview without affecting another.
     preview() {
@@ -402,7 +412,7 @@ export function createAudio({ previewOnly = false } = {}) {
     // at `t` seconds in. The wind gusts and dies down.
     ambience({ dark, cold, t }) {
       Object.assign(mood, { dark, cold });
-      if (!ctx) return;
+      if (ctx?.state !== 'running') return;
       const gust = 0.5 + 0.5 * Math.sin(t * 0.21) * Math.sin(t * 0.083 + 2);
       const now = ctx.currentTime;
       wind.gain.gain.setTargetAtTime((0.015 + cold * 0.025) * (0.4 + gust), now, 0.4);
@@ -413,10 +423,8 @@ export function createAudio({ previewOnly = false } = {}) {
     setHidden(next) {
       hidden = next;
       if (!ctx) return;
-      clearTimeout(resting);
       fade(hidden ? HIDE_FADE : SHOW_FADE);
-      if (hidden) resting = setTimeout(() => ctx.suspend(), REST_AFTER * 1000);
-      else wake();
+      settle();
     },
     get volume() {
       return volume;
