@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHADOW_ONLY } from './visibility.js';
 import { darkness, keepBelow } from './daylight.js';
 import { RIM, softDot } from './materials.js';
@@ -85,15 +86,8 @@ export function smileySun() {
   smile.rotation.z = Math.PI;
   smile.position.set(0, -1, 15);
   sun.add(smile);
-  const rays = new THREE.Group();
-  const rayMaterial = bright(0xffd34d, 1.2);
-  for (let i = 0; i < 12; i++) {
-    const ray = new THREE.Mesh(new THREE.ConeGeometry(2.4, 7, 6), rayMaterial);
-    const a = (i / 12) * Math.PI * 2;
-    ray.position.set(Math.cos(a) * 21, Math.sin(a) * 21, 0);
-    ray.rotation.z = a - Math.PI / 2;
-    rays.add(ray);
-  }
+  const rays = new THREE.Mesh(mergeGeometries(Array.from({ length: 12 }, (_, i) =>
+    new THREE.ConeGeometry(2.4, 7, 6).translate(0, 21, 0).rotateZ((i / 12) * Math.PI * 2 - Math.PI / 2))), bright(0xffd34d, 1.2));
   sun.add(rays);
   sun.userData.rays = rays;
   return sun;
@@ -282,16 +276,21 @@ export function createAtmosphere(scene, picture) {
       // so they're always smiling.
       camera.getWorldDirection(look);
       const highest = Math.asin(THREE.MathUtils.clamp(look.dot(up), -1, 1)) + THREE.MathUtils.degToRad(camera.fov / 2) - BELOW_TOP;
-      sun.scale.setScalar(Math.max(0.001, smoothstep(-0.25, 0.05, sunHeight)));
+      const shining = smoothstep(-0.25, 0.05, sunHeight);
+      sun.visible = shining > 0;
+      sun.scale.setScalar(Math.max(0.001, shining));
       sun.position.copy(camera.position).addScaledVector(keepBelow(sunDir, up, highest, shown), 400);
       sun.up.copy(camera.up);
       sun.lookAt(camera.position);
       sun.userData.rays.rotation.z = t * 0.2;
-      moon.scale.setScalar(Math.max(0.001, 2.4 * smoothstep(0.2, -0.1, sunHeight)));
+      const glowing = smoothstep(0.2, -0.1, sunHeight);
+      moon.visible = glowing > 0;
+      moon.scale.setScalar(Math.max(0.001, 2.4 * glowing));
       moon.position.copy(camera.position).addScaledVector(keepBelow(moonDir, up, highest, shown), 380);
       moon.up.copy(camera.up);
       moon.lookAt(camera.position);
       stars.position.copy(camera.position);
+      stars.visible = dark > 0;
       stars.material.opacity = dark;
       planets.position.copy(camera.position);
       particles.userData.update({ focus, up, forward: north, right: east, t, dt });
