@@ -128,11 +128,17 @@ const savedVolume = kept(VOLUME_KEY);
 heard(savedVolume === null ? audio.volume : audio.setVolume(Number(savedVolume)));
 // While developing, `?mute` starts it hushed, still keeping how loud it was for next time.
 if (import.meta.env.DEV && query.has('mute')) hud.setVolume(audio.setVolume(0));
-// Whether to draw every frame the screen offers.
-const FULL_RATE_KEY = 'bellamys-big-adventure:full-frame-rate';
-const fullRate = document.getElementById('full-rate');
-fullRate.checked = kept(FULL_RATE_KEY) === 'on';
-fullRate.addEventListener('change', () => keep(FULL_RATE_KEY, fullRate.checked ? 'on' : 'off'));
+// The switch `id`, off until it's switched on, kept under `key`.
+function keptSwitch(id, key) {
+  const input = document.getElementById(id);
+  input.checked = kept(key) === 'on';
+  input.addEventListener('change', () => keep(key, input.checked ? 'on' : 'off'));
+  return input;
+}
+// Whether to draw every frame the screen offers, and whether to draw fewer while another window's in
+// use.
+const fullRate = keptSwitch('full-rate', 'bellamys-big-adventure:full-frame-rate');
+const slowBehind = keptSwitch('slow-behind', 'bellamys-big-adventure:limit-background-frame-rate');
 const album = createAlbum({
   canvas, audio,
   say: (text) => hud.toast({ icon: 'photos', text }),
@@ -1540,7 +1546,7 @@ else {
 function loop(now) {
   if (renderer.getContext().isContextLost()) return;
   if (document.hidden) last = now;
-  else if (due(now - last, fullRate.checked)) frame(now);
+  else if (due(now - last, fullRate.checked, slowBehind.checked && !document.hasFocus())) frame(now);
   requestAnimationFrame(loop);
 }
 

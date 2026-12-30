@@ -187,8 +187,9 @@ game remembers how loud you like it for next time. The sound fades away while yo
 tab or app, and softly picks up again when you come back.
 
 The game draws about 60 frames a second, to go easy on the battery. The card behind the little house
-button, or <kbd>Esc</kbd>, has a switch for the full frame rate, smoother on faster screens, which the
-game remembers too.
+button, or <kbd>Esc</kbd>, has a switch for the full frame rate, smoother on faster screens, and one to
+draw about 30 frames a second while you use another window. The game remembers both, and both are off
+to begin with.
 
 Press the camera button and Bellamy turns round to face the camera, which stays just where it is,
 and strikes a pose, picked at random: a skip into the air, a smile and a wave, a wink and a grin, or
