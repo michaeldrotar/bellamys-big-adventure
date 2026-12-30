@@ -1628,7 +1628,7 @@ function frame(now) {
   updateBook(dt);
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   if (!covered || album.waiting) {
-    world.cull(camera, atmosphere.light, [play.cull, drawFriends.cull, cullPegasus, cullBell]);
+    world.cull(camera, atmosphere.light, [games.cull, play.cull, drawFriends.cull, cullPegasus, cullBell]);
     // The pop-up book's drawn over the world while it's being read.
     picture.draw(reader.out ? [[scene, camera], [reader.scene, reader.camera]] : [[scene, camera]]);
     album.drawn();
