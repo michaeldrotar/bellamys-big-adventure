@@ -49,7 +49,7 @@ describe('when a phone refuses to play sound', () => {
       audio.start();
       await settle();
       refuse = true;
-      audio.setHidden(false);
+      audio.setAway(false);
     }],
   ])('carries on quietly after %s, then plays from a later tap', async (_, begin) => {
     const audio = createAudio({ previewOnly: true });
@@ -67,6 +67,28 @@ describe('when a phone refuses to play sound', () => {
     refuse = false;
     window.dispatchEvent(new Event('pointerup'));
     await settle();
+    audio.ring();
+    expect(started).toBeGreaterThan(0);
+  });
+});
+
+describe('while the game is away', () => {
+  beforeEach(() => {
+    refuse = false;
+    vi.stubGlobal('AudioContext', AudioContext);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('plays nothing, then plays again once it is back', () => {
+    const audio = createAudio({ previewOnly: true });
+    audio.start();
+    audio.setAway(true);
+    started = 0;
+    audio.ring();
+    audio.setVolume(0.5);
+    audio.ring();
+    expect(started).toBe(0);
+    audio.setAway(false);
     audio.ring();
     expect(started).toBeGreaterThan(0);
   });

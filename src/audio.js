@@ -19,12 +19,10 @@ export const lullabySeconds = (night) => LULLABY_BEATS * WALTZ.beat * (night ? N
 const LOOKAHEAD = 0.5;
 // How loud everything is with the volume all the way up.
 const LOUDEST = 0.9;
-// How quickly the sound fades away when the game is hidden, and back in when it's seen again, as
-// time constants in seconds. It rests once it has faded, or, hushed, once every note's died away.
-const HIDE_FADE = 0.08;
-const SHOW_FADE = 0.4;
-const REST_AFTER = { hidden: HIDE_FADE * 5, hushed: 12 };
-// Hushing it cuts everything off, echoes and all, with a fade only long enough not to click, in
+// How long after it falls silent the sound rests, in seconds: while the game's away, soon, to pick up
+// where it left off, or, hushed, once every note's died away.
+const REST_AFTER = { away: 0.4, hushed: 12 };
+// Falling silent cuts everything off, echoes and all, with a fade only long enough not to click, in
 // seconds, and turning it up or down is nearly as quick, as a time constant.
 const HUSH = 0.015;
 const TURN = 0.03;
@@ -64,16 +62,18 @@ export function createAudio({ previewOnly = false } = {}) {
   // How loud it is, from 0 (silent) to 1, and how loud it was before it was last hushed.
   let volume = 0.88;
   let unhushed = volume;
-  // Whether the game is out of sight, whether sound was refused, and the wait before the sound rests
+  // Whether the game is away, whether sound was refused, and the wait before the sound rests
   // once there's nothing to hear.
-  let hidden = false;
+  let away = false;
   let refused = false;
   let resting;
   const level = () => LOUDEST * volume * volume;
-  // Fade to how loud it should be, silent while hidden, with a time constant of `seconds`.
-  function fade(seconds) {
+  const silent = () => away || volume === 0;
+  // Fade to how loud it should be.
+  function fade() {
     master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setTargetAtTime(hidden ? 0 : level(), ctx.currentTime, seconds);
+    master.gain.setTargetAtTime(silent() ? 0 : level(), ctx.currentTime, silent() ? HUSH / 5 : TURN);
+    if (silent()) master.gain.setValueAtTime(0, ctx.currentTime + HUSH);
   }
   // The music, and how loud it plays: it hushes while the bell friends' song is heard.
   let music;
@@ -220,7 +220,7 @@ export function createAudio({ previewOnly = false } = {}) {
   function init() {
     ctx = new AudioContext();
     master = ctx.createGain();
-    master.gain.value = level();
+    master.gain.value = silent() ? 0 : level();
     master.connect(ctx.destination);
     sfx = ctx.createGain();
     const reverb = ctx.createConvolver();
@@ -326,7 +326,7 @@ export function createAudio({ previewOnly = false } = {}) {
     stopAt(osc, out, t0 + length + 0.02);
   }
 
-  const ready = () => ctx && volume > 0 && !hidden && !refused;
+  const ready = () => ctx && !silent() && !refused;
 
   function waterPlop(strength, length, out) {
     if (!ready() || strength <= 0) return;
@@ -355,10 +355,10 @@ export function createAudio({ previewOnly = false } = {}) {
     }
   }
 
-  // Rest once the sound's faded away, or play on.
+  // Rest a while after the sound falls silent, or play on.
   function settle() {
     clearTimeout(resting);
-    if (hidden || volume === 0) resting = setTimeout(() => ctx.suspend(), REST_AFTER[hidden ? 'hidden' : 'hushed'] * 1000);
+    if (silent()) resting = setTimeout(() => ctx.suspend(), REST_AFTER[away ? 'away' : 'hushed'] * 1000);
     else wake();
   }
 
@@ -366,8 +366,7 @@ export function createAudio({ previewOnly = false } = {}) {
     volume = Math.min(1, Math.max(0, next)) || 0;
     if (volume > 0) unhushed = volume;
     if (ctx) {
-      fade(volume ? TURN : HUSH / 5);
-      if (volume === 0) master.gain.setValueAtTime(0, ctx.currentTime + HUSH);
+      fade();
       settle();
     }
     return volume;
@@ -431,12 +430,12 @@ export function createAudio({ previewOnly = false } = {}) {
       wind.gain.gain.setTargetAtTime((0.015 + cold * 0.025) * (0.4 + gust), now, 0.4);
       wind.filter.frequency.setTargetAtTime(280 + gust * 520 + cold * 250, now, 0.4);
     },
-    // While the game is hidden, everything fades quickly away and rests, then picks up softly again
-    // where it left off once the game is seen.
-    setHidden(next) {
-      hidden = next;
+    // While the game's away, everything falls silent and rests, then picks up again where it left off
+    // once it's back.
+    setAway(next) {
+      away = next;
       if (!ctx) return;
-      fade(hidden ? HIDE_FADE : SHOW_FADE);
+      fade();
       settle();
     },
     get volume() {
