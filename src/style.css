@@ -374,17 +374,21 @@ body:not(.touch) #leave-btn {
   display: none;
 }
 
-/* A setting, with a switch to slide and what it does. */
+/* A quiet list of settings, each with a switch to slide and what it does. */
+.settings {
+  width: fit-content;
+  margin: 30px auto 0;
+  padding: 6px 0;
+  border-radius: 24px;
+  background: rgb(255 255 255 / 0.85);
+}
+
 .setting {
   display: flex;
   align-items: center;
   gap: 14px;
-  width: fit-content;
   min-height: 44px;
-  margin: 30px auto 0;
-  padding: 8px 18px 8px 12px;
-  border-radius: 24px;
-  background: rgb(255 255 255 / 0.85);
+  padding: 6px 18px 6px 12px;
   font-size: 0.85rem;
   line-height: 1.25;
   text-align: left;
@@ -1430,6 +1434,10 @@ body.touch #jump-btn {
     font-size: 2.2rem;
   }
 
+  .settings {
+    margin-top: 14px;
+  }
+
   .friends {
     grid-template-columns: repeat(8, 21px);
   }
@@ -1462,6 +1470,15 @@ body.touch #jump-btn {
 
   .card h1 {
     font-size: 1.9rem;
+  }
+
+  .settings {
+    margin-top: 6px;
+    padding: 2px 0;
+  }
+
+  .setting {
+    padding-block: 0;
   }
 
   .portrait {

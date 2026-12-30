@@ -275,13 +275,22 @@
           <form method="dialog"><button class="candy pink big"><svg class="i"><use href="#i-play" /></svg>Keep playing</button></form>
           <p class="small-print"><a href="/" data-home>Leave Wibblewom</a></p>
           <!-- For whoever set the game up, out of the way of play. -->
-          <label class="setting">
-            <input id="full-rate" type="checkbox" role="switch" aria-labelledby="full-rate-name" aria-describedby="full-rate-note">
-            <span>
-              <b id="full-rate-name">Full frame rate</b>
-              <span id="full-rate-note">Smoother on screens faster than 60 Hz. Uses more battery.</span>
-            </span>
-          </label>
+          <div class="settings">
+            <label class="setting">
+              <input id="full-rate" type="checkbox" role="switch" aria-labelledby="full-rate-name" aria-describedby="full-rate-note">
+              <span>
+                <b id="full-rate-name">Full frame rate</b>
+                <span id="full-rate-note">Smoother on screens faster than 60 Hz. Uses more battery.</span>
+              </span>
+            </label>
+            <label class="setting">
+              <input id="slow-behind" type="checkbox" role="switch" aria-labelledby="slow-behind-name" aria-describedby="slow-behind-note">
+              <span>
+                <b id="slow-behind-name">Limit frame rate in background</b>
+                <span id="slow-behind-note">Draws 30 frames a second while you use another window. Saves battery.</span>
+              </span>
+            </label>
+          </div>
         </div>
       </dialog>
 
