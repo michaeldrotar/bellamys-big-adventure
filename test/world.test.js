@@ -17,11 +17,11 @@ function standing(world) {
   const where = {};
   const matrix = new THREE.Matrix4();
   const [at, turn, scale] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
-  for (const mesh of world.patches.filter(({ userData }) => userData.kind)) {
-    mesh.userData.copies.forEach((k, i) => {
+  for (const { kind, meshes: [mesh], which } of world.crowds.filter((crowd) => crowd.kind)) {
+    for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, matrix).decompose(at, turn, scale);
-      (where[mesh.userData.kind] ??= [])[k] = [...onMap(at.normalize()), scale.x];
-    });
+      (where[kind] ??= [])[which(i)] = [...onMap(at.normalize()), scale.x];
+    }
   }
   return where;
 }
@@ -95,9 +95,10 @@ describe('Wibblewom', () => {
     camera.position.set(0, PLANET_RADIUS + 5, 0);
     camera.lookAt(0, 0, 0);
     world.cull(camera);
-    const shown = world.patches.filter((mesh) => mesh.visible);
-    expect(shown.some((mesh) => mesh.boundingSphere.center.y > PLANET_RADIUS / 2)).toBe(true);
-    expect(shown.some((mesh) => mesh.boundingSphere.center.y + mesh.boundingSphere.radius < 0)).toBe(false);
+    const shown = world.crowds.flatMap(({ meshes: [mesh] }) => Array.from({ length: mesh.visible ? mesh.count : 0 }, (_, i) =>
+      new THREE.Vector3().setFromMatrixPosition(mesh.getMatrixAt(i, new THREE.Matrix4())).y));
+    expect(Math.max(...shown)).toBeGreaterThan(PLANET_RADIUS / 2);
+    expect(Math.min(...shown)).toBeGreaterThan(0);
   });
 
   it('stands every landmark in its clearing, with big things there to boop', () => {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { keptClear, pickClearings } from './clearing.js';
 import { createCritters } from './critters.js';
+import { createCrowd } from './crowd.js';
 import { aliveMotion, toon, toonGradient } from './materials.js';
 import { createRng, fbm, randomDirection, smoothstep } from './noise.js';
 import { createPeal, pealMotion } from './peal.js';
@@ -10,7 +11,7 @@ import { PROPS, jingleTower, layerMaterial } from './props.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
 import { MAP_SLACK, NORTH, PLANET_RADIUS, arcBetween, facingOnMap, forwardOnMap, fromMap, onMap, pointAt, standUp, tangentAt } from './sphere.js';
 import { WATER_LEVEL, createPlanetTiles, groundAt, heightAt } from './terrain.js';
-import { SHADOW_ONLY, createVisibility } from './visibility.js';
+import { createVisibility, extentFromOrigin } from './visibility.js';
 
 export const SPAWN = { dir: new THREE.Vector3(0, 1, 0.22).normalize() };
 
@@ -108,64 +109,6 @@ function neighbourhood(colliders) {
   };
 }
 
-// Put nearby copies in the same patch so they can be culled together. Each cube face is split
-// into more squares for bigger crowds, so a patch holds about `each` copies.
-const PATCH = { each: 40, least: 2, most: 8 };
-
-// Which square of the cube `d` points through, with `cells` across each face.
-function cubeCell(d, cells) {
-  const ax = Math.abs(d.x);
-  const ay = Math.abs(d.y);
-  const az = Math.abs(d.z);
-  const [face, u, v, major] = ax >= ay && ax >= az ? [d.x > 0 ? 0 : 1, d.y, d.z, ax] : ay >= az ? [d.y > 0 ? 2 : 3, d.x, d.z, ay] : [d.z > 0 ? 4 : 5, d.x, d.y, az];
-  const square = (w) => Math.min(cells - 1, Math.floor(((w / major + 1) / 2) * cells));
-  return (face * cells + square(u)) * cells + square(v);
-}
-
-function patchUp(placed) {
-  const cells = THREE.MathUtils.clamp(Math.round(Math.sqrt(placed.length / (6 * PATCH.each))), PATCH.least, PATCH.most);
-  const patches = new Map();
-  placed.forEach((m, i) => {
-    dir.setFromMatrixPosition(m).normalize();
-    const key = cubeCell(dir, cells);
-    if (!patches.has(key)) patches.set(key, { members: [], middle: new THREE.Vector3() });
-    const patch = patches.get(key);
-    patch.members.push(i);
-    patch.middle.add(dir);
-  });
-  for (const patch of patches.values()) {
-    patch.middle.normalize();
-    const farthest = Math.min(...patch.members.map((i) => patch.middle.dot(dir.setFromMatrixPosition(placed[i]).normalize())));
-    patch.spread = Math.acos(Math.min(1, farthest));
-  }
-  return [...patches.values()];
-}
-
-const movedBounds = new THREE.Sphere();
-
-function cull(patches, view, eye) {
-  const far = eye.length();
-  dir.copy(eye).divideScalar(far);
-  const cos = Math.min(1, PLANET_RADIUS / far);
-  const sin = Math.sqrt(1 - cos * cos);
-  for (const mesh of patches) {
-    const patch = mesh.userData.patch;
-    if (patch && patch.middle.dot(dir) <= cos * patch.reach.cos - sin * patch.reach.sin) {
-      mesh.visible = false;
-      mesh.layers.set(SHADOW_ONLY);
-      continue;
-    }
-    let bounds = mesh.boundingSphere;
-    if (mesh.matrixAutoUpdate) {
-      mesh.updateMatrixWorld();
-      bounds = movedBounds.copy(bounds).applyMatrix4(mesh.matrixWorld);
-    }
-    const seen = view.sees(bounds, mesh.userData.motion);
-    mesh.visible = seen || (mesh.castShadow && view.casts(bounds));
-    mesh.layers.set(seen ? 0 : SHADOW_ONLY);
-  }
-}
-
 // Stand copies of a prop all over the planet, or all over its seasons, drawn as a few instanced
 // meshes: just where the map's `rows` say, if it's on the map, or else wherever they fit. Ones
 // with a `top` low enough to jump onto can be stood on as a `platform` that far round, or bounced
@@ -245,12 +188,12 @@ function placeProps(world, def, rng, room, bed, kept, rows) {
     }
   }
 
-  const meshes = standCopies(world, def, layers, placed, colors);
-  if (mapped(def)) for (const mesh of meshes) mesh.userData.kind = def.name;
+  const crowd = standCopies(world, def, layers, placed, colors);
+  if (mapped(def)) crowd.kind = def.name;
   if (def.altitude) {
     // Clouds drift slowly around the planet. Each knows how big it is and where it's got to at `t`.
     const speed = rng.range(0.004, 0.008);
-    world.animators.push((t) => meshes.forEach((mesh) => (mesh.rotation.y = t * speed)));
+    world.animators.push((t) => crowd.meshes.forEach((mesh) => (mesh.rotation.y = t * speed)));
     world.clouds = placed.map((m) => {
       const start = new THREE.Vector3().setFromMatrixPosition(m);
       return { size: m.getMaxScaleOnAxis(), at: (t, out) => out.copy(start).applyAxisAngle(AXIS, t * speed) };
@@ -291,50 +234,38 @@ export function standOne(world, def, room, dir, height, forward, size) {
 }
 
 // Draw a prop's `layers` at every one of the `placed` matrices, each tinted its own colour from
-// `colors`, as a few instanced meshes. Alive ones can be booped, and ones that peal ring.
+// `colors`, as a crowd. Alive ones can be booped, and ones that peal ring.
 export function standCopies(world, def, layers, placed, colors) {
   const biggest = placed.reduce((most, m) => Math.max(most, m.getMaxScaleOnAxis()), 0);
   const high = Math.max(...layers.map(([, g]) => (g.computeBoundingBox(), g.boundingBox.max.y)));
-  const tall = Math.acos(PLANET_RADIUS / (PLANET_RADIUS + high * biggest));
   const [height, radius] = def.occluder ?? [];
   const occluders = def.occluder ? placed.map((at) => new THREE.Sphere(new THREE.Vector3(0, height, 0), radius).applyMatrix4(at)) : [];
   world.occluders.push(...occluders);
-  // Where each copy that peals is drawn: its mesh and place in it, in every layer.
-  const copies = def.peal ? placed.map(() => []) : null;
-  const meshes = patchUp(placed).flatMap((patch) => layers.map(([layer, geometry]) => {
-    const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, def), patch.members.length);
-    patch.members.forEach((k, i) => {
-      mesh.setMatrixAt(i, placed[k]);
-      if (layer === 'tint') mesh.setColorAt(i, colors[k]);
-      copies?.[k].push([mesh, i]);
-    });
+  const tinted = [];
+  const meshes = layers.map(([layer, geometry]) => {
+    const mesh = new THREE.InstancedMesh(geometry, layerMaterial(layer, def), 0);
     mesh.castShadow = def.shadow !== false && layer !== 'glow';
     mesh.receiveShadow = layer !== 'glow';
-    mesh.computeBoundingSphere();
-    let motion = 0;
-    if (def.sway || def.alive) {
-      // Leave room for wind, hops and the bend away from Bellamy in the vertex shaders.
-      const height = geometry.boundingSphere.center.length() + geometry.boundingSphere.radius;
-      if (def.sway) motion += 0.2 * (0.08 * height + 0.02 * height ** 2) + 0.5 * height * biggest;
-      if (def.alive) motion += aliveMotion(height, biggest);
-    }
-    if (def.peal) motion += pealMotion(high * biggest);
-    mesh.userData.motion = motion;
-    // Which copy each one drawn is.
-    mesh.userData.copies = patch.members;
-    if (!def.altitude) mesh.userData.patch = { middle: patch.middle, reach: { cos: Math.cos(tall + patch.spread), sin: Math.sin(tall + patch.spread) } };
-    mesh.matrixAutoUpdate = Boolean(def.altitude);
-    mesh.frustumCulled = false;
-    world.patches.push(mesh);
+    if (layer === 'tint') tinted.push(mesh);
     if (def.alive) {
       mesh.userData.boop = (i) => ({ at: new THREE.Vector3().setFromMatrixPosition(mesh.getMatrixAt(i, booping)), giggle: def.giggle !== false });
       world.boopables.push(mesh);
     }
     world.root.add(mesh);
     return mesh;
-  }));
-  copies?.forEach((copy, k) => world.peal.add(placed[k], copy, high, occluders[k]));
-  return meshes;
+  });
+  let motion = 0;
+  if (def.sway || def.alive) {
+    // Leave room for wind, hops and the bend away from Bellamy in the vertex shaders.
+    const height = extentFromOrigin(meshes);
+    if (def.sway) motion += 0.2 * (0.08 * height + 0.02 * height ** 2) + 0.5 * height * biggest;
+    if (def.alive) motion += aliveMotion(height, biggest);
+  }
+  if (def.peal) motion += pealMotion(high * biggest);
+  const crowd = createCrowd(meshes, tinted, placed, colors, { high: high * biggest, motion, drifts: Boolean(def.altitude) });
+  world.crowds.push(crowd);
+  if (def.peal) placed.forEach((at, k) => world.peal.add(at, (pose) => crowd.move(k, pose), high, occluders[k]));
+  return crowd;
 }
 
 // Ponds: clear water, frozen over in winter.
@@ -383,7 +314,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   const root = new THREE.Group();
   root.matrixAutoUpdate = false;
   const world = {
-    root, colliders: [], platforms: [], animators: [], patches: [], boopables: [], perches: [], occluders: [], misfits,
+    root, colliders: [], platforms: [], animators: [], crowds: [], boopables: [], perches: [], occluders: [], misfits,
     sites: pickClearings(sites, createRng(seed + 1), SPAWN.dir, map.sites, misfits),
     peal: createPeal(),
     prints: createPrints(root),
@@ -440,7 +371,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     visibility ??= createVisibility(world.occluders);
     visibility.update(camera, light);
     for (const tile of ground) tile.visible = visibility.sees(tile.geometry.boundingSphere);
-    cull(world.patches, visibility, camera.position);
+    for (const crowd of world.crowds) crowd.cull(visibility, camera.position);
     critters.cull(visibility);
     for (const cull of others) cull(visibility);
   };

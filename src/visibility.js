@@ -36,8 +36,12 @@ export function showCopies(meshes, visible, total) {
     mesh.count = mesh.userData.visibleCount = visible;
     mesh.userData.shadowCount = shadow;
     if (!mesh.visible) continue;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    for (const buffer of [mesh.instanceMatrix, mesh.instanceColor]) {
+      if (!buffer) continue;
+      buffer.clearUpdateRanges();
+      buffer.addUpdateRange(0, total * buffer.itemSize);
+      buffer.needsUpdate = true;
+    }
   }
 }
 

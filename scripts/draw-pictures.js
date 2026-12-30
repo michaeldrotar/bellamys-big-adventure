@@ -59,10 +59,8 @@ function drawPlanet() {
   studio.sun.position.set(0.3, -1, 0.5);
   studio.fill.position.set(0, -1, 0);
   studio.scene.add(world.root);
-  world.root.traverse((part) => {
-    // Clouds would be left behind in the sky as it turns.
-    if (part.isInstancedMesh && part.matrixAutoUpdate && part.userData.kind) part.visible = !/cloud/.test(part.userData.kind);
-  });
+  // Clouds would be left behind in the sky as it turns.
+  for (const { kind, meshes } of world.crowds) if (/cloud/.test(kind)) for (const mesh of meshes) mesh.visible = false;
   const pictures = {};
   for (const [name, light] of Object.entries({ day: DAY, night: NIGHT })) {
     studio.lightUp(light);
