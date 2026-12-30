@@ -52,6 +52,7 @@ const kindOf = (what, said) => KINDS[what]?.(said) ?? (typeof said === 'string' 
 // - `did(what, n, kind)` notes something the player did, part of one of the pastimes, maybe of some
 //   `kind`, counted apart from the other kinds of it.
 // - `count(what, n)` adds to anything else worth knowing.
+// - `idle` is whether nobody's at it.
 // - `take()` hands over everything since it was last taken, or nothing if there's nothing new.
 export function createTally(sites) {
   let counts = {};
@@ -61,10 +62,7 @@ export function createTally(sites) {
   let lastUsed = -Infinity;
   // Seconds since where the bell is was last looked at.
   let since = 0;
-  // Frames drawn, and the seconds they took, for how smoothly the game runs, with the frames drawn
-  // since the bell was last looked at, and the fewest frames a second there's been.
-  let frames = 0;
-  let shown = 0;
+  // Frames drawn since the bell was last looked at, and the fewest frames a second there's been.
   let sampled = 0;
   let lowest = Infinity;
   // The game or landmark the bell is at, and whether it's played there yet this time round.
@@ -127,9 +125,7 @@ export function createTally(sites) {
     tick(seconds, state) {
       if (seconds > PAUSE) return;
       clock += seconds;
-      frames++;
       sampled++;
-      shown += seconds;
       since += seconds;
       if (seconds > HITCH) count('hitches');
       if (since < SAMPLE) return;
@@ -154,17 +150,17 @@ export function createTally(sites) {
     },
     did,
     count,
+    get idle() {
+      return clock - lastUsed >= IDLE;
+    },
     take() {
       if (!Object.keys(counts).length) return null;
       const summary = Object.fromEntries(Object.entries(counts).map(([what, n]) => [what, Math.round(n)]));
       const inputs = Object.keys(summary).filter((what) => what.startsWith('input_'));
       if (inputs.length) summary.main_input = inputs.reduce((a, b) => (summary[b] > summary[a] ? b : a)).replace(/^input_|_seconds$/g, '');
       if (chosen.length) summary.pastimes_chosen = [...chosen];
-      if (shown) summary.fps = Math.round(frames / shown);
       if (lowest < Infinity) summary.fps_low = Math.round(lowest);
       counts = {};
-      frames = 0;
-      shown = 0;
       lowest = Infinity;
       return summary;
     },

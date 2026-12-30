@@ -16,14 +16,18 @@ function play(tally, seconds, dir, state = {}) {
 describe('the tally of play', () => {
   it('counts time spent playing apart from time left alone, on the Pegasus or not', () => {
     const tally = createTally([]);
+    expect(tally.idle).toBe(true);
     tally.used('keys');
-    play(tally, IDLE + 20, farAway);
+    play(tally, IDLE - 1, farAway);
+    expect(tally.idle).toBe(false);
+    play(tally, 21, farAway);
+    expect(tally.idle).toBe(true);
     tally.tick(120, { dir: farAway });
     play(tally, 10, farAway, { riding: true });
     tally.used('keys');
     play(tally, 5, farAway, { riding: true });
     const summary = tally.take();
-    expect(summary).toMatchObject({ active_seconds: IDLE + 5, idle_seconds: 30, pegasus_seconds: 5, pegasus_idle_seconds: 10, fps: 8 });
+    expect(summary).toMatchObject({ active_seconds: IDLE + 5, idle_seconds: 30, pegasus_seconds: 5, pegasus_idle_seconds: 10 });
     expect(summary[`${seasonAt(farAway)}_seconds`]).toBe(summary.active_seconds);
   });
 
@@ -31,7 +35,7 @@ describe('the tally of play', () => {
     const tally = createTally([]);
     for (let f = 0; f < 64; f++) tally.tick(1 / 64, { dir: farAway });
     for (let f = 0; f < 4; f++) tally.tick(0.25, { dir: farAway });
-    expect(tally.take()).toMatchObject({ slow_seconds: 1, hitches: 4, fps_low: 4, fps: 34 });
+    expect(tally.take()).toMatchObject({ slow_seconds: 1, hitches: 4, fps_low: 4 });
   });
 
   it('counts play time with the sound off or on, the screen upright or sideways, and the bell painted', () => {
