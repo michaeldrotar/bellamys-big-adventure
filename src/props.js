@@ -54,7 +54,9 @@ export class Kit {
   }
 
   add(layer, geometry, color, { at = [0, 0, 0], rot = [0, 0, 0], order = 'XYZ', scale = 1, castShadow = true } = {}) {
-    const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    // Corners that triangles share are worked out once for them all.
+    const g = geometry.clone();
+    if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
     const s = Array.isArray(scale) ? scale : [scale, scale, scale];
     g.applyMatrix4(matrix.compose(position.set(...at), quaternion.setFromEuler(euler.set(...rot, order)), scaling.set(...s)));
@@ -81,7 +83,7 @@ export class Kit {
         if (casters.length === list.length) return [name, mergeGeometries(list)];
         const details = list.filter((g) => this.details.has(g));
         const geometry = mergeGeometries([...casters, ...details]);
-        geometry.userData.shadowVertices = casters.reduce((sum, g) => sum + g.attributes.position.count, 0);
+        geometry.userData.shadowCorners = casters.reduce((sum, g) => sum + g.index.count, 0);
         return [name, geometry];
       }),
     );

@@ -171,8 +171,8 @@ function painted(layers, color) {
   const colors = tint.attributes.color;
   for (let i = 0; i < colors.count; i++) colors.setXYZ(i, c.r, c.g, c.b);
   const base = mergeGeometries([tint, layers.base]);
-  const { shadowVertices } = layers.base.userData;
-  if (shadowVertices !== undefined) base.userData.shadowVertices = tint.attributes.position.count + shadowVertices;
+  const { shadowCorners } = layers.base.userData;
+  if (shadowCorners !== undefined) base.userData.shadowCorners = tint.index.count + shadowCorners;
   return model({ base });
 }
 
