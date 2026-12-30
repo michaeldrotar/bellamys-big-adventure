@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { addOutline, glow, lineMaterial, rimmed, toon, toonGradient } from './materials.js';
 import { bellGeometry, bellRadiusAt } from './props.js';
+import { createPuppet } from './puppet.js';
 
 const BODY_HEIGHT = 1.6;
 const LIP = 0.32;
@@ -149,6 +150,8 @@ export function createBell({ color = 0xffcf3d } = {}) {
   // How far the arms are raised, from 0 down by its sides to 1 up in the air.
   let raised = 0;
   let hat = null;
+  // What a hat goes in, to stay on its crown.
+  let crown = body;
   // The pose it's striking for a photo, how long it's been striking it, and which way it turns to
   // face the camera, and the pose it struck last.
   let posing = null;
@@ -157,6 +160,14 @@ export function createBell({ color = 0xffcf3d } = {}) {
   return {
     object: root,
     radius: 0.9,
+    // Draw it all at once from here on, but for a hat. Returns `cull(view)`, to call before each time
+    // it's drawn.
+    combine() {
+      const { cull, follow } = createPuppet(root, [stance, body, ...arms, clapper, ...feet, loop, ...openEyes, ...happyEyes, ...sleepyEyes, smile, gasp, grin, teeth], 'bell');
+      crown = follow(body);
+      if (hat) crown.add(hat);
+      return cull;
+    },
     get hatKind() { return hat?.userData.kind ?? null; },
     land(impact) {
       squash = Math.min(1, squash + impact);
@@ -192,10 +203,10 @@ export function createBell({ color = 0xffcf3d } = {}) {
     // Returns the hat it had on.
     wear(next) {
       const old = hat;
-      if (hat) body.remove(hat);
+      if (hat) crown.remove(hat);
       hat = next;
       loop.visible = !hat;
-      if (hat) body.add(hat);
+      if (hat) crown.add(hat);
       return old;
     },
     // `asleep`, it breathes slowly with its eyes shut. `swimming`, it bobs and paddles its feet;

@@ -237,6 +237,7 @@ export function createFriendModels(world) {
     const bell = createBell({ color: note.color });
     // Lower notes ring from bigger bells, none bigger than Bellamy.
     bell.object.scale.setScalar(0.95 - i * 0.035);
+    bell.cull = bell.combine();
     bell.snooze = addSnooze(bell.object, [0, 2.3, 0], { sway: i });
     world.root.add(bell.object);
     return bell;
@@ -265,6 +266,9 @@ export function createFriendModels(world) {
   return {
     models,
     clearTrail() { trail.length = 0; },
+    cull(view) {
+      for (const bell of models) bell.cull(view);
+    },
     draw(friends, leader, t, dt, dark) {
       if (leader) stepTrail(leader);
       for (const friend of friends) {

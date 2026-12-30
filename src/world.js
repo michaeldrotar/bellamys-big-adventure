@@ -436,13 +436,13 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     world.prints.update(t, player);
   };
   let visibility;
-  world.cull = (camera, light, cullPlay) => {
+  world.cull = (camera, light, others = []) => {
     visibility ??= createVisibility(world.occluders);
     visibility.update(camera, light);
     for (const tile of ground) tile.visible = visibility.sees(tile.geometry.boundingSphere);
     cull(world.patches, visibility, camera.position);
     critters.cull(visibility);
-    cullPlay?.(visibility);
+    for (const cull of others) cull(visibility);
   };
   // A ring at `dir`, heard by the critters and bell houses round about, which tell `on` as they
   // ring. Gives how many houses it rings.

@@ -247,6 +247,51 @@ function extend(material, name, change) {
   return material;
 }
 
+// A puppet's parts are carried by joints, three rows of a matrix each in `pose`, and wear paints, each
+// a colour and then a glow in `colors`, whose last number is whether light falls on it at all. Each
+// corner's `part` is its joint, its paint and its shade.
+const addJoints = (pose) => (shader) => {
+  shader.uniforms.pose = pose;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>\nattribute vec3 part;\nuniform vec4 pose[${pose.value.length}];`)
+    .replace(
+      '#include <begin_vertex>',
+      `int joint = int(part.x) * 3;
+      vec4 corner = vec4(position, 1.0);
+      vec3 transformed = vec3(dot(pose[joint], corner), dot(pose[joint + 1], corner), dot(pose[joint + 2], corner));`,
+    );
+};
+
+const addPaints = (colors) => (shader) => {
+  shader.uniforms.colors = colors;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>\nuniform vec4 colors[${colors.value.length}];\nvarying vec4 paint;\nvarying vec4 paintGlow;`)
+    .replace(
+      '#include <beginnormal_vertex>',
+      `int turning = int(part.x) * 3;
+      vec3 across = pose[turning].xyz;
+      vec3 upward = pose[turning + 1].xyz;
+      vec3 along = pose[turning + 2].xyz;
+      vec3 objectNormal = vec3(dot(cross(upward, along), normal), dot(cross(along, across), normal), dot(cross(across, upward), normal));
+      paint = colors[int(part.y) * 2] * vec4(vec3(part.z), 1.0);
+      paintGlow = colors[int(part.y) * 2 + 1];`,
+    );
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec4 paint;\nvarying vec4 paintGlow;')
+    .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = paint;')
+    .replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = paintGlow.rgb;')
+    .replace('rimColor * rimStrength', 'paintGlow.a * rimColor * rimStrength');
+};
+
+// What a puppet with this `pose` and these `colors` is drawn in, all at once, whether its parts are
+// `clear` (see-through) or not, and what it casts its shadow in.
+export function puppetMaterial(pose, colors, clear) {
+  const material = rimmed(new THREE.MeshToonMaterial({ gradientMap: toonGradient(), transparent: clear }));
+  extend(material, `joints${pose.value.length}`, addJoints(pose));
+  return extend(material, `paints${colors.value.length}`, addPaints(colors));
+}
+export const puppetDepthMaterial = (pose) => extend(new THREE.MeshDepthMaterial(), `joints${pose.value.length}`, addJoints(pose));
+
 const cache = new Map();
 const shadowMotion = new WeakMap();
 const cached = (key, make) => {
