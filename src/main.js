@@ -419,13 +419,13 @@ function tapPerch(far, ground) {
 // While developing, with `?map`, tap anything on the map to see which it is and its line on the map,
 // or a game or landmark's clearing, or else the ground, to see where it is.
 const mapLabel = import.meta.env.DEV && query.has('map') ? createMapLabel() : null;
-const mapped = world.patches.filter((mesh) => mesh.userData.kind);
+const mapped = world.crowds.filter(({ kind }) => kind);
 function tapMap(far, ground) {
-  const hit = raycaster.intersectObjects(mapped, false).find((h) => h.distance < far + 1);
+  const hit = raycaster.intersectObjects(mapped.flatMap(({ meshes }) => meshes), false).find((h) => h.distance < far + 1);
   const site = ground && world.sites.find((s) => arcBetween(ground, s.dir) < s.r);
   if (hit) {
-    const { kind, copies } = hit.object.userData;
-    const k = copies[hit.instanceId];
+    const { kind, which } = mapped.find(({ meshes }) => meshes.includes(hit.object));
+    const k = which(hit.instanceId);
     mapLabel.tapped(`${kind} ${k + 1}: ${world.map.things[kind][k].join(', ')}`);
   } else if (site) {
     mapLabel.tapped(`${site.name}: ${world.map.sites[site.name].join(', ')}`);

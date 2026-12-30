@@ -18,17 +18,17 @@ const matrix = new THREE.Matrix4();
 const turn = new THREE.Matrix4();
 const point = new THREE.Vector3();
 
-// Returns `add(placed, copies, top, hides)` for a copy of something that peals, standing at the
-// matrix `placed`, drawn as its [mesh, index] in each layer, `copies`, `top` high and hiding what's
+// Returns `add(placed, move, top, hides)` for a copy of something that peals, standing at the
+// matrix `placed`, put somewhere else by `move(matrix)`, `top` high and hiding what's
 // behind the sphere `hides`, if it does, except while it peals; `ring(t, dir, on, around, reach)`
 // for a ring at `dir`, which rings every one within `reach` of `around`, the nearest the ring first,
 // each telling `on` as it sings, and gives how many it rings; and `update(t)`.
 export function createPeal() {
   const ringers = [];
   return {
-    add(placed, copies, top, hides) {
+    add(placed, move, top, hides) {
       const at = new THREE.Vector3().setFromMatrixPosition(placed);
-      ringers.push({ placed, copies, top, hides, hiding: hides?.radius, at, dir: at.clone().normalize(), size: placed.getMaxScaleOnAxis(), rang: -Infinity, note: 0, sang: true, on: null });
+      ringers.push({ placed, move, top, hides, hiding: hides?.radius, at, dir: at.clone().normalize(), size: placed.getMaxScaleOnAxis(), rang: -Infinity, note: 0, sang: true, on: null });
     },
     ring(t, dir, on, around = dir, reach = FIND_REACH) {
       const ringing = ringers
@@ -57,10 +57,7 @@ export function createPeal() {
           r.rang = -Infinity;
         }
         if (r.hides) r.hides.radius = done ? r.hiding : 0;
-        for (const [mesh, i] of r.copies) {
-          mesh.setMatrixAt(i, matrix);
-          mesh.instanceMatrix.needsUpdate = true;
-        }
+        r.move(matrix);
         if (!r.sang && u >= 1 / (4 * PEAL.swings)) {
           r.sang = true;
           r.on('chime', point.copy(r.dir).multiplyScalar((lift + r.top * 0.6) * r.size).add(r.at), r.note);

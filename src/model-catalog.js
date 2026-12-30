@@ -129,7 +129,7 @@ function clearingModel(name) {
   const site = clearings.find((clearing) => clearing.name === name);
   const root = new THREE.Group();
   const world = {
-    root, colliders: [], platforms: [], perches: [], occluders: [], patches: [], boopables: [],
+    root, colliders: [], platforms: [], perches: [], occluders: [], crowds: [], boopables: [],
     peal: createPeal(), prints: { walk() {} },
   };
   const game = site.create(world, site, createRng(6));
