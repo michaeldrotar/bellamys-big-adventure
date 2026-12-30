@@ -1,3 +1,5 @@
+@import './title.css';
+
 /* A round, friendly font, built into the game so it looks the same everywhere. */
 @font-face {
   font-family: Fredoka;
@@ -854,21 +856,10 @@ kbd {
 }
 
 .card h1 {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2em;
   margin: 0 0 6px;
   font-size: 3.2rem;
   font-weight: 700;
   line-height: 1.05;
-  letter-spacing: 0.01em;
-  background: linear-gradient(90deg, #ff5d73, #ff9f45, #ffcf3a, #58cf6a, #45b4ff, #7a7cff, #c77dff);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 3px 0 var(--ink));
-  flex-wrap: wrap;
 }
 
 .candy.big {

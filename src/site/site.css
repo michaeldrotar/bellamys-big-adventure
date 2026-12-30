@@ -1,4 +1,5 @@
 @import './font.css';
+@import '../title.css';
 @import './footer.css';
 
 :root {
@@ -264,19 +265,6 @@ h1 {
   font-size: clamp(2rem, min(11.8vw, 1.5rem + 5.8vw, 15svh), 6.4rem);
   font-weight: 700;
   line-height: 0.98;
-}
-
-/* Every letter's one of the friends' colors, with a line round it like the game's pictures. */
-.title span,
-.title b {
-  display: inline-block;
-}
-
-.title b {
-  color: var(--note);
-  font-weight: 700;
-  -webkit-text-stroke: 0.15em var(--ink);
-  paint-order: stroke fill;
 }
 
 .title.ringing b {
