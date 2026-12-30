@@ -1,8 +1,4 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { adventureSave, longBreak, resumePosition, savedVector } from './adventure.js';
 import { createAlbum } from './album.js';
 import { track } from './analytics.js';
@@ -22,6 +18,7 @@ import { ALIVE, LAMPS, SEE, WIND, boop, castShadows, glow, ringOut } from './mat
 import { createRng } from './noise.js';
 import { BACK, createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
+import { createPicture } from './picture.js';
 import { around, findWay, hoppable, pastThings, thingAhead } from './pathing.js';
 import { bumped, moundUnder, platformUnder, pushOut, topAt } from './physics.js';
 import { createPlay } from './play.js';
@@ -74,7 +71,7 @@ const devStart = import.meta.env.DEV && ['at', 'found', 'night'].some((key) => q
 const saved = devStart ? null : save.load();
 const canvas = document.getElementById('game');
 const mobile = touchFirst();
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
@@ -86,17 +83,8 @@ const scene = new THREE.Scene();
 scene.matrixAutoUpdate = false;
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
 
-// Render in HDR so bright things (lamps, windows, rainbows) can bloom, then tone map at the end.
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: mobile ? 0 : 4 }));
-composer.setPixelRatio(renderer.getPixelRatio());
-composer.setSize(window.innerWidth, window.innerHeight);
-composer.addPass(new RenderPass(scene, camera));
-// The pop-up book's drawn over the world while it's being read.
-const bookPass = Object.assign(new RenderPass(null, null), { clear: false, clearDepth: true, enabled: false });
-composer.addPass(bookPass);
-const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.35, 0.5, 1);
-composer.addPass(bloom);
-composer.addPass(new OutputPass());
+const picture = createPicture(renderer, mobile ? 0 : 4);
+picture.setSize(canvas.width, canvas.height);
 
 const world = buildWorld({ sites: [...GAMES, ...LANDMARKS], map: MAP });
 scene.add(world.root);
@@ -109,7 +97,7 @@ function report() {
   if (summary) track('play_summary', { ...summary, muted: audio.volume === 0 }, { beacon: true });
 }
 setInterval(report, REPORT_EVERY * 1000);
-const atmosphere = createAtmosphere(scene, bloom);
+const atmosphere = createAtmosphere(scene, picture);
 const bell = createBell();
 scene.add(bell.object);
 const audio = createAudio();
@@ -329,7 +317,7 @@ new ResizeObserver(() => {
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
   renderer.setSize(width, height, false);
-  composer.setSize(width, height);
+  picture.setSize(canvas.width, canvas.height);
 }).observe(canvas);
 
 /* ---------- actions ---------- */
@@ -1297,7 +1285,6 @@ const reader = createReader({
     if (what === 'closed') document.body.classList.remove('reading');
   },
 });
-Object.assign(bookPass, { scene: reader.scene, camera: reader.camera });
 const nearBook = () => game.started && !game.won && !reader.out && !ride.horse.rider && player.grounded && arcBetween(player.dir, bookSite.dir) < bookSite.r + bell.radius;
 function read() {
   clearGoal();
@@ -1316,7 +1303,6 @@ function updateBook(dt) {
     if (painted) renderer.initTexture(painted);
   }
   reader.update(dt);
-  bookPass.enabled = reader.out;
   hud.showRead(nearBook());
 }
 
@@ -1597,7 +1583,8 @@ function frame(now) {
   updateBook(dt);
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   world.cull(camera, atmosphere.light, play.cull);
-  composer.render();
+  // The pop-up book's drawn over the world while it's being read.
+  picture.draw(reader.out ? [[scene, camera], [reader.scene, reader.camera]] : [[scene, camera]]);
   album.drawn();
   if (game.started && !devStart && Date.now() - savedAt >= SAVE_EVERY) saveAdventure();
   updateFps?.(now);
@@ -1612,7 +1599,7 @@ function frame(now) {
 const later = new THREE.Group().add(marker, new THREE.Mesh(RING_SHAPE, ringLook(0xffffff)), createWave(NORTH, 0xffffff).object);
 castShadows(scene);
 scene.add(later);
-renderer.setRenderTarget(composer.readBuffer);
+renderer.setRenderTarget(picture.target);
 const compiled = Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(world.book.object, reader.camera, reader.scene)]);
 renderer.setRenderTarget(null);
 scene.remove(later);
