@@ -18,12 +18,15 @@ const quad = (uniforms, fragmentShader, defines = {}) => new FullScreenQuad(new 
   depthWrite: false,
 }));
 
-const bright = () => quad({ picture: null }, /* glsl */ `
+// `lost` is how much brightness rounding down has cost whatever's nearly white, on average. Plain white
+// costs nothing and mustn't glow.
+const bright = (lost) => quad({ picture: null, lost }, /* glsl */ `
   uniform sampler2D picture;
+  uniform float lost;
   void main() {
     vec3 color = texture2D(picture, vUv).rgb;
     float light = dot(color, vec3(0.2126, 0.7152, 0.0722));
-    gl_FragColor = vec4(color * smoothstep(1.0, 1.01, light), 1.0);
+    gl_FragColor = vec4(color * smoothstep(1.0, 1.01, light + (color == vec3(1.0) ? 0.0 : lost)), 1.0);
   }`);
 
 // A blur one way, reading two pixels at a time by sampling between them.
@@ -61,11 +64,16 @@ const gather = () => quad({ ...Object.fromEntries(BLURS.map((_, i) => [`blur${i}
 
 // Draws with `renderer`, smoothing edges with `samples` samples a pixel.
 export function createPicture(renderer, samples) {
-  const colors = { type: THREE.HalfFloatType };
+  // Half the memory of half floats, which every pixel's read and written in several times a frame. The
+  // blurs keep half floats, since a little lost each time would add up to a duller glow.
+  const coarse = renderer.extensions.has('EXT_color_buffer_float');
+  const colors = coarse
+    ? { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type }
+    : { type: THREE.HalfFloatType };
   const target = new THREE.WebGLRenderTarget(1, 1, { ...colors, samples, resolveDepthBuffer: false });
-  const small = () => new THREE.WebGLRenderTarget(1, 1, { ...colors, depthBuffer: false });
+  const small = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
   const steps = BLURS.map((spread) => ({ across: small(), down: small(), blur: blur(spread) }));
-  const picked = bright();
+  const picked = bright(coarse ? 1 / 120 : 0);
   const glow = gather();
   // The glow's gathered where the first blur started, which is done with by then.
   const gathered = steps[0].across;
