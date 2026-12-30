@@ -135,10 +135,17 @@ function keptSwitch(id, key) {
   input.addEventListener('change', () => keep(key, input.checked ? 'on' : 'off'));
   return input;
 }
-// Whether to draw every frame the screen offers, and whether to draw fewer while another window's in
-// use.
+// Whether to draw every frame the screen offers, and whether to draw fewer frames and to play sound
+// while another window's in use.
 const fullRate = keptSwitch('full-rate', 'bellamys-big-adventure:full-frame-rate');
 const slowBehind = keptSwitch('slow-behind', 'bellamys-big-adventure:limit-background-frame-rate');
+const soundBehind = keptSwitch('sound-behind', 'bellamys-big-adventure:background-sound');
+// Whether the game's put away: out of sight, where Wibblewom stands still, or waiting for Bellamy to
+// set off again after a long break.
+let away = false;
+const updateSound = () => audio.setAway(away || !(document.hasFocus() || soundBehind.checked));
+soundBehind.addEventListener('change', updateSound);
+for (const event of ['focus', 'blur']) window.addEventListener(event, updateSound);
 const album = createAlbum({
   canvas, audio,
   say: (text) => hud.toast({ icon: 'photos', text }),
@@ -672,7 +679,8 @@ function start(automatic = false) {
   if (!game.ready || game.started || !document.getElementById('recovery').hidden) return;
   game.started = true;
   track(resume ? 'game_resumed' : 'game_started', { upright: document.body.classList.contains('upright'), load_seconds: Math.round(readyAt / 1000) });
-  audio.setHidden(false);
+  away = false;
+  updateSound();
   if (automatic) {
     // Browsers can require a fresh gesture before playing sound on a reloaded page.
     const gesture = new AbortController();
@@ -1518,7 +1526,8 @@ function putAway() {
   if (hiddenAt !== null) return;
   hiddenAt = Date.now();
   checkpoint();
-  audio.setHidden(true);
+  away = true;
+  updateSound();
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -1530,7 +1539,8 @@ document.addEventListener('visibilitychange', () => {
     game.started = false;
     restoreAdventure(adventure(since), true);
   } else {
-    audio.setHidden(false);
+    away = false;
+    updateSound();
   }
 });
 window.addEventListener('pagehide', putAway);
