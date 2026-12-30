@@ -1,14 +1,15 @@
-// The game used to live at playbellamy.com. Browsers keep saves per address, so the old address
-// sends them along in the link, and they are put in place here before the game reads them. Older
-// links open the homepage, which puts them in place too, then goes on to the game.
-const OLD = 'https://www.playbellamy.com';
+// The game used to live at playbellamy.com and playbellamy.vercel.app. Browsers keep saves per
+// address, so the old addresses send them along in the link, and they are put in place here before
+// the game reads them. Older links open the homepage, which puts them in place too, then goes on to
+// the game.
+const OLD = ['https://www.playbellamy.com/', 'https://playbellamy.vercel.app/'];
 const HEAD = '#moved=';
 const PREFIX = 'bellamys-big-adventure:';
 const DONE = `${PREFIX}moved`;
 
 // Anybody could write a link, so when a browser hides where it came from, `trust` asks the player.
 export function sent(hash, referrer, trust) {
-  if (!hash.startsWith(HEAD) || !(referrer ? referrer.startsWith(`${OLD}/`) : trust())) return null;
+  if (!hash.startsWith(HEAD) || !(referrer ? OLD.some((old) => referrer.startsWith(old)) : trust())) return null;
   try {
     const bytes = Uint8Array.from(atob(hash.slice(HEAD.length)), (c) => c.charCodeAt(0));
     const saves = Object.entries(JSON.parse(new TextDecoder().decode(bytes)));
@@ -34,7 +35,7 @@ if (arriving) {
   const { hash } = location;
   history.replaceState(null, '', location.pathname + location.search);
   try {
-    const saves = sent(hash, document.referrer, () => !localStorage.getItem(DONE) && confirm('Bring your adventure here from playbellamy.com?'));
+    const saves = sent(hash, document.referrer, () => !localStorage.getItem(DONE) && confirm('Bring your adventure here from the game\'s old address?'));
     if (saves) settle(saves, localStorage);
   } catch {
     // Play also works when storage is unavailable.

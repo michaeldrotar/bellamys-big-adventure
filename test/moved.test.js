@@ -16,10 +16,11 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it('reads saves that the old address sends, and nobody else', () => {
+it('reads saves that the old addresses send, and nobody else', () => {
   const yes = () => true;
   const no = () => false;
   expect(sent(link({ ...saves, other: 'x' }), OLD, no)).toEqual(saves);
+  expect(sent(link(saves), 'https://playbellamy.vercel.app/', no)).toEqual(saves);
   expect(sent(link(saves), 'https://example.com/', yes)).toBeNull();
   expect(sent('#moved=broken', OLD, yes)).toBeNull();
 });

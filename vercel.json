@@ -12,6 +12,8 @@
   "rewrites": [
     { "source": "/", "has": [{ "type": "host", "value": "www.playbellamy.com" }], "destination": "/moved" },
     { "source": "/play", "has": [{ "type": "host", "value": "www.playbellamy.com" }], "destination": "/moved" },
+    { "source": "/", "has": [{ "type": "host", "value": "playbellamy.vercel.app" }], "destination": "/moved" },
+    { "source": "/play", "has": [{ "type": "host", "value": "playbellamy.vercel.app" }], "destination": "/moved" },
     { "source": "/", "destination": "/home" },
     { "source": "/play", "destination": "/bellamys-big-adventure" },
     { "source": "/ingest/(.*)", "destination": "https://us.i.posthog.com/$1" }
