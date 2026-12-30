@@ -332,10 +332,11 @@ export function createBook() {
     };
   }
 
-  // What's still to paint, what's on show first.
+  // Every picture and how sharply it's painted, and which of them are on show.
   const first = new Set();
   for (const page of spread(ON_SHOW)) for (const part of [page.side, ...page.folds.map(({ group }) => group)]) part.traverse(({ material }) => material && first.add(material));
-  const unpainted = [...papers.values()].sort((a, b) => first.has(b) - first.has(a));
+  const pictures = [...papers.values()].map((material) => ({ map: material.map, onShow: first.has(material), sharp: 0 }));
+  pictures.sort((a, b) => b.onShow - a.onShow);
 
   place(0, 0);
   return {
@@ -380,12 +381,21 @@ export function createBook() {
       opened = turned;
       tell('open', spread(turned).flatMap(({ opens }) => opens));
     },
-    // Paint the next picture, `sharp` pixels to a page's width. Returns its texture, or none once
-    // they're all painted.
-    paint(sharp = 800) {
-      const map = unpainted.shift()?.map;
-      map?.userData.paint(sharp);
-      return map;
+    // Paint the next picture that's not painted at least `sharp` pixels to a page's width yet, out of
+    // them all or just those on show. Returns its texture, or none once they're all painted.
+    paint(sharp = 800, all = true) {
+      const next = pictures.find((picture) => picture.sharp < sharp && (all || picture.onShow));
+      if (!next) return;
+      next.sharp = sharp;
+      next.map.userData.paint(sharp);
+      return next.map;
+    },
+    // Let go of every painted picture, to paint again when it's next needed.
+    blank() {
+      for (const picture of pictures) {
+        if (picture.sharp) picture.map.userData.blank();
+        picture.sharp = 0;
+      }
     },
   };
 }

@@ -47,17 +47,23 @@ function paintArt({ w, h, draw, pivot, cut }, sharp) {
   return cutout;
 }
 
-// A texture for a picture, blank until it's painted by `paint(sharp)`. Its canvas is let go once
-// the graphics card has it.
+// A texture for a picture, blank until it's painted by `paint(sharp)`, and again after a `blank()`.
+// Its canvas is let go once the graphics card has it.
 export function paperTexture(picture) {
   const texture = new THREE.Texture();
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   texture.userData.paint = (sharp) => {
     const canvas = paintArt(picture, sharp);
+    texture.dispose();
     texture.image = canvas;
     texture.needsUpdate = true;
     texture.onUpdate = () => (canvas.width = canvas.height = 0);
+  };
+  texture.userData.blank = () => {
+    texture.dispose();
+    texture.image = null;
+    texture.version = 0;
   };
   return texture;
 }

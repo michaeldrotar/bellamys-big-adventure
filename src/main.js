@@ -1337,12 +1337,17 @@ function read() {
   tally.did('books_read');
   reader.open();
 }
-// As Bellamy comes near, the pictures get painted, one a frame, so nothing stalls.
-const PAINT_REACH = 60;
+// As Bellamy comes within `far`, the pictures on show get painted, one a frame, so nothing stalls,
+// half as sharp as when they're read, which is all that shows from there. Within `near`, they all
+// get painted, ready to read, and from `gone` away, right round the other side of Wibblewom, they're let go.
+const PAINT = { sharp: mobile ? 512 : 800, near: 30, far: 60, gone: 110 };
 function updateBook(dt) {
-  if (arcBetween(player.dir, bookSite.dir) < PAINT_REACH) {
-    const painted = world.book.paint(mobile ? 512 : undefined);
+  const away = arcBetween(player.dir, bookSite.dir);
+  if (away < PAINT.far) {
+    const painted = away < PAINT.near ? world.book.paint(PAINT.sharp) : world.book.paint(PAINT.sharp / 2, false);
     if (painted) renderer.initTexture(painted);
+  } else if (away > PAINT.gone) {
+    world.book.blank();
   }
   reader.update(dt);
   hud.showRead(nearBook());
