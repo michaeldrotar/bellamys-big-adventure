@@ -30,6 +30,7 @@ import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, spawnPrizes, step
 import { RAIN, createRain } from './rain.js';
 import { createRide } from './ride.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
+import { createSmoothness } from './smoothness.js';
 import { createTally } from './tally.js';
 import { BEAT, FLOWER_TUNE, ROUND_VOICES, notesBetween, roundBeats, roundPitch } from './song.js';
 import { NORTH, PLANET_RADIUS, arcBetween, flatten, onMap, pointAt, standUp, stepFrom, travel, turnToward } from './sphere.js';
@@ -92,11 +93,12 @@ const world = buildWorld({ sites: [...GAMES, ...LANDMARKS], map: MAP });
 scene.add(world.root);
 // How it all gets played, at every game and landmark and at the Jingle Tower.
 const tally = createTally([...world.sites, { name: 'tower', dir: NORTH, r: TOWER_REACH }]);
+const smoothness = createSmoothness(() => game.started && !tally.idle);
 // What's been played goes off whenever the game's put away, and every so often on a long play.
 const REPORT_EVERY = 15 * 60;
 function report() {
   const summary = tally.take();
-  if (summary) track('play_summary', { ...summary, muted: audio.volume === 0 }, { beacon: true });
+  if (summary) track('play_summary', { ...summary, ...smoothness.take(), muted: audio.volume === 0 }, { beacon: true });
 }
 setInterval(report, REPORT_EVERY * 1000);
 const atmosphere = createAtmosphere(scene, picture);

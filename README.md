@@ -328,7 +328,10 @@ see which it is and its line on the map.
 
 The homepage counts visits and the game counts how it gets played, anonymously and without cookies,
 with PostHog, as the [privacy page](privacy.html) explains to kids and their grown-ups. Opening either sends one
-`$pageview`, told apart by `$pathname`, which shows how many visitors go on to play. Counting is built in only when the game is built with
+`$pageview`, told apart by `$pathname`, which shows how many visitors go on to play. Whenever the
+game's put away, and every 15 minutes on a long play, it sends one `play_summary` of how it was played.
+Its `fps` is the average frame rate and its `slow_share` the share of the time below 30, both from one
+second in every ten, as the other Stay Put Games count them. Counting is built in only when the game is built with
 a PostHog project key in `VITE_POSTHOG_KEY`, which on Vercel is an environment variable. Without it,
 nothing is counted, so to turn counting off, remove the variable and redeploy. Counts go to the
 site's own `/ingest`, which [vercel.json](vercel.json) passes on to PostHog's US cloud, and a copy
