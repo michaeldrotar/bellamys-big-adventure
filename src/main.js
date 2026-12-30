@@ -1,9 +1,11 @@
+import { sharedKey } from 'stubworks/keys';
+import { openLoop } from 'stubworks/loop';
 import * as THREE from 'three';
 import { adventureSave, longBreak, resumePosition, savedVector } from './adventure.js';
 import { createAlbum } from './album.js';
 import { track } from './analytics.js';
 import { createAtmosphere } from './atmosphere.js';
-import { createAudio, hushes } from './audio.js';
+import { createAudio } from './audio.js';
 import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, SUDS, createBits } from './bits.js';
 import { reach, tallestNear } from './camera.js';
@@ -16,7 +18,6 @@ import { createFpsCounter, createHud, createMapLabel } from './hud.js';
 import { LANDMARKS } from './landmarks.js';
 import { ALIVE, LAMPS, SEE, WIND, boop, castShadows, glow, ringOut } from './materials.js';
 import { createRng } from './noise.js';
-import { due } from './pace.js';
 import { BACK, createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
 import { createPicture } from './picture.js';
@@ -102,7 +103,7 @@ const atmosphere = createAtmosphere(scene, picture);
 const bell = createBell();
 const cullBell = bell.combine();
 scene.add(bell.object);
-const audio = createAudio();
+const audio = createAudio({ playing: () => !away, background: () => soundBehind.checked });
 const hud = createHud();
 // Settings are kept on this device for next time, or only for now where there's nowhere to keep them.
 function keep(key, value) {
@@ -144,9 +145,7 @@ const soundBehind = keptSwitch('sound-behind', 'bellamys-big-adventure:backgroun
 // Whether the game's put away: out of sight, where Wibblewom stands still, or waiting for Bellamy to
 // set off again after a long break.
 let away = false;
-const updateSound = () => audio.setAway(away || !(document.hasFocus() || soundBehind.checked));
-soundBehind.addEventListener('change', updateSound);
-for (const event of ['focus', 'blur']) window.addEventListener(event, updateSound);
+soundBehind.addEventListener('change', audio.follow);
 const album = createAlbum({
   canvas, audio,
   say: (text) => hud.toast({ icon: 'photos', text }),
@@ -247,9 +246,8 @@ const held = (...codes) => codes.some((code) => keys.has(code));
 window.addEventListener('keydown', (event) => {
   // Shortcuts like ⌘A are for the browser, and a key pressed with ⌘ may never say it's let go.
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  if (hushes(event)) heard(audio.toggleMute());
-  // Held down, Esc doesn't close the card it's just opened.
-  if (event.code === 'Escape' && event.repeat) event.preventDefault();
+  const shared = sharedKey(event);
+  if (shared === 'mute') heard(audio.toggleMute());
   // Any other key pressed on a link, or on a card, is for the browser too.
   if (event.target.closest?.('a, dialog')) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
@@ -264,7 +262,7 @@ window.addEventListener('keydown', (event) => {
   }
   keys.add(event.code);
   if (event.repeat) return;
-  if (event.code === 'Escape') takeBreak(event);
+  if (shared === 'menu') takeBreak(event);
   if (event.code === 'Space') jumpQueued = true;
   if (event.code === 'Enter') hideAndSeek();
   if (event.code === 'KeyR') ring();
@@ -682,7 +680,6 @@ function start(automatic = false) {
   game.started = true;
   track(resume ? 'game_resumed' : 'game_started', { upright: document.body.classList.contains('upright'), load_seconds: Math.round(readyAt / 1000) });
   away = false;
-  updateSound();
   if (automatic) {
     // Browsers can require a fresh gesture before playing sound on a reloaded page.
     const gesture = new AbortController();
@@ -1534,7 +1531,7 @@ function putAway() {
   hiddenAt = Date.now();
   checkpoint();
   away = true;
-  updateSound();
+  audio.follow();
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -1547,7 +1544,7 @@ document.addEventListener('visibilitychange', () => {
     restoreAdventure(adventure(since), true);
   } else {
     away = false;
-    updateSound();
+    audio.follow();
   }
 });
 window.addEventListener('pagehide', putAway);
@@ -1560,12 +1557,23 @@ else {
   view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
 }
 
-function loop(now) {
-  if (renderer.getContext().isContextLost()) return;
-  if (document.hidden) last = now;
-  else if (due(now - last, fullRate.checked, slowBehind.checked && !document.hasFocus())) frame(now);
-  requestAnimationFrame(loop);
-}
+// A frame that goes wrong is left behind and play goes on, but this many in a row stop the game.
+const STUMBLES = 30;
+let stumbles = 0;
+let stumbled = false;
+const loop = openLoop((now, draws) => {
+  if (stumbles >= STUMBLES || renderer.getContext().isContextLost()) return Infinity;
+  if (!draws) return;
+  try {
+    frame(now);
+    stumbles = 0;
+  } catch (error) {
+    if (!stumbled) track('game_error', { problem: String(error).slice(0, 200) });
+    stumbled = true;
+    if (++stumbles >= STUMBLES) throw error;
+    console.error(error);
+  }
+}, { full: () => fullRate.checked, limit: () => slowBehind.checked });
 
 function frame(now) {
   const seconds = (now - last) / 1000;
@@ -1660,4 +1668,4 @@ game.ready = true;
 if (saved && !backToTower) start(true);
 last = readyAt;
 frame(readyAt);
-requestAnimationFrame(loop);
+loop.wake();

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAudio, hushes } from '../src/audio.js';
+import { createAudio } from '../src/audio.js';
 
 // Stands in for any part of the browser's sound, counting the tones started.
-let started, refuse;
+let started, refuse, focused;
 const part = () => new Proxy(() => {}, {
   get: (_, name) => name === 'start' ? () => started++ : part(),
   set: () => true,
@@ -19,6 +19,9 @@ class AudioContext {
     if (refuse) throw new DOMException('Failed to start the audio device', 'InvalidStateError');
     this.state = 'running';
   }
+  async suspend() {
+    this.state = 'suspended';
+  }
 }
 for (const name of ['Gain', 'Convolver', 'BufferSource', 'BiquadFilter', 'StereoPanner', 'Oscillator']) {
   AudioContext.prototype[`create${name}`] = part;
@@ -26,21 +29,29 @@ for (const name of ['Gain', 'Convolver', 'BufferSource', 'BiquadFilter', 'Stereo
 
 const settle = () => new Promise((done) => setImmediate(done));
 
+beforeEach(() => {
+  started = 0;
+  refuse = false;
+  focused = true;
+  vi.stubGlobal('AudioContext', AudioContext);
+  vi.stubGlobal('window', new EventTarget());
+  vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false, hasFocus: () => focused }));
+});
+afterEach(() => vi.unstubAllGlobals());
+const focus = (on) => {
+  focused = on;
+  window.dispatchEvent(new Event(on ? 'focus' : 'blur'));
+};
+
 describe('when a phone refuses to play sound', () => {
   let problems;
   const noticed = (reason) => problems.push(reason);
   beforeEach(() => {
-    started = 0;
     refuse = true;
     problems = [];
-    vi.stubGlobal('AudioContext', AudioContext);
-    vi.stubGlobal('window', new EventTarget());
     process.on('unhandledRejection', noticed);
   });
-  afterEach(() => {
-    process.off('unhandledRejection', noticed);
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => process.off('unhandledRejection', noticed));
 
   it.each([
     ['starting', (audio) => audio.start()],
@@ -48,11 +59,15 @@ describe('when a phone refuses to play sound', () => {
       refuse = false;
       audio.start();
       await settle();
+      vi.useFakeTimers({ toFake: ['setTimeout'] });
+      focus(false);
+      vi.advanceTimersByTime(1000);
+      vi.useRealTimers();
       refuse = true;
-      audio.setAway(false);
+      focus(true);
     }],
   ])('carries on quietly after %s, then plays from a later tap', async (_, begin) => {
-    const audio = createAudio({ previewOnly: true });
+    const audio = createAudio({ previewOnly: true, background: () => false });
     await begin(audio);
     await settle();
     audio.ring();
@@ -73,37 +88,46 @@ describe('when a phone refuses to play sound', () => {
 });
 
 describe('while the game is away', () => {
-  beforeEach(() => {
-    refuse = false;
-    vi.stubGlobal('AudioContext', AudioContext);
-  });
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('plays nothing, then plays again once it is back', () => {
-    const audio = createAudio({ previewOnly: true });
-    audio.start();
-    audio.setAway(true);
+  const heard = (audio) => {
     started = 0;
     audio.ring();
+    return started > 0;
+  };
+
+  it('plays nothing, then plays again once it is back', () => {
+    let playing = true;
+    const audio = createAudio({ previewOnly: true, playing: () => playing });
+    audio.start();
+    playing = false;
+    audio.follow();
+    expect(heard(audio)).toBe(false);
     audio.setVolume(0.5);
-    audio.ring();
-    expect(started).toBe(0);
-    audio.setAway(false);
-    audio.ring();
-    expect(started).toBeGreaterThan(0);
+    expect(heard(audio)).toBe(false);
+    playing = true;
+    audio.follow();
+    expect(heard(audio)).toBe(true);
+  });
+
+  it('plays while another window is in use only if asked to', () => {
+    let background = false;
+    const audio = createAudio({ previewOnly: true, background: () => background });
+    audio.start();
+    focus(false);
+    expect(heard(audio)).toBe(false);
+    background = true;
+    audio.follow();
+    expect(heard(audio)).toBe(true);
   });
 });
 
-describe('hushing with the M key', () => {
-  const on = (selector) => ({ closest: (list) => (list.split(', ').includes(selector) ? {} : null) });
-  const press = (state) => hushes({ code: 'KeyM', repeat: false, metaKey: false, ctrlKey: false, altKey: false, target: on('button'), ...state });
-
-  it('hushes from anywhere but a text field', () => {
-    expect(press({})).toBe(true);
-    expect(press({ target: on('textarea') })).toBe(false);
-  });
-
-  it('leaves other keys, shortcuts and a key held down alone', () => {
-    for (const state of [{ code: 'KeyN' }, { metaKey: true }, { ctrlKey: true }, { altKey: true }, { repeat: true }]) expect(press(state)).toBe(false);
-  });
+it('hushes at once, and turns back up to where it was', () => {
+  const audio = createAudio({ previewOnly: true });
+  audio.start();
+  audio.setVolume(0.4);
+  expect(audio.toggleMute()).toBe(0);
+  audio.ring();
+  expect(started).toBe(0);
+  expect(audio.toggleMute()).toBe(0.4);
+  audio.ring();
+  expect(started).toBeGreaterThan(0);
 });

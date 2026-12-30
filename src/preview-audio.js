@@ -1,4 +1,5 @@
-import { createAudio, hushes } from './audio.js';
+import { sharedKey } from 'stubworks/keys';
+import { createAudio } from './audio.js';
 
 const VOLUME_KEY = 'bellamys-big-adventure:soundboard-volume';
 
@@ -30,7 +31,7 @@ export function previewAudio(slider, note) {
   }
   slider.addEventListener('change', keep);
   window.addEventListener('keydown', (event) => {
-    if (!hushes(event)) return;
+    if (sharedKey(event) !== 'mute') return;
     audio.toggleMute();
     update();
     keep();

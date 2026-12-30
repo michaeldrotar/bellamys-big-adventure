@@ -1,4 +1,5 @@
 // Every sound is synthesised with Web Audio: bells, splashes, the wind and the music.
+import { openSound } from 'stubworks/sound';
 
 const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
 // The music: a soft lullaby in waltz time, a music box wandering up and down the pentatonic scale
@@ -22,9 +23,7 @@ const LOUDEST = 0.9;
 // How long after it falls silent the sound rests, in seconds: while the game's away, soon, to pick up
 // where it left off, or, hushed, once every note's died away.
 const REST_AFTER = { away: 0.4, hushed: 12 };
-// Falling silent cuts everything off, echoes and all, with a fade only long enough not to click, in
-// seconds, and turning it up or down is nearly as quick, as a time constant.
-const HUSH = 0.015;
+// How quickly it turns up or down, as a time constant in seconds.
 const TURN = 0.03;
 // Critters' calls, and the old oak's grumbles: a little glide in pitch through a `wave`, said
 // through a mouth `formant` if they have one, and said more times, higher, the more there is to say.
@@ -40,13 +39,10 @@ const VOICES = {
 const SAYINGS = { hi: { times: 1, lift: 1 }, chatter: { times: 2, lift: 0.92 }, hello: { times: 2, lift: 1.1 }, giggle: { times: 4, lift: 1.25 } };
 const BELL_PARTIALS = [[0.5, 0.45], [1, 1], [1.19, 0.55], [1.5, 0.45], [2, 0.4], [2.5, 0.22], [2.66, 0.2], [3.01, 0.15], [4.1, 0.08]];
 
-// Whether a key press asks to hush the sound or turn it back up: M, unless it's held down, part of a
-// shortcut like ⌘M, or typed in a text field.
-export const hushes = (event) => event.code === 'KeyM' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey
-  && !event.target?.closest?.('input:not([type=range], [type=checkbox]), textarea, select, [contenteditable]');
-
-export function createAudio({ previewOnly = false } = {}) {
+// Sound is heard while `playing()`, and while another window's in use only with `background()`.
+export function createAudio({ previewOnly = false, playing = () => true, background = () => true } = {}) {
   let ctx = null;
+  let sound = null;
   let master;
   let sfx;
   let reverbBuffer;
@@ -62,19 +58,7 @@ export function createAudio({ previewOnly = false } = {}) {
   // How loud it is, from 0 (silent) to 1, and how loud it was before it was last hushed.
   let volume = 0.88;
   let unhushed = volume;
-  // Whether the game is away, whether sound was refused, and the wait before the sound rests
-  // once there's nothing to hear.
-  let away = false;
-  let refused = false;
-  let resting;
   const level = () => LOUDEST * volume * volume;
-  const silent = () => away || volume === 0;
-  // Fade to how loud it should be.
-  function fade() {
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setTargetAtTime(silent() ? 0 : level(), ctx.currentTime, silent() ? HUSH / 5 : TURN);
-    if (silent()) master.gain.setValueAtTime(0, ctx.currentTime + HUSH);
-  }
   // The music, and how loud it plays: it hushes while the bell friends' song is heard.
   let music;
   let musicLevel = 1;
@@ -219,9 +203,10 @@ export function createAudio({ previewOnly = false } = {}) {
 
   function init() {
     ctx = new AudioContext();
+    sound = openSound(ctx, { audible: () => playing() && volume > 0, background, linger: (away) => REST_AFTER[away ? 'away' : 'hushed'] });
     master = ctx.createGain();
-    master.gain.value = silent() ? 0 : level();
-    master.connect(ctx.destination);
+    master.gain.value = level();
+    master.connect(sound.out).connect(ctx.destination);
     sfx = ctx.createGain();
     const reverb = ctx.createConvolver();
     reverbBuffer = impulse(2.8);
@@ -246,17 +231,6 @@ export function createAudio({ previewOnly = false } = {}) {
         nightTime();
       }, 250);
     }
-  }
-
-  // Let the sound play. A phone can refuse, so the game carries on without sound and asks again at
-  // the next tap or key press.
-  function wake() {
-    ctx.resume().then(() => {
-      refused = false;
-    }, () => {
-      refused = true;
-      for (const event of ['keydown', 'pointerup']) window.addEventListener(event, wake, { capture: true, once: true });
-    });
   }
 
   // `pan` places it from the left (-1) to the right (1).
@@ -326,7 +300,7 @@ export function createAudio({ previewOnly = false } = {}) {
     stopAt(osc, out, t0 + length + 0.02);
   }
 
-  const ready = () => ctx && !silent() && !refused;
+  const ready = () => sound?.open && !sound.blocked;
 
   function waterPlop(strength, length, out) {
     if (!ready() || strength <= 0) return;
@@ -355,27 +329,20 @@ export function createAudio({ previewOnly = false } = {}) {
     }
   }
 
-  // Rest a while after the sound falls silent, or play on.
-  function settle() {
-    clearTimeout(resting);
-    if (silent()) resting = setTimeout(() => ctx.suspend(), REST_AFTER[away ? 'away' : 'hushed'] * 1000);
-    else wake();
-  }
-
   function setVolume(next) {
     volume = Math.min(1, Math.max(0, next)) || 0;
     if (volume > 0) unhushed = volume;
     if (ctx) {
-      fade();
-      settle();
+      master.gain.setTargetAtTime(level(), ctx.currentTime, TURN);
+      sound.follow();
     }
     return volume;
   }
 
   return {
     start() {
-      if (!ctx) init();
-      settle();
+      if (ctx) sound.follow();
+      else init();
     },
     // Give a soundboard row its own bus so it can stop one preview without affecting another.
     preview() {
@@ -430,13 +397,9 @@ export function createAudio({ previewOnly = false } = {}) {
       wind.gain.gain.setTargetAtTime((0.015 + cold * 0.025) * (0.4 + gust), now, 0.4);
       wind.filter.frequency.setTargetAtTime(280 + gust * 520 + cold * 250, now, 0.4);
     },
-    // While the game's away, everything falls silent and rests, then picks up again where it left off
-    // once it's back.
-    setAway(next) {
-      away = next;
-      if (!ctx) return;
-      fade();
-      settle();
+    // Look again at whether it may be heard, after what `playing` or `background` says has changed.
+    follow() {
+      sound?.follow();
     },
     get volume() {
       return volume;
