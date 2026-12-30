@@ -139,6 +139,7 @@ call out at night.
 | <kbd>B</kbd>, or tap or click the book | Read the pop-up book, when Bellamy's near it |
 | Left and right arrows, or swipe | Turn the book's pages |
 | <kbd>Esc</kbd> or the close button | Put the book back |
+| <kbd>Esc</kbd> or the house button | Take a break or leave, and back again |
 | <kbd>P</kbd> or the camera button | Take a photo |
 | <kbd>L</kbd> or the album button | Look at the photos |
 | <kbd>M</kbd> | Hush at once, or turn the sound back up |
@@ -186,7 +187,8 @@ game remembers how loud you like it for next time. The sound fades away while yo
 tab or app, and softly picks up again when you come back.
 
 The game draws about 60 frames a second, to go easy on the battery. The card behind the little house
-button has a switch for the full frame rate, smoother on faster screens, which the game remembers too.
+button, or <kbd>Esc</kbd>, has a switch for the full frame rate, smoother on faster screens, which the
+game remembers too.
 
 Press the camera button and Bellamy turns round to face the camera, which stays just where it is,
 and strikes a pose, picked at random: a skip into the air, a smile and a wave, a wink and a grin, or

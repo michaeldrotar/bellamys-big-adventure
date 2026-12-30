@@ -233,7 +233,9 @@ window.addEventListener('keydown', (event) => {
   // Shortcuts like ⌘A are for the browser, and a key pressed with ⌘ may never say it's let go.
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (hushes(event)) heard(audio.toggleMute());
-  // So are keys pressed on a link, or on the card that asks about leaving.
+  // Held down, Esc doesn't close the card it's just opened.
+  if (event.code === 'Escape' && event.repeat) event.preventDefault();
+  // Any other key pressed on a link, or on a card, is for the browser too.
   if (event.target.closest?.('a, dialog')) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
   if (!game.started) {
@@ -247,6 +249,7 @@ window.addEventListener('keydown', (event) => {
   }
   keys.add(event.code);
   if (event.repeat) return;
+  if (event.code === 'Escape') takeBreak(event);
   if (event.code === 'Space') jumpQueued = true;
   if (event.code === 'Enter') hideAndSeek();
   if (event.code === 'KeyR') ring();
@@ -312,10 +315,7 @@ hud.onButton('seek-btn', () => hideAndSeek());
 hud.onButton('read-btn', () => read());
 hud.onButton('close-btn', () => reader.close());
 hud.onButton('anyway-btn', () => playAnyway());
-hud.onButton('leave-btn', () => {
-  keys.clear();
-  document.getElementById('leave').showModal();
-});
+hud.onButton('leave-btn', () => takeBreak());
 hud.onButton('fullscreen-btn', () => toggleFullScreen());
 hud.onButton('photo-btn', () => takePhoto());
 hud.onButton('album-btn', () => openAlbum());
@@ -338,6 +338,15 @@ new ResizeObserver(([{ contentRect }]) => {
 }).observe(document.getElementById('turn-phone'));
 
 /* ---------- actions ---------- */
+
+// Show the card for a break or for leaving, unless another's already up. The key press that opened it
+// would otherwise close it again.
+function takeBreak(event) {
+  event?.preventDefault();
+  if (document.querySelector('dialog[open], #recovery:not([hidden])')) return;
+  keys.clear();
+  document.getElementById('leave').showModal();
+}
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
