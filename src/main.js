@@ -100,6 +100,7 @@ function report() {
 setInterval(report, REPORT_EVERY * 1000);
 const atmosphere = createAtmosphere(scene, picture);
 const bell = createBell();
+const cullBell = bell.combine();
 scene.add(bell.object);
 const audio = createAudio();
 const hud = createHud();
@@ -179,6 +180,7 @@ const drawFriends = createFriendModels(world);
 const beam = createBeam(portraits);
 scene.add(beam.object);
 const pegasus = createPegasus();
+const cullPegasus = pegasus.combine();
 scene.add(pegasus.object);
 
 const towardNorth = (dir) => flatten(NORTH.clone(), dir).normalize();
@@ -1626,7 +1628,7 @@ function frame(now) {
   updateBook(dt);
   atmosphere.update({ camera, focus: bell.object.position, up: player.dir, north: player.compass, sunAngle: sun.angle, sunHeight: sun.height, t: elapsed, dt });
   if (!covered || album.waiting) {
-    world.cull(camera, atmosphere.light, play.cull);
+    world.cull(camera, atmosphere.light, [play.cull, drawFriends.cull, cullPegasus, cullBell]);
     // The pop-up book's drawn over the world while it's being read.
     picture.draw(reader.out ? [[scene, camera], [reader.scene, reader.camera]] : [[scene, camera]]);
     album.drawn();

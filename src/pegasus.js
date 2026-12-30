@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { addOutline, glow, softDot, toon } from './materials.js';
+import { createPuppet } from './puppet.js';
 import { addSnooze } from './snooze.js';
 import { tangentAt } from './sphere.js';
 
@@ -282,6 +283,9 @@ export function createPegasus() {
     return { group: w, side };
   });
 
+  const figure = new THREE.Group().add(...body.children);
+  body.add(figure);
+
   // A soft glow and a cloud of sparkles around it.
   const aura = new THREE.PointLight(0xffc4e1, 1.5, 10, 1.5);
   aura.position.y = 2.5;
@@ -302,6 +306,9 @@ export function createPegasus() {
 
   return {
     object: root,
+    // Draw it all at once from here on, but for its glow and sparkles. Returns `cull(view)`, to call
+    // before each time it's drawn.
+    combine: () => createPuppet(figure, [head, tail, ...eyes, ...legs, ...wings.map(({ group }) => group)], 'pegasus').cull,
     // From asleep (`awake` 0), through opening its eyes, to up on its feet (1), and from there to
     // flying (`fly` 1). On its feet, it trots as far as it's gone, `stride`, at `pace` from 0 to 1.
     animate(t, { awake, fly = 0, stride = 0, pace = 0 }) {
