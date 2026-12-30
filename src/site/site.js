@@ -2,6 +2,7 @@ import { track } from '../analytics.js';
 import { createAudio, hushes } from '../audio.js';
 import { arriving } from '../moved.js';
 import { NOTES } from '../song.js';
+import { colorTitle } from '../title.js';
 import { createEcho } from './echo.js';
 import { TRAIL, dayAt, placeOf, turnAt } from './walk.js';
 
@@ -40,15 +41,7 @@ function shake(element, ms) {
 /* ---------- the title ---------- */
 
 const title = document.querySelector('.title');
-let letters = 0;
-for (const word of title.previousElementSibling.textContent.split(' ')) {
-  const span = make('span');
-  for (const letter of word) {
-    const color = `#${NOTES[letters % NOTES.length].color.toString(16)}`;
-    span.append(make('b', { '--note': color, '--place': letters++ }, { textContent: letter }));
-  }
-  title.append(span, ' ');
-}
+colorTitle(title, title.previousElementSibling.textContent);
 
 /* ---------- walking round Wibblewom ---------- */
 

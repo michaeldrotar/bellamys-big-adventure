@@ -1,0 +1,12 @@
+/* Every letter's one of the friends' colors, with a line round it like the game's pictures. */
+.title span,
+.title b {
+  display: inline-block;
+}
+
+.title b {
+  color: var(--note);
+  font-weight: 700;
+  -webkit-text-stroke: 0.15em var(--ink);
+  paint-order: stroke fill;
+}
