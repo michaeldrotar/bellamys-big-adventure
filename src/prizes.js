@@ -3,7 +3,7 @@ import { balloon, instanced } from './critters.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
 import { Kit, model } from './props.js';
-import { arcBetween, flatten, pointAt, standUp, tangentAt, travel } from './sphere.js';
+import { arcBetween, flatten, pointAt, standUp, tangentAt, travel, within } from './sphere.js';
 import { groundAt } from './terrain.js';
 
 // Floating bells: bell balloons drifting all over Wibblewom, lots of golden ones with a glowing
@@ -54,7 +54,7 @@ const Y = new THREE.Vector3(0, 1, 0);
 
 // Another golden one too near this one, if it's golden.
 const crowding = (prize, prizes) =>
-  prize.gold && prizes.find((other) => other !== prize && other.gold && !other.gone && arcBetween(other.dir, prize.dir) < GOLD_APART);
+  prize.gold && prizes.find((other) => other !== prize && other.gold && !other.gone && within(other.dir, prize.dir, GOLD_APART));
 
 function respawn(prize, nearby, rng, prizes) {
   do randomDirection(rng, prize.dir);

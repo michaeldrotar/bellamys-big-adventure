@@ -9,7 +9,7 @@ import { MOUND, isBlocked } from './physics.js';
 import { createPrints } from './prints.js';
 import { PROPS, jingleTower, layerMaterial } from './props.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
-import { MAP_SLACK, NORTH, PLANET_RADIUS, arcBetween, facingOnMap, forwardOnMap, fromMap, onMap, pointAt, standUp, tangentAt } from './sphere.js';
+import { MAP_SLACK, NORTH, PLANET_RADIUS, arcBetween, facingOnMap, forwardOnMap, fromMap, onMap, pointAt, standUp, tangentAt, within } from './sphere.js';
 import { WATER_LEVEL, createPlanetTiles, groundAt, heightAt } from './terrain.js';
 import { createVisibility, extentFromOrigin } from './visibility.js';
 
@@ -86,12 +86,14 @@ function neighbourhood(colliders) {
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(c);
   };
-  const near = [];
+  // Everything in the cells round about each cell that's been asked for since the last change.
+  const found = new Map();
   let stale = false;
   return {
     add(c) {
       colliders.push(c);
       file(c);
+      found.clear();
     },
     refile() {
       stale = true;
@@ -100,10 +102,16 @@ function neighbourhood(colliders) {
       if (stale) {
         for (const filed of cells.values()) filed.length = 0;
         colliders.forEach(file);
+        found.clear();
         stale = false;
       }
-      near.length = 0;
-      for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) near.push(...(cells.get(cell(d, x, y, z)) ?? []));
+      const key = cell(d);
+      let near = found.get(key);
+      if (!near) {
+        near = [];
+        for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) near.push(...(cells.get(cell(d, x, y, z)) ?? []));
+        found.set(key, near);
+      }
       return near;
     },
   };
@@ -343,7 +351,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     things: Object.fromEntries(PROPS.filter(mapped).map((def) => [def.name, rows.get(def)])),
   };
   // The flowers within `reach` of `dir`.
-  world.flowersNear = (d, reach) => bed.around(d).filter((f) => f.dir.angleTo(d) * PLANET_RADIUS < reach);
+  world.flowersNear = (d, reach) => bed.around(d).filter((f) => within(f.dir, d, reach));
   const critters = createCritters(world, rng);
   world.hideRng = createRng(hideSeed);
 

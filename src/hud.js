@@ -188,7 +188,8 @@ export function createHud() {
     },
     // A button to read the pop-up book, while Bellamy's near it.
     showRead(show) {
-      $('read-btn').hidden = !show;
+      // Setting it every frame, even to what it is, would lay the page out again.
+      if ($('read-btn').hidden === show) $('read-btn').hidden = !show;
     },
     // A button to take the whole screen, or give it back once it's taken.
     showFullScreen(show, full) {

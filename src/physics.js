@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PLANET_RADIUS } from './sphere.js';
+import { PLANET_RADIUS, within } from './sphere.js';
 
 // Things on the ground the bell can't walk through: a direction from the planet's middle and a
 // radius along the ground. Some are low enough to jump onto, with a `top` (a height, like the
@@ -12,17 +12,10 @@ const STEP_UP = 0.3;
 // How high above the ground round about it a mound can be.
 export const MOUND = 1;
 
-// Anything clearly too far off (cos a >= 1 - a²/2) is passed by without working out the cosine,
-// and anything to `ignore`, such as the thing that's looking for room, is passed by too.
-export function isBlocked(colliders, dir, radius, ignore = null) {
-  for (const c of colliders) {
-    if (c === ignore) continue;
-    const near = dir.dot(c.dir);
-    const a = (c.r + radius) / PLANET_RADIUS;
-    if (near > 1 - (a * a) / 2 && near > Math.cos(a)) return true;
-  }
-  return false;
-}
+// Whether anything's in the way of something `radius` round at `dir`, other than anything to
+// `ignore`, such as the thing that's looking for room.
+export const isBlocked = (colliders, dir, radius, ignore = null) =>
+  colliders.some((c) => c !== ignore && within(dir, c.dir, c.r + radius));
 
 const axis = new THREE.Vector3();
 
@@ -35,7 +28,7 @@ export function topAt(c, dir) {
 
 // Whether a round body at `dir`, `height` high, overlaps `c`, isn't above it and can't walk over it.
 const overlaps = (c, dir, radius, height) =>
-  !c.mound && dir.dot(c.dir) > Math.cos((c.r + radius) / PLANET_RADIUS) && height <= topAt(c, dir) - STEP_UP;
+  !c.mound && within(dir, c.dir, c.r + radius) && height <= topAt(c, dir) - STEP_UP;
 
 // The first thing a round body at `dir`, `height` high, is bumping into, if any.
 export const bumped = (colliders, dir, radius, height = -Infinity) => colliders.find((c) => overlaps(c, dir, radius, height)) ?? null;
@@ -58,7 +51,7 @@ export function platformUnder(platforms, dir, height) {
   let best = null;
   let highest = -Infinity;
   for (const p of platforms) {
-    if (p.mound || p.top - (p.dome ?? 0) > height + STEP_UP || dir.dot(p.dir) <= Math.cos(p.reach / PLANET_RADIUS)) continue;
+    if (p.mound || p.top - (p.dome ?? 0) > height + STEP_UP || !within(dir, p.dir, p.reach)) continue;
     const top = topAt(p, dir);
     if (top <= height + STEP_UP && top > highest) [best, highest] = [p, top];
   }
@@ -72,9 +65,8 @@ export function moundUnder(platforms, dir, radius, ground) {
   let best = -Infinity;
   for (const p of platforms) {
     const edge = p.r + radius;
-    const near = dir.dot(p.dir);
-    if (!p.mound || near < Math.cos(edge / PLANET_RADIUS)) continue;
-    const across = Math.acos(Math.min(1, near)) * PLANET_RADIUS;
+    if (!p.mound || !within(dir, p.dir, edge)) continue;
+    const across = Math.acos(Math.min(1, dir.dot(p.dir))) * PLANET_RADIUS;
     best = Math.max(best, THREE.MathUtils.lerp(p.top, ground, THREE.MathUtils.smoothstep(across, p.reach / 2, edge)));
   }
   return best;

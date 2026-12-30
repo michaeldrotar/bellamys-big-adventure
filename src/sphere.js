@@ -10,6 +10,14 @@ export const pointAt = (dir, height, out = new THREE.Vector3()) => out.copy(dir)
 // How far apart two directions are, walking along the ground.
 export const arcBetween = (a, b) => a.angleTo(b) * PLANET_RADIUS;
 
+// Whether two unit directions are less than `reach` apart along the ground. Anything clearly too far
+// off (cos a >= 1 - a²/2) is passed by without working out the cosine.
+export function within(a, b, reach) {
+  const near = a.dot(b);
+  const angle = reach / PLANET_RADIUS;
+  return near > 1 - (angle * angle) / 2 && near > Math.cos(angle);
+}
+
 // Remove any part of v that points along up, so v lies flat on the ground.
 export const flatten = (v, up) => v.addScaledVector(up, -v.dot(up));
 
