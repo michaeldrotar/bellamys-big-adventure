@@ -375,6 +375,16 @@ function letGo() {
   this.array = null;
 }
 
+// Gives `light` a shadow map `size` across that takes up little room. Left to itself, three.js makes one
+// with depths finer than shows, and with colours, that nothing looks at, in full.
+export function smallShadowMap({ shadow }, size) {
+  const depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedShortType);
+  depthTexture.compareFunction = THREE.LessEqualCompare;
+  depthTexture.minFilter = depthTexture.magFilter = THREE.LinearFilter;
+  shadow.mapSize.set(size, size);
+  shadow.map = new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat, depthTexture });
+}
+
 // Unlit and brighter than white, so it glows in the picture.
 export function glow(color, { intensity = 1, opacity = 1, vertexColors = false, sway = false, alive = false, open = false, see = false } = {}) {
   return cached(`glow:${color}:${intensity}:${opacity}:${vertexColors}:${sway}:${alive}:${open}:${see}`, () => {

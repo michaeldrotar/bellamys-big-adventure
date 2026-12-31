@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { smallShadowMap } from './materials.js';
 
 // Reading the pop-up book: it rises up off its stand to lie right in front of the camera, with its
 // pages to swipe, tabs to slide and cards to poke, by mouse or by touch, and goes back down again
@@ -56,8 +57,9 @@ export function createReader({ book, stand, camera, audio, on }) {
   const lamp = new THREE.DirectionalLight(0xfff4e0, 1.7);
   lamp.position.set(-1.1, 2.3, 1.4);
   lamp.castShadow = true;
-  lamp.shadow.mapSize.set(1024, 1024);
+  smallShadowMap(lamp, 1024);
   Object.assign(lamp.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 0.5, far: 6 });
+  lamp.shadow.camera.updateProjectionMatrix();
   lamp.shadow.bias = -0.0015;
   lamp.shadow.normalBias = 0.006;
   lamp.shadow.radius = 3;

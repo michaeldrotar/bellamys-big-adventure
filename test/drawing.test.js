@@ -19,9 +19,16 @@ import { groundAt } from '../src/terrain.js';
 import { SPAWN, buildWorld } from '../src/world.js';
 
 // Stands in for a graphics card that agrees to everything and draws nothing. Three.js counts what
-// it's asked to draw.
+// it's asked to draw, and `held` how many bytes it's asked to hold.
+const held = new Map();
+const BYTES = { RGBA16F: 8, RGBA32F: 16, RGB32F: 12, RG16F: 4, R8: 1, R16F: 2, DEPTH_COMPONENT16: 2 };
 function graphics() {
   const made = () => ({});
+  const bound = {};
+  const bind = (kind, thing) => (bound[kind] = thing);
+  const hold = (kind, bytes) => held.set(bound[kind], bytes);
+  const letGo = (thing) => held.delete(thing);
+  const sized = (format, width, height, samples = 1) => width * height * samples * (BYTES[format] ?? 4);
   const answers = {
     getContextAttributes: () => ({}),
     getExtension: (name) => (name === 'EXT_color_buffer_float' ? {} : null),
@@ -34,6 +41,17 @@ function graphics() {
     getShaderInfoLog: () => '',
     checkFramebufferStatus: () => 'FRAMEBUFFER_COMPLETE',
     isContextLost: () => false,
+    bindBuffer: bind,
+    bindTexture: bind,
+    bindRenderbuffer: bind,
+    bufferData: (kind, data) => hold(kind, data.byteLength ?? data),
+    texStorage2D: (kind, levels, format, width, height) => hold(kind, sized(format, width, height)),
+    texImage2D: (kind, level, format, width, height) => level === 0 && hold(kind, sized(format, width, height)),
+    renderbufferStorage: (kind, format, width, height) => hold(kind, sized(format, width, height)),
+    renderbufferStorageMultisample: (kind, samples, format, width, height) => hold(kind, sized(format, width, height, samples)),
+    deleteBuffer: letGo,
+    deleteTexture: letGo,
+    deleteRenderbuffer: letGo,
   };
   return new Proxy({}, {
     get: (_, name) => answers[name] ?? (/^[A-Z]/.test(name) ? name : /^(create|fence|getUniform)/.test(name) ? made : () => {}),
@@ -115,4 +133,12 @@ it.each([
   expect(calls).toBeGreaterThan(100);
   expect(calls).toBeLessThanOrEqual(most.draws);
   expect(triangles).toBeLessThanOrEqual(most.triangles);
+});
+
+// It too may take about a tenth more than now.
+it('holds no more on the graphics card than it has to', () => {
+  look(SPAWN.dir);
+  const megabytes = [...held.values()].reduce((sum, bytes) => sum + bytes, 0) / 2 ** 20;
+  expect(megabytes).toBeGreaterThan(40);
+  expect(megabytes).toBeLessThanOrEqual(65);
 });

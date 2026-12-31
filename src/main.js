@@ -21,7 +21,7 @@ import { ALIVE, LAMPS, SEE, WIND, boop, castShadows, glow, letShapesGo, ringOut 
 import { createRng } from './noise.js';
 import { BACK, createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
-import { createPicture } from './picture.js';
+import { createPicture, dropColors } from './picture.js';
 import { around, findWay, hoppable, pastThings, thingAhead } from './pathing.js';
 import { bumped, moundUnder, platformUnder, pushOut, topAt } from './physics.js';
 import { createPlay } from './play.js';
@@ -103,6 +103,7 @@ function report() {
 }
 setInterval(report, REPORT_EVERY * 1000);
 const atmosphere = createAtmosphere(scene, picture);
+dropColors(renderer, atmosphere.light.shadow.map);
 const bell = createBell();
 const cullBell = bell.combine();
 scene.add(bell.object);
