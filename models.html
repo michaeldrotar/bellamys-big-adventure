@@ -6,6 +6,7 @@
     <title>3D Model Gallery | Bellamy's Big Adventure Dev Tool</title>
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
     <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/dev-tools.css" />
   </head>
   <body class="soundboard-page">
     <main id="model-gallery" class="soundboard-card" aria-labelledby="model-gallery-title">
@@ -38,7 +39,7 @@
             <h4 id="model-sounds-title">Sounds</h4>
             <div class="soundboard-volume">
               <label for="model-volume">Preview volume</label>
-              <input id="model-volume" class="preview-volume" type="range" min="0" max="1" step="0.05" />
+              <input id="model-volume" class="slider preview-volume" type="range" min="0" max="1" step="0.05" />
             </div>
             <p id="model-volume-note" class="soundboard-note" role="status" hidden>Turn up the preview volume to hear sounds.</p>
             <div id="model-sound-list"></div>
