@@ -1408,15 +1408,19 @@ function read() {
   reader.open();
 }
 // As Bellamy comes within `far`, the pictures on show get painted, one a frame, so nothing stalls,
-// half as sharp as when they're read, which is all that shows from there. Within `near`, they all
-// get painted, ready to read, and from `gone` away, right round the other side of Wibblewom, they're let go.
+// half as sharp as when they're read, which is all that shows from there, and within `near`, the rest do
+// too. Just those about to be read are ever painted any sharper. From `gone` away, right round the other
+// side of Wibblewom, they're let go.
 const PAINT = { sharp: mobile ? 512 : 800, near: 30, far: 60, gone: 110 };
 // Pushed all the way, a controller's stick slides a tab this much of its way in a second.
 const TAB_SPEED = 0.9;
 function updateBook(dt) {
   const away = arcBetween(player.dir, bookSite.dir);
   if (away < PAINT.far) {
-    const painted = away < PAINT.near ? world.book.paint(PAINT.sharp) : world.book.paint(PAINT.sharp / 2, false);
+    // On its way back to its stand, it's left as it is.
+    const painted = reader.out && !reader.reading ? null : world.book.paint({
+      shown: PAINT.sharp / 2, rest: away < PAINT.near ? PAINT.sharp / 2 : 0, open: reader.reading ? PAINT.sharp : 0,
+    });
     if (painted) renderer.initTexture(painted);
   } else if (away > PAINT.gone) {
     world.book.blank();
