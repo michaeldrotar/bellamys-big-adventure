@@ -5,22 +5,28 @@ import { HOP_HEIGHT } from '../src/pathing.js';
 import { GAMES, createGames } from '../src/games.js';
 import { LANDMARKS } from '../src/landmarks.js';
 import MAP from '../src/map.json';
-import { createRng } from '../src/noise.js';
+import { createRng, randomDirection } from '../src/noise.js';
 import { PROPS } from '../src/props.js';
 import { seasonAt } from '../src/seasons.js';
 import { PLANET_RADIUS, arcBetween, onMap } from '../src/sphere.js';
 import { groundAt, heightAt } from '../src/terrain.js';
 import { SPAWN, buildWorld } from '../src/world.js';
 
+// Far enough out on every side of Wibblewom to see all of it between them.
+const EYES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((side) => new THREE.Vector3(...side).multiplyScalar(PLANET_RADIUS * 10));
+
 // Where each thing on the map stands in `world`, and how big it is, by kind and its row on the map.
 function standing(world) {
   const where = {};
   const matrix = new THREE.Matrix4();
   const [at, turn, scale] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
-  for (const { kind, meshes: [mesh], which } of world.crowds.filter((crowd) => crowd.kind)) {
-    for (let i = 0; i < mesh.count; i++) {
-      mesh.getMatrixAt(i, matrix).decompose(at, turn, scale);
-      (where[kind] ??= [])[which(i)] = [...onMap(at.normalize()), scale.x];
+  for (const { kind, meshes: [mesh], which, cull } of world.crowds.filter((crowd) => crowd.kind)) {
+    for (const eye of EYES) {
+      cull({ sees: () => true, casts: () => false }, eye);
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix).decompose(at, turn, scale);
+        (where[kind] ??= [])[which(i)] = [...onMap(at.normalize()), scale.x];
+      }
     }
   }
   return where;
@@ -99,6 +105,19 @@ describe('Wibblewom', () => {
       new THREE.Vector3().setFromMatrixPosition(mesh.getMatrixAt(i, new THREE.Matrix4())).y));
     expect(Math.max(...shown)).toBeGreaterThan(PLANET_RADIUS / 2);
     expect(Math.min(...shown)).toBeGreaterThan(0);
+  });
+
+  it('touches each flower near the bell once, till it has rested', () => {
+    const dir = new THREE.Vector3();
+    const next = createRng(3);
+    do randomDirection(next, dir);
+    while (!world.touchFlower(dir, 0.9, 10, 2));
+    const touched = [];
+    for (let flower; (flower = world.touchFlower(dir, 5, 20, 2));) touched.push(flower);
+    expect(touched.length).toBeGreaterThan(1);
+    for (const flower of touched) expect(arcBetween(flower.normalize(), dir)).toBeLessThan(5);
+    expect(world.touchFlower(dir, 5, 21, 2)).toBeNull();
+    expect(world.touchFlower(dir, 5, 23, 2)).not.toBeNull();
   });
 
   it('stands every landmark in its clearing, with big things there to boop', () => {

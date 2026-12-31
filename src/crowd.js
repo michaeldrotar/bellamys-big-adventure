@@ -7,9 +7,19 @@ import { prepareCopyShadows, showCopies } from './visibility.js';
 // Nearby copies go in the same patch so they can be left out together. Each cube face is split into
 // more squares for bigger crowds, so a patch holds about `each` copies.
 const PATCH = { each: 40, least: 2, most: 8 };
+// Each copy's pose is kept as three numbers for where it stands, four for how it's turned and one for its
+// size.
+const POSE = 8;
+// How many copies there's room to draw at first. More room's made whenever more are in sight at once,
+// this many times over, so that it's seldom needed.
+const ROOM = { least: 32, more: 1.5 };
 
 const dir = new THREE.Vector3();
 const sphere = new THREE.Sphere();
+const at = new THREE.Vector3();
+const turn = new THREE.Quaternion();
+const size = new THREE.Vector3();
+const matrix = new THREE.Matrix4();
 const EVERYWHERE = new THREE.Sphere(new THREE.Vector3(), PLANET_RADIUS * 2);
 
 // Which square of the cube `d` points through, with `cells` across each face.
@@ -21,6 +31,14 @@ function cubeCell(d, cells) {
   const square = (w) => Math.min(cells - 1, Math.floor(((w / major + 1) / 2) * cells));
   return (face * cells + square(u)) * cells + square(v);
 }
+
+function keepPose(pose, poses, i) {
+  pose.decompose(at, turn, size);
+  at.toArray(poses, i * POSE);
+  turn.toArray(poses, i * POSE + 3);
+  poses[i * POSE + 7] = size.x;
+}
+const givePose = (poses, i) => matrix.compose(at.fromArray(poses, i * POSE), turn.fromArray(poses, i * POSE + 3), size.setScalar(poses[i * POSE + 7]));
 
 function patchUp(placed) {
   const cells = THREE.MathUtils.clamp(Math.round(Math.sqrt(placed.length / (6 * PATCH.each))), PATCH.least, PATCH.most);
@@ -45,45 +63,71 @@ function patchUp(placed) {
 // matrices, tinting the `tinted` ones with `colors`. The prop stands up to `high` tall, gets up to
 // `motion` out of place as it moves, and stays put on the planet unless it `drifts` round it.
 //
-// Returns its `meshes`; its `patches`, each with the copies in it, its `members`, the `bounds` round
-// them and whether it's `seen`; `cull(view, eye)`, to call before each time it's drawn; `which(i)`,
-// the copy that's drawn `i`th; and `move(k, pose)`, to move copy `k`, though never far.
+// Returns its `meshes`; `cull(view, eye)`, to call before each time it's drawn; `which(i)`, the copy
+// that's drawn `i`th; and `move(k, pose)`, to move copy `k`, though never far.
 export function createCrowd(meshes, tinted, placed, colors, { high, motion, drifts }) {
   for (const { geometry } of meshes) geometry.computeBoundingSphere();
-  const patches = patchUp(placed);
   const tall = Math.acos(PLANET_RADIUS / (PLANET_RADIUS + high));
-  // Where every copy stands and its colour, patch by patch, and those of the ones that are drawn.
-  const poses = new Float32Array(placed.length * 16);
+  // Which copy each one is, where it stands and its colour, patch by patch.
+  const members = new Uint32Array(placed.length);
+  const poses = new Float32Array(placed.length * POSE);
   const tints = tinted.length ? new Float32Array(placed.length * 3) : null;
-  const slots = [];
   let filled = 0;
-  for (const patch of patches) {
-    Object.assign(patch, { start: filled, seen: true, casts: false, bounds: new THREE.Sphere() });
-    patch.reach = { cos: Math.cos(tall + patch.spread), sin: Math.sin(tall + patch.spread) };
-    for (const k of patch.members) {
-      for (const { geometry } of meshes) patch.bounds.union(sphere.copy(geometry.boundingSphere).applyMatrix4(placed[k]));
-      placed[k].toArray(poses, filled * 16);
+  const patches = [];
+  // A loop, not a callback, which would keep everything in `placed` for as long as the crowd's there.
+  for (const { members: copies, middle, spread } of patchUp(placed)) {
+    const start = filled;
+    const bounds = new THREE.Sphere();
+    for (const k of copies) {
+      for (const { geometry } of meshes) bounds.union(sphere.copy(geometry.boundingSphere).applyMatrix4(placed[k]));
+      keepPose(placed[k], poses, filled);
       if (tints) colors[k].toArray(tints, filled * 3);
-      slots[k] = filled++;
+      members[filled++] = k;
+    }
+    const reach = { cos: Math.cos(tall + spread), sin: Math.sin(tall + spread) };
+    patches.push({ start, count: copies.length, middle, reach, bounds, seen: false, casts: false });
+  }
+  // Where the copies that are drawn stand, and their colours.
+  let drawn;
+  let drawnTints;
+  function makeRoom(copies) {
+    drawn = new THREE.InstancedBufferAttribute(new Float32Array(copies * 16), 16).setUsage(THREE.DynamicDrawUsage);
+    drawnTints = tints && new THREE.InstancedBufferAttribute(new Float32Array(copies * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    for (const mesh of meshes) {
+      // Lets the graphics card's old copy go.
+      mesh.dispose();
+      mesh.instanceMatrix = drawn;
+      if (tinted.includes(mesh)) mesh.instanceColor = drawnTints;
     }
   }
-  const drawn = new THREE.InstancedBufferAttribute(poses.slice(), 16).setUsage(THREE.DynamicDrawUsage);
-  const drawnTints = tints && new THREE.InstancedBufferAttribute(tints.slice(), 3).setUsage(THREE.DynamicDrawUsage);
+  makeRoom(Math.min(filled, ROOM.least));
   for (const mesh of meshes) {
-    mesh.instanceMatrix = drawn;
-    if (tinted.includes(mesh)) mesh.instanceColor = drawnTints;
     mesh.boundingSphere = EVERYWHERE;
     mesh.matrixAutoUpdate = Boolean(drifts);
     mesh.frustumCulled = false;
   }
   prepareCopyShadows(meshes);
-  showCopies(meshes, filled, filled);
 
   let order = patches;
-  let stale = false;
+  let stale = true;
+  // Draw the copies in the patches that are `seen`, and just the shadows of those that only `casts`.
+  function show() {
+    stale = false;
+    const seen = patches.filter((patch) => patch.seen);
+    order = [...seen, ...patches.filter((patch) => patch.casts)];
+    const copies = (some) => some.reduce((sum, { count }) => sum + count, 0);
+    const total = copies(order);
+    if (total > drawn.count) makeRoom(Math.min(filled, Math.ceil(total * ROOM.more)));
+    let next = 0;
+    for (const { start, count } of order) {
+      for (let i = 0; i < count; i++) givePose(poses, start + i).toArray(drawn.array, (next + i) * 16);
+      drawnTints?.array.set(tints.subarray(start * 3, (start + count) * 3), next * 3);
+      next += count;
+    }
+    showCopies(meshes, copies(seen), total);
+  }
   return {
     meshes,
-    patches,
     cull(view, eye) {
       const far = eye.length();
       dir.copy(eye).divideScalar(far);
@@ -103,25 +147,14 @@ export function createCrowd(meshes, tinted, placed, colors, { high, motion, drif
         if (seen !== patch.seen || casts !== patch.casts) stale = true;
         Object.assign(patch, { seen, casts });
       }
-      if (!stale) return;
-      stale = false;
-      // Those in sight go first, then those that only cast a shadow into it.
-      const seen = patches.filter((patch) => patch.seen);
-      order = [...seen, ...patches.filter((patch) => patch.casts)];
-      let total = 0;
-      for (const { start, members: { length } } of order) {
-        drawn.array.set(poses.subarray(start * 16, (start + length) * 16), total * 16);
-        drawnTints?.array.set(tints.subarray(start * 3, (start + length) * 3), total * 3);
-        total += length;
-      }
-      showCopies(meshes, seen.reduce((sum, { members }) => sum + members.length, 0), total);
+      if (stale) show();
     },
     which(i) {
-      const patch = order.find(({ members }) => i < members.length || (i -= members.length, false));
-      return patch.members[i];
+      const patch = order.find(({ count }) => i < count || (i -= count, false));
+      return members[patch.start + i];
     },
     move(k, pose) {
-      pose.toArray(poses, slots[k] * 16);
+      keepPose(pose, poses, members.indexOf(k));
       stale = true;
     },
   };

@@ -77,10 +77,14 @@ function lowestGround(reach) {
 // room among its neighbours: no prop and its gap reach further than that. Things that move, or
 // that are put straight in `colliders`, are filed again after a `refile`.
 const CELL = 12 / PLANET_RADIUS;
+const cell = (d, x = 0, y = 0, z = 0) =>
+  (Math.floor(d.x / CELL) + x + 9) * 400 + (Math.floor(d.y / CELL) + y + 9) * 20 + Math.floor(d.z / CELL) + z + 9;
+// What's in each of the `cells` round about `d`, one after another.
+function* cellsAround(cells, d) {
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) yield cells.get(cell(d, x, y, z)) ?? [];
+}
 function neighbourhood(colliders) {
   const cells = new Map();
-  const cell = (d, x = 0, y = 0, z = 0) =>
-    (Math.floor(d.x / CELL) + x + 9) * 400 + (Math.floor(d.y / CELL) + y + 9) * 20 + Math.floor(d.z / CELL) + z + 9;
   const file = (c) => {
     const key = cell(c.dir);
     if (!cells.has(key)) cells.set(key, []);
@@ -109,10 +113,35 @@ function neighbourhood(colliders) {
       let near = found.get(key);
       if (!near) {
         near = [];
-        for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) near.push(...(cells.get(cell(d, x, y, z)) ?? []));
+        for (const things of cellsAround(cells, d)) near.push(...things);
         found.set(key, near);
       }
       return near;
+    },
+  };
+}
+
+// All the flowers to run through, filed in the same cells. There are tens of thousands of them, so each
+// is just four numbers in its cell's list: where it stands, and when it was last touched.
+function flowerBed() {
+  const cells = new Map();
+  return {
+    add(at) {
+      const key = cell(probe.copy(at).normalize());
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(at.x, at.y, at.z, -Infinity);
+    },
+    // Touch a flower within `reach` of `d` that hasn't been touched in the last `rest` seconds, if
+    // there is one, and give where it stands.
+    touch(d, reach, now, rest) {
+      for (const flowers of cellsAround(cells, d)) {
+        for (let i = 0; i < flowers.length; i += 4) {
+          if (now - flowers[i + 3] <= rest || !within(probe.fromArray(flowers, i).normalize(), d, reach)) continue;
+          flowers[i + 3] = now;
+          return new THREE.Vector3().fromArray(flowers, i);
+        }
+      }
+      return null;
     },
   };
 }
@@ -164,7 +193,7 @@ function placeProps(world, def, rng, room, bed, kept, rows) {
     placed.push(standOne(world, def, room, dir, height, forward, size));
     for (const c of def.clear ?? []) kept.add({ dir: partAt(dir, forward, c, size), r: c.r * size });
     if (def.apart) spots.push(dir.clone());
-    if (def.flower) bed.add({ dir: dir.clone(), at: point.clone(), touched: -Infinity });
+    if (def.flower) bed.add(point);
     if (def.palette) colors.push(new THREE.Color(def.palette[colour]));
   }
   rows?.forEach(([fromTower, round, facing, size, ...rest], k) => {
@@ -338,7 +367,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
   const room = neighbourhood(world.colliders);
   room.add({ dir: NORTH.clone(), r: tower.radius, height: tower.height });
 
-  const bed = neighbourhood([]);
+  const bed = flowerBed();
   const kept = neighbourhood([]);
   // Everything on the map stands first, so anything else keeps clear of it.
   const { things } = map;
@@ -350,8 +379,7 @@ export function buildWorld({ seed = 7, hideSeed = Math.floor(Math.random() * 2 *
     sites: Object.fromEntries(world.sites.map(({ name, dir: at }) => [name, map.sites[name] ?? onMap(at)])),
     things: Object.fromEntries(PROPS.filter(mapped).map((def) => [def.name, rows.get(def)])),
   };
-  // The flowers within `reach` of `dir`.
-  world.flowersNear = (d, reach) => bed.around(d).filter((f) => within(f.dir, d, reach));
+  world.touchFlower = bed.touch;
   const critters = createCritters(world, rng);
   world.hideRng = createRng(hideSeed);
 
