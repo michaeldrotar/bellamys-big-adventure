@@ -87,7 +87,8 @@ const scene = new THREE.Scene();
 scene.matrixAutoUpdate = false;
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
 
-const picture = createPicture(renderer, mobile ? 0 : 4);
+// On a sharp screen, nobody can tell two samples a pixel from four.
+const picture = createPicture(renderer, mobile ? 0 : renderer.getPixelRatio() < 2 ? 4 : 2);
 picture.setSize(canvas.width, canvas.height);
 
 const world = buildWorld({ sites: [...GAMES, ...LANDMARKS], map: MAP });
