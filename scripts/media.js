@@ -9,6 +9,7 @@ import { once } from 'node:events';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { opened } from './film.js';
 
 const { chromium } = await import('playwright');
 const { default: ffmpeg } = await import('ffmpeg-static');
@@ -57,10 +58,24 @@ function holdTime() {
   window.requestAnimationFrame = (run) => {
     if (now === null) real.raf(() => (window.demo ? frames.push(run) : run(performance.now())));
     else frames.push(run);
-    return 0;
+    return 1;
   };
   window.setTimeout = (run, wait = 0, ...args) => (now === null ? real.timeout(run, wait, ...args) : timers.push({ at: now + wait, run }));
-  window.hold = () => (now = 1000);
+  // The game hands over what the recording needs inside, and time stops.
+  window.film = ({ picture, beam, start, placeBell, ...parts }) => {
+    const { view, bell, player } = parts;
+    const drawAll = picture.draw;
+    window.demo = {
+      ...parts, start,
+      signs: [beam],
+      draws: (yes) => (picture.draw = yes ? drawAll : () => {}),
+      settle() {
+        placeBell();
+        view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
+      },
+    };
+    now = 1000;
+  };
   window.tick = (dt) => {
     now += dt * 1000;
     const due = timers.filter((timer) => timer.at <= now);
@@ -144,20 +159,7 @@ const server = await createServer({
     name: 'demo',
     enforce: 'pre',
     transform(code, id) {
-      if (!id.split('?')[0].endsWith('/src/main.js')) return null;
-      return `${code}
-        const drawAll = composer.render.bind(composer);
-        window.demo = {
-          canvas, player, view, world, touch, friends, prizes, ride, saddle, bell, ring,
-          signs: [beam],
-          start: () => start(),
-          draws: (yes) => (composer.render = yes ? drawAll : () => {}),
-          settle() {
-            placeBell();
-            view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
-          },
-        };
-        window.hold();`;
+      return id.split('?')[0].endsWith('/src/main.js') ? opened(code) : null;
     },
   }],
 });
@@ -168,9 +170,7 @@ function encode(args) {
 }
 
 const file = ({ name }) => `${SHOTS_DIR}${name}.mkv`;
-async function record(browser, shot) {
-  const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2 });
-  page.on('pageerror', (error) => console.error(shot.name, error.message));
+async function shoot(page, shot) {
   await page.addInitScript(holdTime);
   await page.goto(`http://localhost:5199/play?mute&at=${shot.at}&${shot.query ?? ''}`);
   await page.waitForFunction('window.demo', null, { polling: 100, timeout: 120000 });
@@ -182,6 +182,16 @@ async function record(browser, shot) {
   }
   film.input.end();
   await film.done;
+}
+
+async function record(browser, shot) {
+  const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2 });
+  // The game plays on past a frame that goes wrong, but the film mustn't.
+  const broken = new Promise((_, reject) => {
+    page.on('pageerror', reject);
+    page.on('console', (message) => message.type() === 'error' && reject(new Error(message.text())));
+  });
+  await Promise.race([broken, shoot(page, shot)]);
   await page.close();
   console.log(shot.name);
 }
