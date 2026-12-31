@@ -885,9 +885,8 @@ function answerCall() {
   const shining = lit() > 0;
   game.answer = FRIEND_ANSWER.time;
   if (!shining) showLight();
-  const volume = 0.22 * Math.max(FRIEND_ANSWER.least, hearing(hideout(beamFriend), FRIEND_ANSWER.reach).volume);
-  const { pan } = hearing(hideout(beamFriend), FRIEND_ANSWER.reach);
-  for (const when of [0, 0.25]) audio.note(beamFriend.freq, when, volume, pan);
+  const { volume, pan } = hearing(hideout(beamFriend), FRIEND_ANSWER.reach);
+  for (const when of [0, 0.25]) audio.note(beamFriend.freq, when, 0.22 * Math.max(FRIEND_ANSWER.least, volume), pan);
   drawFriends.models[beamFriend.index].ring();
 }
 function drawCall() {
@@ -1120,10 +1119,10 @@ const playTune = ({ notes, gap, gain }) => notes.forEach((freq, i) => freq && au
 // hands theirs to the next, and so on down the line.
 function dressUp(kind) {
   const line = friends.filter((f) => f.state === 'following').sort((a, b) => a.place - b.place);
-  const left = passDown([bell, ...line.map((f) => drawFriends.models[f.index])], hat(kind));
-  left?.traverse((part) => part.geometry?.dispose());
+  throwAway(passDown([bell, ...line.map((f) => drawFriends.models[f.index])], hat(kind)));
   saveAdventure();
 }
+const throwAway = (old) => old?.traverse((part) => part.geometry?.dispose());
 const above = new THREE.Vector3();
 function played(what, at, kind) {
   const { bits: style, then, ring: grow } = PLAYED[what];
@@ -1193,6 +1192,7 @@ function placeBell() {
   pointAt(player.dir, player.height, bell.object.position);
   standUp(player.dir, player.heading, bell.object.quaternion);
 }
+const lookAtBell = () => view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
 
 // Yay, everyone's home! Confetti flies and Bellamy and the friends twirl while the Pegasus wakes up,
 // and then it's time to play the bells, or to play hide and seek.
@@ -1533,16 +1533,15 @@ function saveAdventure(now = Date.now()) {
 
 function restoreAdventure(state, returnToTower) {
   reader.close();
-  const pose = state.pose ?? {};
+  const pose = (!returnToTower && state.pose) || {};
   const position = savedVector(pose.dir)?.normalize();
-  const dir = !returnToTower && position?.lengthSq() ? position : SPAWN.dir;
-  const height = !returnToTower && Number.isFinite(pose.height) ? pose.height : groundAt(dir).height;
+  const dir = position?.lengthSq() ? position : SPAWN.dir;
+  const height = Number.isFinite(pose.height) ? pose.height : groundAt(dir).height;
   const safe = resumePosition(dir, height, world, bell.radius, SPAWN.dir, FLOAT);
-  const moved = safe.dir !== dir;
-  const relocated = returnToTower || moved || safe.height !== height;
+  const relocated = returnToTower || safe.dir !== dir || safe.height !== height;
   const transport = new THREE.Quaternion().setFromUnitVectors(dir, safe.dir);
   function facing(values, fallback) {
-    const v = returnToTower ? null : savedVector(values)?.applyQuaternion(transport);
+    const v = savedVector(values)?.applyQuaternion(transport);
     return v && flatten(v, safe.dir).lengthSq() > 1e-8 ? v.normalize() : fallback;
   }
   player.dir.copy(safe.dir);
@@ -1556,8 +1555,8 @@ function restoreAdventure(state, returnToTower) {
     floating: !relocated && pose.floating === true,
   });
   view.forward.copy(facing(pose.forward, player.heading));
-  view.pitch = !returnToTower && Number.isFinite(pose.pitch) ? pose.pitch : CAMERA.pitch;
-  view.reach = !returnToTower && Number.isFinite(pose.reach) ? pose.reach : CAMERA.distance;
+  view.pitch = Number.isFinite(pose.pitch) ? pose.pitch : CAMERA.pitch;
+  view.reach = Number.isFinite(pose.reach) ? pose.reach : CAMERA.distance;
   clearGoal();
   goToBells(false);
   landing = null;
@@ -1581,17 +1580,16 @@ function restoreAdventure(state, returnToTower) {
   if (Number.isFinite(state.clock)) clock = state.clock;
   hatWearers.forEach((wearer, i) => {
     const kind = state.hats?.[i] ?? null;
-    if (wearer.hatKind === kind) return;
-    wearer.wear(hat(kind))?.traverse((part) => part.geometry?.dispose());
+    if (wearer.hatKind !== kind) throwAway(wearer.wear(hat(kind)));
   });
   painted = typeof state.painted === 'string' ? state.painted : null;
   paintColor = Number.isFinite(state.paintColor) ? state.paintColor : null;
   bell.paint(paintColor ?? undefined);
   document.body.classList.toggle('upright', state.upright === true);
   placeBell();
+  lookAtBell();
   const target = !relocated && savedVector(pose.target);
   if (target) view.target.copy(target);
-  else view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
   resume = true;
   if (returnToTower) hud.showContinue(friends.filter(found).length);
 }
@@ -1631,7 +1629,7 @@ const backToTower = saved && (previewReturn || longBreak(saved.at));
 if (saved) restoreAdventure(saved, backToTower);
 else {
   placeBell();
-  view.target.copy(bell.object.position).addScaledVector(player.dir, 1.6);
+  lookAtBell();
 }
 
 // A frame that goes wrong is left behind and play goes on, but this many in a row stop the game.
