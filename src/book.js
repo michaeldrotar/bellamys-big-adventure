@@ -332,11 +332,13 @@ export function createBook() {
     };
   }
 
-  // Every picture and how sharply it's painted, and which of them are on show.
-  const first = new Set();
-  for (const page of spread(ON_SHOW)) for (const part of [page.side, ...page.folds.map(({ group }) => group)]) part.traverse(({ material }) => material && first.add(material));
-  const pictures = [...papers.values()].map((material) => ({ map: material.map, onShow: first.has(material), sharp: 0 }));
-  pictures.sort((a, b) => b.onShow - a.onShow);
+  // Every picture, how sharply it's painted, and how many leaves are turned wherever it's to be seen.
+  const pictures = [...papers.values()].map((material) => ({ material, map: material.map, sharp: 0, seenAt: new Set() }));
+  const seen = (n, part) => part.traverse(({ material }) => pictures.find((picture) => picture.material === material)?.seenAt.add(n));
+  seen(0, leaves[0].sides[0]);
+  seen(LEAVES, leaves.at(-1).sides[1]);
+  for (let n = 1; n < LEAVES; n++) for (const page of spread(n)) for (const part of [page.side, ...page.folds.map(({ group }) => group)]) seen(n, part);
+  pictures.sort((a, b) => b.seenAt.has(ON_SHOW) - a.seenAt.has(ON_SHOW));
 
   place(0, 0);
   return {
@@ -387,13 +389,16 @@ export function createBook() {
       opened = turned;
       tell('open', spread(turned).flatMap(({ opens }) => opens));
     },
-    // Paint the next picture that's not painted at least `sharp` pixels to a page's width yet, out of
-    // them all or just those on show. Returns its texture, or none once they're all painted.
-    paint(sharp = 800, all = true) {
-      const next = pictures.find((picture) => picture.sharp < sharp && (all || picture.onShow));
+    // Paint the next picture that isn't as sharp as it's wanted, sharper ones first, in pixels to a page's
+    // width: `shown` for those on show, `rest` for the others, if they're wanted at all, and at least `open`
+    // for those on the pages lying open and on either side of them. Returns its texture, or none once
+    // they're all painted.
+    paint({ shown = 800, rest = shown, open = 0 } = {}) {
+      const wanted = ({ seenAt }) => Math.max(seenAt.has(ON_SHOW) ? shown : rest, [-1, 0, 1].some((by) => seenAt.has(turned + by)) ? open : 0);
+      const next = pictures.find((picture) => picture.sharp < wanted(picture)) ?? pictures.find((picture) => wanted(picture) && picture.sharp > wanted(picture));
       if (!next) return;
-      next.sharp = sharp;
-      next.map.userData.paint(sharp);
+      next.sharp = wanted(next);
+      next.map.userData.paint(next.sharp);
       return next.map;
     },
     // Let go of every painted picture, to paint again when it's next needed.
