@@ -75,7 +75,8 @@ export function createHud() {
   const toastEl = $('toast');
   const toastBadge = toastEl.querySelector('.badge');
   const toastText = toastEl.querySelector('.text');
-  const slider = $('volume');
+  // One's always on show, and one's with the settings.
+  const sliders = [$('volume'), $('loudness')];
   let toastTimer = 0;
   // Image URLs of the portraits, by name.
   let portraits = {};
@@ -138,6 +139,10 @@ export function createHud() {
     ringChoir(i) {
       $('choir').children[i].querySelector('.i').animate(SWING, { duration: 450, easing: 'ease-out' });
     },
+    // Show the little bell at the top at place `i` as the one a controller's on, or none for -1.
+    pickBell(i) {
+      [...$('choir').children].forEach((bell, k) => bell.toggleAttribute('data-picked', k === i));
+    },
     // Fill in every picture of a character on the page. Resolves once they're all ready to show.
     showPortraits(pictures) {
       portraits = pictures;
@@ -165,16 +170,20 @@ export function createHud() {
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastEl.classList.remove('show'), seconds * 1000);
     },
-    // Show how loud it is, from 0 to 1, on the slider and the speaker.
+    // Show how loud it is, from 0 to 1, on the sliders, the speaker and the switch.
     setVolume(volume) {
-      slider.value = volume;
-      slider.style.setProperty('--fill', `${volume * 100}%`);
+      for (const slider of sliders) {
+        slider.value = volume;
+        slider.style.setProperty('--fill', `${volume * 100}%`);
+      }
+      $('sound-on').checked = volume > 0;
       setIcon($('mute-btn'), volume === 0 ? 'hush' : volume < 0.5 ? 'quiet' : 'sound');
     },
-    // Hear about the slider being moved, then let go of it so the keys play the game again.
+    // Hear about a slider being moved, then let go of the one that's always there so the keys play the
+    // game again.
     onVolume(handler) {
-      slider.addEventListener('input', () => handler(Number(slider.value)));
-      slider.addEventListener('change', () => slider.blur());
+      for (const slider of sliders) slider.addEventListener('input', () => handler(Number(slider.value)));
+      sliders[0].addEventListener('change', () => sliders[0].blur());
     },
     onButton(id, handler) {
       $(id).addEventListener('click', (event) => {

@@ -152,6 +152,21 @@ export function grabPrize(prizes, ray, far = Infinity) {
   return grabbed;
 }
 
+// Grab the nearest floating bell within `AHEAD.reach` that the bell ({ dir, heading }) is facing, to pull
+// it down. Returns it, if any.
+const AHEAD = { reach: 25, facing: 0.9 };
+export function pullAhead(prizes, bell) {
+  let nearest = AHEAD.reach;
+  let grabbed = null;
+  for (const prize of prizes) {
+    const away = arcBetween(prize.dir, bell.dir);
+    if (prize.gone || prize.pulled || away >= nearest) continue;
+    if (flatten(step.subVectors(prize.dir, bell.dir), bell.dir).normalize().dot(bell.heading) > AHEAD.facing) [nearest, grabbed] = [away, prize];
+  }
+  if (grabbed) grabbed.pulled = true;
+  return grabbed;
+}
+
 // The glowing star on top of a golden one.
 const star = () => new Kit().add('glow', new THREE.OctahedronGeometry(0.28), 0xfff3a0, { at: [0, 1.6, 0] }).build();
 

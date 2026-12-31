@@ -62,6 +62,12 @@ describe('the pop-up book', () => {
     expect(heard).toEqual(pulls.map(([, sound]) => ['say', sound]));
   });
 
+  it('slides the tab on just one page for a controller', () => {
+    const { book, heard } = open();
+    for (let i = 0; i < 10; i++) book.pull(false, 0.1);
+    expect(heard).toEqual(PAGES[1].pulls.map(([, sound]) => ['say', sound]));
+  });
+
   it('opens each pair of pages in turn, then is done after the back cover', () => {
     const { book, heard } = open();
     for (let i = 0; i < 6; i++) {

@@ -181,6 +181,20 @@ export function createReader({ book, stand, camera, audio, on }) {
       if (['ArrowLeft', 'KeyA'].includes(code)) book.back();
       if (['Escape', 'KeyB'].includes(code)) close();
     },
+    // A controller turns the page `by` 1 on or back, slides the tabs on the `left` and `right` pages,
+    // each by a share of the way, and pokes everything that's popped up, or opens the book at its
+    // cover.
+    turn: (by) => (by > 0 ? book.next() : book.back()),
+    pull(left, right) {
+      if (up < 1) return;
+      book.pull(true, left);
+      book.pull(false, right);
+    },
+    poke() {
+      if (book.turned === 0 || book.turned === book.leaves) return book.next();
+      book.cheer();
+      hear.poke();
+    },
     // A finger or the mouse pressing, moving and letting go on the canvas. The last two say whether
     // they had hold of anything in the book.
     press(event) {

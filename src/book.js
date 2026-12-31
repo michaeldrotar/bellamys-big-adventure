@@ -361,6 +361,12 @@ export function createBook() {
     next: () => !held && turnTo(turned + 1),
     back: () => !held && turnTo(turned - 1),
     grab,
+    // Slide the tab on the `left` or the right page lying open `by` this much of the way, back if it's
+    // less than 0.
+    pull(left, by) {
+      const page = settled && spread(turned).find((shown) => shown.left === left);
+      if (page && by) slide(page, page.pull + by);
+    },
     // Everything on the pages lying open hops.
     cheer() {
       for (const mesh of pokeable.filter(shown)) mesh.userData.poke();

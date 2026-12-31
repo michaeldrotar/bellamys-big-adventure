@@ -116,6 +116,14 @@
           <rect x="21.5" y="10" width="5" height="8" rx="2.5" fill="#b79bff" />
         </g>
       </symbol>
+      <!-- A controller's stick, to push any way. -->
+      <symbol id="i-stick" viewBox="0 0 48 48">
+        <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round">
+          <circle cx="24" cy="24" r="21" fill="#fff" />
+          <circle cx="24" cy="24" r="11" fill="#ff8fb8" />
+        </g>
+        <path d="M24 5.5l3.5 4h-7ZM24 42.5l3.5-4h-7ZM5.5 24l4-3.5v7ZM42.5 24l-4-3.5v7Z" fill="#3a2147" />
+      </symbol>
       <symbol id="i-phone" viewBox="0 0 48 48">
         <g stroke="#3a2147" stroke-width="3" stroke-linejoin="round">
           <rect x="13" y="3" width="22" height="42" rx="6" fill="#9f7aff" />
@@ -200,15 +208,17 @@
         <kbd>M</kbd>
       </div>
       <!-- The way out, small and in a corner, with a card to say so first, so a little hand never leaves by accident. -->
-      <button id="leave-btn" class="hud candy" aria-label="Take a break"><svg class="i"><use href="#i-house" /></svg><kbd>Esc</kbd></button>
+      <button id="leave-btn" class="hud candy" aria-label="Take a break"><svg class="i"><use href="#i-house" /></svg><kbd>Esc</kbd><span data-pad="menu"></span></button>
       <div class="hud top-right">
+        <!-- With a controller, the button to go up and play the bells. -->
+        <span id="play-bells" class="panel">Play<span data-pad="leftTrigger"></span></span>
         <span id="choir" class="panel"></span>
         <svg id="choir-hand" class="i" aria-hidden="true" hidden><use href="#i-hand" /></svg>
       </div>
       <div id="toast" class="hud panel"><span class="badge"></span><span class="text"></span></div>
 
       <!-- How to get about with the keys and the mouse, where the thumbstick sits on a touch screen. -->
-      <div class="hud controls panel">
+      <div class="hud controls keys-guide panel">
         <figure class="move">
           <span class="keys"><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
           <span class="or">or</span>
@@ -220,17 +230,34 @@
           <figcaption><b>click</b> to go<br><b>drag</b> to turn</figcaption>
         </figure>
       </div>
+      <!-- What a controller does: out in Wibblewom, at the bells at the top, and with the book. -->
+      <div class="hud controls pad-guide walk panel">
+        <figure><svg class="i"><use href="#i-stick" /></svg><figcaption>move</figcaption></figure>
+        <figure><span><span data-pad="leftShoulder"></span><span data-pad="rightShoulder"></span></span><figcaption>step sideways</figcaption></figure>
+      </div>
+      <div class="hud controls pad-guide bells panel">
+        <figure><svg class="i"><use href="#i-stick" /></svg><figcaption>pick a bell</figcaption></figure>
+        <figure><span data-pad="confirm"></span><figcaption>ring it, or <b>hold</b> to slide</figcaption></figure>
+        <figure><span data-pad="back"></span><figcaption>done</figcaption></figure>
+      </div>
+      <div class="hud controls pad-guide book panel">
+        <figure><span><span data-pad="leftShoulder"></span><span data-pad="rightShoulder"></span></span><figcaption>turn the page</figcaption></figure>
+        <figure><span><svg class="i"><use href="#i-stick" /></svg><svg class="i"><use href="#i-stick" /></svg></span><figcaption>slide</figcaption></figure>
+        <figure><span data-pad="confirm"></span><figcaption>poke</figcaption></figure>
+      </div>
       <div class="hud buttons">
         <div class="snaps">
-          <button id="album-btn" class="candy" aria-label="Look at the photos" hidden><svg class="i"><use href="#i-photos" /></svg><span class="label">Album</span><kbd>L</kbd></button>
-          <button id="photo-btn" class="candy" aria-label="Take a photo"><svg class="i"><use href="#i-camera" /></svg><span class="label">Photo</span><kbd>P</kbd></button>
+          <button id="album-btn" class="candy" aria-label="Look at the photos" hidden><svg class="i"><use href="#i-photos" /></svg><span class="label">Album</span><kbd>L</kbd><span data-pad="view"></span></button>
+          <button id="photo-btn" class="candy" aria-label="Take a photo"><svg class="i"><use href="#i-camera" /></svg><span class="label">Photo</span><kbd>P</kbd><span data-pad="rightTrigger"></span></button>
         </div>
-        <button id="read-btn" class="candy gold" aria-label="Read the book" hidden><svg class="i"><use href="#i-book" /></svg><span class="label">Read</span><kbd>B</kbd></button>
-        <button id="ring-btn" class="candy pink" aria-label="Ring"><svg class="i"><use href="#i-bell" /></svg><span class="label">Ring</span><kbd>R</kbd></button>
-        <button id="seek-btn" class="candy" aria-label="Hide and seek" hidden><svg class="i"><use href="#i-seek" /></svg><span class="label">Hide and seek</span><kbd>Enter</kbd></button>
-        <button id="jump-btn" class="candy mint" aria-label="Jump"><svg class="i"><use href="#i-jump" /></svg><span class="label">Jump</span><kbd>Space</kbd></button>
+        <button id="read-btn" class="candy gold" aria-label="Read the book" hidden><svg class="i"><use href="#i-book" /></svg><span class="label">Read</span><kbd>B</kbd><span data-pad="top"></span></button>
+        <button id="ring-btn" class="candy pink" aria-label="Ring"><svg class="i"><use href="#i-bell" /></svg><span class="label">Ring</span><kbd>R</kbd><span data-pad="left"></span></button>
+        <button id="seek-btn" class="candy" aria-label="Hide and seek" hidden><svg class="i"><use href="#i-seek" /></svg><span class="label">Hide and seek</span><kbd>Enter</kbd><span data-pad="top"></span></button>
+        <!-- Booping is by tapping or clicking on things, so only a controller has a button for it. -->
+        <span id="boop-hint" class="candy sky"><svg class="i"><use href="#i-hand" /></svg><span class="label">Boop</span><span data-pad="right"></span></span>
+        <button id="jump-btn" class="candy mint" aria-label="Jump"><svg class="i"><use href="#i-jump" /></svg><span class="label">Jump</span><kbd>Space</kbd><span data-pad="bottom"></span></button>
       </div>
-      <button id="close-btn" class="hud candy" aria-label="Close the book"><svg class="i"><use href="#i-close" /></svg><kbd>Esc</kbd></button>
+      <button id="close-btn" class="hud candy" aria-label="Close the book"><svg class="i"><use href="#i-close" /></svg><kbd>Esc</kbd><span data-pad="back"></span></button>
       <div id="stick" class="hud touch-only"><span id="stick-knob"></span></div>
 
       <section id="start" class="overlay">
@@ -255,7 +282,7 @@
             <figure><img class="portrait" data-portrait="hat" alt="a wizard hat"><figcaption>Find hats</figcaption></figure>
             <figure><img class="portrait" data-portrait="game" alt="the racing rabbit"><figcaption>Play games</figcaption></figure>
           </div>
-          <button id="start-btn" class="candy pink big nudge" aria-labelledby="start-label"><svg class="i"><use href="#i-play" /></svg><span id="start-label">Play</span><kbd>Enter</kbd></button>
+          <button id="start-btn" class="candy pink big nudge" aria-labelledby="start-label"><svg class="i"><use href="#i-play" /></svg><span id="start-label">Play</span><kbd>Enter</kbd><span data-pad="confirm"></span></button>
           <svg class="i loader" role="img" aria-label="Loading"><use href="#i-bell" /></svg>
           <p id="startup-status" role="status" hidden>Still waking up Wibblewom… You can wait or pull down from the top to reload.</p>
           <!-- A phone held upright is asked to turn sideways first, with a way to play if it won't. -->
@@ -277,6 +304,15 @@
           <p class="small-print"><a href="/" data-home>Leave Wibblewom</a></p>
           <!-- For whoever set the game up, out of the way of play. -->
           <div class="settings">
+            <label class="setting">
+              <input id="sound-on" type="checkbox" role="switch" aria-label="Sound">
+              <b>Sound</b>
+            </label>
+            <label class="setting">
+              <svg class="i"><use href="#i-sound" /></svg>
+              <b>Volume</b>
+              <input id="loudness" class="slider" type="range" min="0" max="1" step="0.05" aria-label="Volume">
+            </label>
             <label class="setting">
               <input id="full-rate" type="checkbox" role="switch" aria-labelledby="full-rate-name" aria-describedby="full-rate-note">
               <span>
@@ -300,6 +336,7 @@
             </label>
           </div>
         </div>
+        <div class="pad-choose panel"><span data-pad="confirm"></span> choose <span data-pad="back"></span> back</div>
       </dialog>
 
       <!-- The photos taken, kept in this browser: all of them, one big, and a card to ask before one goes. -->
@@ -313,7 +350,7 @@
         <div id="album-view" class="card" hidden>
           <img id="album-photo" alt="">
           <div class="album-actions">
-            <button id="album-back" class="candy" aria-label="Back to the photos"><svg class="i"><use href="#i-back" /></svg></button>
+            <button id="album-back" class="candy" data-back aria-label="Back to the photos"><svg class="i"><use href="#i-back" /></svg></button>
             <button id="album-share" class="candy pink"><svg class="i"><use href="#i-share" /></svg>Share</button>
             <a id="album-save" class="candy mint"><svg class="i"><use href="#i-save" /></svg>Save</a>
             <button id="album-bin" class="candy" aria-label="Remove this photo"><svg class="i"><use href="#i-bin" /></svg></button>
@@ -322,9 +359,10 @@
         <div id="album-remove" class="card" hidden>
           <h2>Remove this photo?</h2>
           <img id="album-remove-photo" alt="">
-          <button id="album-keep" class="candy pink big"><svg class="i"><use href="#i-play" /></svg>Keep it</button>
+          <button id="album-keep" class="candy pink big" data-back><svg class="i"><use href="#i-play" /></svg>Keep it</button>
           <p class="small-print"><button id="album-forget">Remove it</button></p>
         </div>
+        <div class="pad-choose panel"><span data-pad="confirm"></span> choose <span data-pad="back"></span> back</div>
       </dialog>
 
       <div id="refresh-zone" aria-hidden="true"></div>
@@ -332,7 +370,7 @@
         <div class="card">
           <h2 id="recovery-title">Let's wake Wibblewom up!</h2>
           <p id="recovery-message"></p>
-          <button class="candy pink big" data-reload><svg class="i"><use href="#i-reload" /></svg>Reload game</button>
+          <button class="candy pink big" data-reload><svg class="i"><use href="#i-reload" /></svg>Reload game<span data-pad="confirm"></span></button>
         </div>
       </section>
     </div>
