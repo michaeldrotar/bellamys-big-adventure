@@ -6,6 +6,7 @@
     <title>Soundboard | Bellamy's Big Adventure Dev Tool</title>
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
     <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/dev-tools.css" />
   </head>
   <body class="soundboard-page">
     <main id="soundboard" aria-labelledby="soundboard-title">
@@ -24,7 +25,7 @@
         <p id="soundboard-related" class="soundboard-note" hidden>Related sounds · <a href="./soundboard.html">Show all sounds</a></p>
         <div class="soundboard-volume">
           <label for="soundboard-volume">Preview volume</label>
-          <input id="soundboard-volume" class="preview-volume" type="range" min="0" max="1" step="0.05" />
+          <input id="soundboard-volume" class="slider preview-volume" type="range" min="0" max="1" step="0.05" />
         </div>
         <div class="soundboard-tools">
           <label class="sound-search-label" for="sound-search">Find a sound</label>
