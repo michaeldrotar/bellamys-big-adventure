@@ -40,7 +40,7 @@ const SAYINGS = { hi: { times: 1, lift: 1 }, chatter: { times: 2, lift: 0.92 }, 
 const BELL_PARTIALS = [[0.5, 0.45], [1, 1], [1.19, 0.55], [1.5, 0.45], [2, 0.4], [2.5, 0.22], [2.66, 0.2], [3.01, 0.15], [4.1, 0.08]];
 
 // Sound is heard while `playing()`, and while another window's in use only with `background()`.
-export function createAudio({ previewOnly = false, playing = () => true, background = () => true } = {}) {
+export function createAudio({ previewOnly = false, playing = () => true, background = () => false } = {}) {
   let ctx = null;
   let sound = null;
   let master;
