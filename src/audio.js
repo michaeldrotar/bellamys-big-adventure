@@ -93,21 +93,41 @@ export function createAudio({ previewOnly = false, playing = () => true, backgro
     return { source, filter, gain };
   }
 
-  // A soft pluck, through the reverb.
-  function pluck(freq, { when = 0, gain = 0.05, decay = 2.4, out = sfx } = {}) {
+  // From time `t0`, swells from silence up to `gain` over `attack` seconds, then dies away, `length`
+  // seconds in all.
+  function swell(t0, attack, length, gain) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + length);
+    return g;
+  }
+
+  // Leads to `out`, heard from the left (-1) to the right (1).
+  function placed(pan, out) {
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = pan;
+    panner.connect(out);
+    return panner;
+  }
+
+  // A tone struck at `freq`, made of several, each [how many times higher, how loud, how many seconds it
+  // lasts], on its way to `out` through `into`.
+  function strike(freq, tones, { when, attack, gain, out, into = out }) {
     const t0 = ctx.currentTime + when;
-    for (const [ratio, amp] of [[1, 1], [2, 0.12], [3.01, 0.04]]) {
+    for (const [ratio, amp, life] of tones) {
       const osc = ctx.createOscillator();
       osc.frequency.value = freq * ratio;
-      const g = ctx.createGain();
-      const life = decay / Math.sqrt(ratio);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(gain * amp, t0 + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + life);
-      osc.connect(g).connect(out);
+      osc.connect(swell(t0, attack, life, gain * amp)).connect(into);
       osc.start(t0);
       stopAt(osc, out, t0 + life + 0.05);
     }
+  }
+
+  // A soft pluck, through the reverb.
+  function pluck(freq, { when = 0, gain = 0.05, decay = 2.4, out = sfx } = {}) {
+    const tones = [[1, 1], [2, 0.12], [3.01, 0.04]].map(([ratio, amp]) => [ratio, amp, decay / Math.sqrt(ratio)]);
+    strike(freq, tones, { when, attack: 0.015, gain, out });
   }
 
   // A warm chord that swells in, holds for `length` seconds and fades away.
@@ -235,22 +255,8 @@ export function createAudio({ previewOnly = false, playing = () => true, backgro
 
   // `pan` places it from the left (-1) to the right (1).
   function bell(freq, { when = 0, gain = 0.3, decay = 2.5, pan = 0, out = sfx } = {}) {
-    const t0 = ctx.currentTime + when;
-    const panner = ctx.createStereoPanner();
-    panner.pan.value = pan;
-    panner.connect(out);
-    for (const [ratio, amp] of BELL_PARTIALS) {
-      const osc = ctx.createOscillator();
-      osc.frequency.value = freq * ratio;
-      const g = ctx.createGain();
-      const life = decay / (0.6 + ratio * 0.4);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(gain * amp, t0 + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + life);
-      osc.connect(g).connect(panner);
-      osc.start(t0);
-      stopAt(osc, out, t0 + life + 0.05);
-    }
+    const tones = BELL_PARTIALS.map(([ratio, amp]) => [ratio, amp, decay / (0.6 + ratio * 0.4)]);
+    strike(freq, tones, { when, attack: 0.006, gain, out, into: placed(pan, out) });
   }
 
   // `pan` places it from the left (-1) to the right (1).
@@ -263,13 +269,7 @@ export function createAudio({ previewOnly = false, playing = () => true, backgro
     filter.Q.value = 1.2;
     filter.frequency.setValueAtTime(from, t0);
     filter.frequency.exponentialRampToValueAtTime(to, t0 + duration);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-    const panner = ctx.createStereoPanner();
-    panner.pan.value = pan;
-    src.connect(filter).connect(g).connect(panner).connect(out);
+    src.connect(filter).connect(swell(t0, attack, duration, gain)).connect(placed(pan, out));
     src.start(t0, offset);
     stopAt(src, out, t0 + duration);
   }
@@ -281,12 +281,6 @@ export function createAudio({ previewOnly = false, playing = () => true, backgro
     osc.type = wave;
     osc.frequency.setValueAtTime(from, t0);
     osc.frequency.exponentialRampToValueAtTime(to, t0 + length);
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(gain, t0 + length * 0.2);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + length);
-    const panner = ctx.createStereoPanner();
-    panner.pan.value = pan;
     let voice = osc;
     if (formant) {
       voice = ctx.createBiquadFilter();
@@ -295,7 +289,7 @@ export function createAudio({ previewOnly = false, playing = () => true, backgro
       voice.Q.value = 2;
       osc.connect(voice);
     }
-    voice.connect(g).connect(panner).connect(out);
+    voice.connect(swell(t0, length * 0.2, length, gain)).connect(placed(pan, out));
     osc.start(t0);
     stopAt(osc, out, t0 + length + 0.02);
   }
@@ -477,11 +471,7 @@ export function createAudio({ previewOnly = false, playing = () => true, backgro
       const depth = ctx.createGain();
       depth.gain.value = 40;
       wobble.connect(depth).connect(osc.frequency);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
-      osc.connect(g).connect(out);
+      osc.connect(swell(t0, 0.02, 0.45, 0.22)).connect(out);
       for (const o of [osc, wobble]) {
         o.start(t0);
         stopAt(o, out, t0 + 0.5);
