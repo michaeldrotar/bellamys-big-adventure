@@ -70,13 +70,15 @@ function ico(pngs) {
 async function drawIcons(browser) {
   const svg = readFileSync(path('../assets/icon.svg'), 'utf8');
   const page = await browser.newPage();
-  const draw = async (size, picture) => {
+  const draw = async (size, picture, wide = 100) => {
     await page.setViewportSize({ width: size, height: size });
-    await page.setContent(`<style>body { margin: 0 } svg { display: block; width: 100vw }</style>${picture}`);
+    await page.setContent(`<style>body { margin: 0 } svg { display: block; width: ${wide}vw; margin: ${(100 - wide) / 2}vw; overflow: visible }</style>${picture}`);
     return page.screenshot({ omitBackground: true });
   };
   const square = svg.replace(' rx="14"', '');
   for (const [name, size] of [['icon-192', 192], ['icon-512', 512], ['apple-touch-icon', 180]]) writeFileSync(`${PUBLIC}${name}.png`, await draw(size, square));
+  // Android cuts its own shape out of the middle, so the sky goes on past the edges to give Bellamy room.
+  writeFileSync(`${PUBLIC}icon-maskable.png`, await draw(512, square.replace('<rect width="64" height="64"', '<rect x="-32" y="-32" width="128" height="128"'), 76));
   const pngs = [];
   for (const size of [16, 32, 48]) pngs.push({ size, png: await draw(size, svg) });
   writeFileSync(`${PUBLIC}favicon.ico`, ico(pngs));
