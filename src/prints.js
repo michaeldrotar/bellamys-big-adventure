@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HIDDEN, comeAndGo } from './crowd.js';
 import { toonGradient } from './materials.js';
 import { seasonAt } from './seasons.js';
 import { PLANET_RADIUS, arcBetween, pointAt, standUp } from './sphere.js';
@@ -20,25 +21,15 @@ const position = new THREE.Vector3();
 const quaternion = new THREE.Quaternion();
 const scale = new THREE.Vector3();
 const matrix = new THREE.Matrix4();
-const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 const color = new THREE.Color();
 
 // Returns `walk(walker, dir, heading, size)` for a `walker` (anything, so long as it's always the
 // same thing) on the ground at `dir`, facing along `heading`, `size` times as big as Bellamy, and
 // `update(t, bell)`, with Bellamy at `bell` ({ dir }).
 export function createPrints(root) {
-  const mesh = new THREE.InstancedMesh(
-    new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2),
-    new THREE.MeshToonMaterial({ gradientMap: toonGradient(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    PRINTS.most,
-  );
-  mesh.frustumCulled = false;
+  const material = new THREE.MeshToonMaterial({ gradientMap: toonGradient(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const mesh = comeAndGo(root, new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2), material, PRINTS.most, DENT);
   mesh.receiveShadow = true;
-  for (let i = 0; i < PRINTS.most; i++) {
-    mesh.setMatrixAt(i, hidden);
-    mesh.setColorAt(i, DENT);
-  }
-  root.add(mesh);
   // When each print was made, if it's still there, and where each walker last left one, and with
   // which foot.
   const made = new Float32Array(PRINTS.most).fill(-Infinity);
@@ -78,7 +69,7 @@ export function createPrints(root) {
           mesh.instanceColor.needsUpdate = true;
           continue;
         }
-        mesh.setMatrixAt(i, hidden);
+        mesh.setMatrixAt(i, HIDDEN);
         made[i] = -Infinity;
         mesh.instanceMatrix.needsUpdate = true;
       }

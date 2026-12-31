@@ -2,6 +2,23 @@ import * as THREE from 'three';
 import { PLANET_RADIUS } from './sphere.js';
 import { prepareCopyShadows, showCopies } from './visibility.js';
 
+// Where a copy goes that's not to be seen.
+export const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+
+// `most` copies of a shape in `parent` that come and go, anywhere at all, each hidden till it's placed, in
+// a colour of its own if they start out in a `color`.
+export function comeAndGo(parent, geometry, material, most, color) {
+  const mesh = new THREE.InstancedMesh(geometry, material, most);
+  mesh.frustumCulled = false;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  for (let i = 0; i < most; i++) {
+    mesh.setMatrixAt(i, HIDDEN);
+    if (color) mesh.setColorAt(i, color);
+  }
+  parent.add(mesh);
+  return mesh;
+}
+
 // Copies of a prop stood all over the planet, drawn all at once but for those out of sight.
 
 // Nearby copies go in the same patch so they can be left out together. Each cube face is split into

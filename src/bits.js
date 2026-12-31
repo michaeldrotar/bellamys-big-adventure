@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { comeAndGo } from './crowd.js';
 
 // Bursts of little bits that fly out and fall back: confetti, water drops, leaves, dandelion fluff,
 // bubbles and snow. A style says how many bits there are, their `colors` and `size`, how far above the
@@ -18,20 +19,8 @@ export const SUDS = { ...FLUFF, count: 40, colors: [0xffffff, 0xd6f6ff, 0xffe6f7
 export const SNOW = { count: 50, colors: [0xffffff, 0xeaf4ff], size: 0.6, from: 1, spread: 7, rise: [3, 7], fall: 12, drag: 1, life: 1.6 };
 
 export function createBits(scene, count = 500) {
-  const mesh = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(0.22, 0.36),
-    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
-    count,
-  );
-  mesh.frustumCulled = false;
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const color = new THREE.Color(0xffffff);
-  const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
-  for (let i = 0; i < count; i++) {
-    mesh.setColorAt(i, color);
-    mesh.setMatrixAt(i, hidden);
-  }
-  scene.add(mesh);
+  const mesh = comeAndGo(scene, new THREE.PlaneGeometry(0.22, 0.36), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), count, color);
 
   const bits = Array.from({ length: count }, () => ({
     position: new THREE.Vector3(),

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { balloon, instanced } from './critters.js';
+import { HIDDEN } from './crowd.js';
 import { randomDirection } from './noise.js';
 import { isBlocked } from './physics.js';
 import { Kit, model } from './props.js';
@@ -186,13 +187,12 @@ export function createPrizeModels(world, prizes) {
   const position = new THREE.Vector3();
   const quaternion = new THREE.Quaternion();
   const scale = new THREE.Vector3();
-  const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   return (prizes, t) => {
     prizes.forEach((prize, i) => {
       // Pop: a quick swell before it vanishes.
       const popping = prize.gone > RESPAWN_TIME - 0.15;
       if (prize.gone && !popping) {
-        for (const mesh of [...bodies, stars]) mesh.setMatrixAt(i, hidden);
+        for (const mesh of [...bodies, stars]) mesh.setMatrixAt(i, HIDDEN);
         return;
       }
       pointAt(prize.dir, prize.height + Math.sin(t * 1.5 + i) * 0.25, position);
@@ -201,7 +201,7 @@ export function createPrizeModels(world, prizes) {
         .multiply(spin.setFromAxisAngle(Y, t * 0.8 + i));
       matrix.compose(position, quaternion, scale.setScalar(popping ? SIZE * 1.8 : SIZE));
       for (const mesh of bodies) mesh.setMatrixAt(i, matrix);
-      stars.setMatrixAt(i, prize.gold ? matrix : hidden);
+      stars.setMatrixAt(i, prize.gold ? matrix : HIDDEN);
     });
     for (const mesh of [...bodies, stars]) mesh.instanceMatrix.needsUpdate = true;
   };

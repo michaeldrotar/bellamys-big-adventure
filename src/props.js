@@ -45,6 +45,22 @@ const euler = new THREE.Euler();
 const position = new THREE.Vector3();
 const scaling = new THREE.Vector3();
 
+// A copy of `geometry` with nothing but its corners, which way they face and the triangles they make, ready
+// to join up with others.
+export function plainShape(geometry) {
+  const g = geometry.clone();
+  if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+  for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+  return g;
+}
+
+// Join shapes up into one, with the `casters` first so that shadows can skip the `details`.
+export function joinShapes(casters, details) {
+  const geometry = mergeGeometries([...casters, ...details]);
+  if (details.length) geometry.userData.shadowCorners = casters.reduce((sum, g) => sum + g.index.count, 0);
+  return geometry;
+}
+
 // Collects coloured shapes into four merged layers: fixed colours, a layer each copy tints
 // its own colour, an unlit layer that glows, and lamps that glow at night.
 export class Kit {
@@ -55,9 +71,7 @@ export class Kit {
 
   add(layer, geometry, color, { at = [0, 0, 0], rot = [0, 0, 0], order = 'XYZ', scale = 1, castShadow = true } = {}) {
     // Corners that triangles share are worked out once for them all.
-    const g = geometry.clone();
-    if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
-    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+    const g = plainShape(geometry);
     const s = Array.isArray(scale) ? scale : [scale, scale, scale];
     g.applyMatrix4(matrix.compose(position.set(...at), quaternion.setFromEuler(euler.set(...rot, order)), scaling.set(...s)));
     const c = new THREE.Color(color);
@@ -79,12 +93,8 @@ export class Kit {
   build() {
     return Object.fromEntries(
       Object.entries(this.layers).filter(([, list]) => list.length).map(([name, list]) => {
-        const casters = list.filter((g) => !this.details.has(g));
-        if (casters.length === list.length) return [name, mergeGeometries(list)];
-        const details = list.filter((g) => this.details.has(g));
-        const geometry = mergeGeometries([...casters, ...details]);
-        geometry.userData.shadowCorners = casters.reduce((sum, g) => sum + g.index.count, 0);
-        return [name, geometry];
+        const isDetail = (g) => this.details.has(g);
+        return [name, joinShapes(list.filter((g) => !isDetail(g)), list.filter(isDetail))];
       }),
     );
   }

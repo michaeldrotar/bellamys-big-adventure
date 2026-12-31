@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HIDDEN, comeAndGo } from './crowd.js';
 import { glow } from './materials.js';
 import { PLANET_RADIUS, tangentAt } from './sphere.js';
 import { groundAt } from './terrain.js';
@@ -20,16 +21,11 @@ const side = new THREE.Vector3();
 const turn = new THREE.Quaternion();
 const matrix = new THREE.Matrix4();
 const scale = new THREE.Vector3(1, 1, 1);
-const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // Rain from the `clouds`, each { size, at(t, out) }. Returns `start(t, at)`, which sets the clouds
 // near `at` raining, and `update(t, dt)`.
 export function createRain(scene, clouds) {
-  const mesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1.2, 4), glow(0xbfe8ff, { intensity: 1.3 }), RAIN.drops);
-  mesh.frustumCulled = false;
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  for (let i = 0; i < RAIN.drops; i++) mesh.setMatrixAt(i, hidden);
-  scene.add(mesh);
+  const mesh = comeAndGo(scene, new THREE.CylinderGeometry(0.06, 0.06, 1.2, 4), glow(0xbfe8ff, { intensity: 1.3 }), RAIN.drops);
   // Each drop falls till it's down to its `floor`, how far it is from the middle of the planet to
   // the ground under it.
   const drops = Array.from({ length: RAIN.drops }, () => ({ at: new THREE.Vector3(), floor: Infinity }));
@@ -75,7 +71,7 @@ export function createRain(scene, clouds) {
           return;
         }
         drop.floor = Infinity;
-        mesh.setMatrixAt(i, hidden);
+        mesh.setMatrixAt(i, HIDDEN);
       });
       mesh.instanceMatrix.needsUpdate = true;
     },
