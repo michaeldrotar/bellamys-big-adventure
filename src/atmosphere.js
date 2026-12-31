@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SHADOW_ONLY } from './visibility.js';
 import { darkness, keepBelow } from './daylight.js';
-import { RIM, softDot } from './materials.js';
+import { RIM, smallShadowMap, softDot } from './materials.js';
 import { smoothstep } from './noise.js';
 
 // The sun and moon show no higher than this far below the top of the view, in radians, clear of
@@ -213,7 +213,7 @@ export function createAtmosphere(scene, picture) {
   const hemi = new THREE.HemisphereLight();
   const light = new THREE.DirectionalLight();
   light.castShadow = true;
-  light.shadow.mapSize.set(2048, 2048);
+  smallShadowMap(light, 2048);
   const cam = light.shadow.camera;
   cam.layers.enable(SHADOW_ONLY);
   cam.left = cam.bottom = -24;

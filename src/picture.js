@@ -29,8 +29,10 @@ const bright = (lost) => quad({ picture: null, lost }, /* glsl */ `
     gl_FragColor = vec4(color * smoothstep(1.0, 1.01, light + (color == vec3(1.0) ? 0.0 : lost)), 1.0);
   }`);
 
-// A blur one way, reading two pixels at a time by sampling between them.
-function blur(spread) {
+// A blur one way, reading two pixels at a time by sampling between them. Where colors are `coarse`, a
+// little lost to rounding each time would add up to a duller glow, so grains as small as the gap
+// between two shades make up for it.
+function blur(spread, coarse) {
   const sigma = spread / 3;
   const share = (i) => (i < spread ? (0.39894 * Math.exp((-0.5 * i * i) / (sigma * sigma))) / sigma : 0);
   const offsets = [];
@@ -51,8 +53,12 @@ function blur(spread) {
         vec2 away = step * offsets[i];
         sum += (texture2D(picture, vUv + away).rgb + texture2D(picture, vUv - away).rgb) * shares[i];
       }
+      #ifdef COARSE
+        float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        sum += grain * exp2(floor(log2(max(sum, 1e-4))) - vec3(6.0, 6.0, 5.0));
+      #endif
       gl_FragColor = vec4(sum, 1.0);
-    }`, { PAIRS: offsets.length });
+    }`, { PAIRS: offsets.length, ...(coarse && { COARSE: true }) });
 }
 
 const gather = () => quad({ ...Object.fromEntries(BLURS.map((_, i) => [`blur${i}`, null])), strength: 0 }, /* glsl */ `
@@ -62,17 +68,36 @@ const gather = () => quad({ ...Object.fromEntries(BLURS.map((_, i) => [`blur${i}
     gl_FragColor = vec4(1.8 * strength * (${BLURS.map((_, i) => `texture2D(blur${i}, vUv).rgb`).join(' + ')}), 1.0);
   }`);
 
+// three.js gives every target both colors and depths, though not all of them get used. These let one of
+// them go, for good.
+function dropFrom(renderer, target, drop) {
+  const gl = renderer.getContext();
+  renderer.initRenderTarget(target);
+  renderer.state.bindFramebuffer(gl.FRAMEBUFFER, renderer.properties.get(target).__webglFramebuffer);
+  drop(gl);
+  renderer.state.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+// The depths beside a smoothed picture. It's drawn with the depths of every sample instead.
+const dropDepth = (renderer, target) => dropFrom(renderer, target, (gl) => {
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null);
+  gl.deleteRenderbuffer(renderer.properties.get(target).__webglDepthbuffer);
+});
+// The colors beside a shadow map's depths.
+export const dropColors = (renderer, target) => dropFrom(renderer, target, (gl) => {
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+  gl.deleteTexture(renderer.properties.get(target.texture).__webglTexture);
+});
+
 // Draws with `renderer`, smoothing edges with `samples` samples a pixel.
 export function createPicture(renderer, samples) {
-  // Half the memory of half floats, which every pixel's read and written in several times a frame. The
-  // blurs keep half floats, since a little lost each time would add up to a duller glow.
+  // Half the memory of half floats, which every pixel's read and written in several times a frame.
   const coarse = renderer.extensions.has('EXT_color_buffer_float');
   const colors = coarse
     ? { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type }
     : { type: THREE.HalfFloatType };
   const target = new THREE.WebGLRenderTarget(1, 1, { ...colors, samples, resolveDepthBuffer: false });
-  const small = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
-  const steps = BLURS.map((spread) => ({ across: small(), down: small(), blur: blur(spread) }));
+  const small = () => new THREE.WebGLRenderTarget(1, 1, { ...colors, depthBuffer: false });
+  const steps = BLURS.map((spread) => ({ across: small(), down: small(), blur: blur(spread, coarse) }));
   const picked = bright(coarse ? 1 / 120 : 0);
   const glow = gather();
   // The glow's gathered where the first blur started, which is done with by then.
@@ -95,7 +120,9 @@ export function createPicture(renderer, samples) {
     // How strongly bright things glow.
     strength: 0,
     setSize(width, height) {
+      if (target.width === width && target.height === height) return;
       target.setSize(width, height);
+      if (target.samples) dropDepth(renderer, target);
       for (const { across, down, blur } of steps) {
         width = Math.round(width / 2);
         height = Math.round(height / 2);
