@@ -67,7 +67,7 @@ describe('when a phone refuses to play sound', () => {
       focus(true);
     }],
   ])('carries on quietly after %s, then plays from a later tap', async (_, begin) => {
-    const audio = createAudio({ previewOnly: true, background: () => false });
+    const audio = createAudio({ previewOnly: true });
     await begin(audio);
     await settle();
     audio.ring();
@@ -108,7 +108,18 @@ describe('while the game is away', () => {
     expect(heard(audio)).toBe(true);
   });
 
-  it('plays while another window is in use only if asked to', () => {
+  it('is silent while another window is in use, as on the homepage, and plays again after', () => {
+    const audio = createAudio({ previewOnly: true });
+    audio.start();
+    focus(false);
+    expect(heard(audio)).toBe(false);
+    audio.start();
+    expect(heard(audio)).toBe(false);
+    focus(true);
+    expect(heard(audio)).toBe(true);
+  });
+
+  it('plays while another window is in use if asked to', () => {
     let background = false;
     const audio = createAudio({ previewOnly: true, background: () => background });
     audio.start();

@@ -4,7 +4,7 @@ import { createAudio } from './audio.js';
 const VOLUME_KEY = 'bellamys-big-adventure:soundboard-volume';
 
 export function previewAudio(slider, note) {
-  const audio = createAudio({ previewOnly: true });
+  const audio = createAudio({ previewOnly: true, background: () => true });
   try {
     const volume = localStorage.getItem(VOLUME_KEY);
     if (volume !== null) audio.setVolume(Number(volume));
