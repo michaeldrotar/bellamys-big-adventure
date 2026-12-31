@@ -33,7 +33,7 @@ const fade = (t) => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // Value noise in the range [-1, 1].
-export function noise3(x, y, z, seed = 0) {
+function noise3(x, y, z, seed = 0) {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   const zi = Math.floor(z);

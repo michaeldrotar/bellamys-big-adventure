@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HIDDEN, comeAndGo } from './crowd.js';
 import { toon } from './materials.js';
 
 // Whatever the season lets fall, riding the wind around the bell: blossom in spring, a few leaves
@@ -21,23 +22,15 @@ const turn = new THREE.Euler();
 const quaternion = new THREE.Quaternion();
 const matrix = new THREE.Matrix4();
 const one = new THREE.Vector3(1, 1, 1);
-const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export function createPetals(parent) {
   const geometry = new THREE.SphereGeometry(0.2, 6, 4).scale(1, 0.2, 0.7);
-  const mesh = new THREE.InstancedMesh(geometry, toon(0xffffff, { side: THREE.DoubleSide, rim: false }), COUNT);
-  mesh.frustumCulled = false;
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  const color = new THREE.Color();
-  const petals = Array.from({ length: COUNT }, (_, i) => {
-    mesh.setColorAt(i, color.setHex(0xffffff));
-    mesh.setMatrixAt(i, hidden);
-    return {
-      position: new THREE.Vector3(), velocity: new THREE.Vector3(), alive: false, fall: 0,
-      phase: Math.random() * 10, spin: new THREE.Vector3(Math.random() * 6 - 3, Math.random() * 4 - 2, Math.random() * 6 - 3),
-    };
-  });
-  parent.add(mesh);
+  const color = new THREE.Color(0xffffff);
+  const mesh = comeAndGo(parent, geometry, toon(0xffffff, { side: THREE.DoubleSide, rim: false }), COUNT, color);
+  const petals = Array.from({ length: COUNT }, () => ({
+    position: new THREE.Vector3(), velocity: new THREE.Vector3(), alive: false, fall: 0,
+    phase: Math.random() * 10, spin: new THREE.Vector3(Math.random() * 6 - 3, Math.random() * 4 - 2, Math.random() * 6 - 3),
+  }));
 
   // Somewhere around the bell, mostly upwind so it blows on past, and higher the faster it falls.
   function launch(petal, i, center, up, wind, falling) {
@@ -72,7 +65,7 @@ export function createPetals(parent) {
         const settled = petal.fall > 0.5 && petal.position.length() <= floor + 0.01;
         if (settled || petal.position.distanceTo(center) > RANGE * 1.3) {
           petal.alive = false;
-          mesh.setMatrixAt(i, hidden);
+          mesh.setMatrixAt(i, HIDDEN);
           return;
         }
         quaternion.setFromEuler(turn.set(t * petal.spin.x + petal.phase, t * petal.spin.y, t * petal.spin.z));

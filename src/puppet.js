@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { puppetDepthMaterial, puppetMaterial, skipDetailShadows } from './materials.js';
+import { joinShapes, plainShape } from './props.js';
 import { SHADOW_ONLY } from './visibility.js';
 
 // A character put together from lots of little parts, drawn all at once instead of part by part. Its
@@ -18,21 +18,17 @@ const isClear = (mesh) => mesh.material.transparent;
 function join(parts, joints) {
   const inverse = joints.map((joint) => joint.matrixWorld.clone().invert());
   const shape = ([mesh, joint, paint]) => {
-    const g = mesh.geometry.clone();
-    if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+    const { color } = mesh.geometry.attributes;
+    const g = plainShape(mesh.geometry);
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse[joint], mesh.matrixWorld));
-    const { index, attributes: { position, color } } = g;
+    const { index, attributes: { position } } = g;
     // A line round something is seen from the inside.
     if (mesh.material.side === THREE.BackSide) index.array.reverse();
     const part = new Float32Array(position.count * 3);
     for (let i = 0; i < position.count; i++) part.set([joint, paint, mesh.material.vertexColors ? color.getX(i) : 1], i * 3);
-    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
     return g.setAttribute('part', new THREE.BufferAttribute(part, 3));
   };
-  const casters = parts.filter(([mesh]) => mesh.castShadow).map(shape);
-  const geometry = mergeGeometries([...casters, ...parts.filter(([mesh]) => !mesh.castShadow).map(shape)]);
-  geometry.userData.shadowCorners = casters.reduce((sum, g) => sum + g.index.count, 0);
-  return geometry;
+  return joinShapes(parts.filter(([mesh]) => mesh.castShadow).map(shape), parts.filter(([mesh]) => !mesh.castShadow).map(shape));
 }
 
 // Draw everything in `object` so far at once. Only `joints`, some of the things in it, move, turn,
