@@ -152,6 +152,27 @@ call out at night.
 | Tap or click a bell friend at home or its big bell at the top, or <kbd>1</kbd>–<kbd>7</kbd> | Ring its note |
 | Slide across the bells at the top | Ring each one along the way |
 
+With a controller:
+
+| Button | Out in Wibblewom | Playing the bells | Reading the book |
+| --- | --- | --- | --- |
+| Left stick or d-pad | Hop forward and back, and turn | Pick a bell | The stick slides the left page's tab, and the d-pad turns the pages |
+| Right stick | Turn | | Slide the right page's tab |
+| Bottom button | Jump | Ring it, or hold it down to slide across them | Open the book, or poke everything that's popped up |
+| Left button | Ring | | |
+| Right button | Boop whatever's ahead, or pull down a floating bell | Done | Put the book back |
+| Top button | Read the book when Bellamy's near it, or else hide and seek, once everyone's home | | |
+| Shoulder buttons | Step sideways | | Turn the pages |
+| Left trigger | Play the bells at the top, once everyone's home | Done | |
+| Right trigger | Take a photo | | |
+| View, Create or − | Look at the photos | | |
+| Menu, Options or + | Take a break, change the settings or leave | The same | The same |
+
+On a card, the stick or the d-pad moves about, the bottom button chooses, the right button goes back, and
+left and right slide the volume. On Nintendo's controllers, the bottom and right buttons are the other way
+round on cards, at the bells and in the book, so A always chooses and B goes back. The game shows the buttons or keys of whatever was used last, with the
+letters or shapes that are on that controller. If the controller in use disconnects, the card for a break opens.
+
 On a phone or tablet, move with the thumbstick, drag anywhere else to turn, and tap the round
 buttons to jump, ring, read and take photos. Phones play sideways: held upright, the start card asks to turn the phone,
 and if it won't turn, Play anyway starts the game upright. Where the browser allows it, a button
@@ -182,9 +203,9 @@ the whole thing from top to bottom with Bellamy at its foot. Whenever a house, a
 or something else big comes between them, it opens a soft round window so you can still see
 Bellamy.
 
-The slider in the top corner sets how loud the game is, and the speaker next to it hushes it. The
-game remembers how loud you like it for next time. The sound stops while you use another window, tab or
-app, and picks up again when you come back.
+The slider in the top corner sets how loud the game is, and the speaker next to it hushes it. Both are
+on the card behind the little house button too. The game remembers how loud you like it for next time.
+The sound stops while you use another window, tab or app, and picks up again when you come back.
 
 The game draws about 60 frames a second, to go easy on the battery. The card behind the little house
 button, or <kbd>Esc</kbd>, has a switch for the full frame rate, smoother on faster screens, one to draw

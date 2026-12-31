@@ -10,6 +10,7 @@ import { createBell } from './bell.js';
 import { CONFETTI, FLUFF, LEAVES, PADDLE, SNOW, SPARKLE, SPLASH, SUDS, createBits } from './bits.js';
 import { reach, tallestNear } from './camera.js';
 import { FIND_REACH, FLOAT, SEND_OFF, TOUCH_REACH, TOWER_REACH, WAVE_SPEED, bringHome, chimes, createFriendModels, findFriends, found, gathering, heardRing, hideFriends, hideout, nearestHiding, resumeFriends, saveFriends, waveReach } from './choir.js';
+import { createController } from './controller.js';
 import { readIntent } from './controls.js';
 import { DAY_LENGTH, darkness, sunAt } from './daylight.js';
 import { GAMES, createGames } from './games.js';
@@ -26,7 +27,7 @@ import { bumped, moundUnder, platformUnder, pushOut, topAt } from './physics.js'
 import { createPlay } from './play.js';
 import { drawPortraits } from './portraits.js';
 import { createReader } from './reader.js';
-import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, spawnPrizes, stepPrizes } from './prizes.js';
+import { BOOST_TIME, catchPrize, createPrizeModels, grabPrize, pullAhead, spawnPrizes, stepPrizes } from './prizes.js';
 import { RAIN, createRain } from './rain.js';
 import { createRide } from './ride.js';
 import { SEASONS, seasonAt, seasonWeights } from './seasons.js';
@@ -325,6 +326,7 @@ canvas.addEventListener('pointercancel', endDrag);
 
 hud.onButton('start-btn', () => start());
 hud.onButton('mute-btn', () => heard(audio.toggleMute()));
+document.getElementById('sound-on').addEventListener('change', () => heard(audio.toggleMute()));
 hud.onVolume((volume) => heard(audio.setVolume(volume)));
 hud.onButton('seek-btn', () => hideAndSeek());
 hud.onButton('read-btn', () => read());
@@ -335,6 +337,46 @@ hud.onButton('fullscreen-btn', () => toggleFullScreen());
 hud.onButton('photo-btn', () => takePhoto());
 hud.onButton('album-btn', () => openAlbum());
 hud.onChoir((i) => playFriend(friends[i]));
+
+// With a controller, playing the friends' bells at the top: whether it's up there, and which it's on.
+const ringer = { up: false, at: 0 };
+function goToBells(up) {
+  ringer.up = up && game.done && !game.won;
+  document.body.classList.toggle('ringing', ringer.up);
+  hud.pickBell(ringer.up ? ringer.at : -1);
+}
+const controller = createController({
+  where: () => (reader.reading ? 'book' : ringer.up ? 'bells' : 'walk'),
+  on: {
+    used(pressed) {
+      if (!game.started) return;
+      tally.used('controller');
+      // Some browsers let sound start with a press of its button, and the rest wait for a click or a key.
+      if (pressed) audio.start();
+    },
+    lost: () => game.started && takeBreak(),
+    menu: () => game.started && takeBreak(),
+    jump: () => (jumpQueued = true),
+    ring: () => ring(),
+    use: () => (nearBook() ? read() : hideAndSeek()),
+    boop: () => boopAhead(),
+    photo: () => takePhoto(),
+    album: () => openAlbum(),
+    bells: () => goToBells(true),
+    done: () => goToBells(false),
+    play: () => playFriend(friends[ringer.at]),
+    pick(by, ringing) {
+      const at = THREE.MathUtils.clamp(ringer.at + by, 0, friends.length - 1);
+      if (at === ringer.at) return;
+      ringer.at = at;
+      hud.pickBell(at);
+      if (ringing) playFriend(friends[at]);
+    },
+    turn: (by) => reader.turn(by),
+    poke: () => reader.poke(),
+    close: () => reader.close(),
+  },
+});
 
 // Fill whatever room the browser gives the game, as the phone turns, goes full screen, or slides
 // its bars in and out.
@@ -437,15 +479,42 @@ function tapMap(far, ground) {
 // Boop the nearest thing a tap hits, if it's in front of the ground `far` away.
 function tapThing(far) {
   const hit = raycaster.intersectObjects(world.boopables, false).find((h) => h.distance < far + 1);
-  if (!hit) return;
+  if (hit) boopThing(hit.object, hit.instanceId);
+}
+function boopThing(mesh, i) {
   tally.did('boops', 1, 'tap');
-  const { at, voice, giggle } = hit.object.userData.boop(hit.instanceId);
+  const { at, voice, giggle } = mesh.userData.boop(i);
   if (voice) {
     critterSays(voice, 'giggle', at.clone().normalize());
   } else {
     boop(at);
-    audio.boop(hit.object.geometry.boundingSphere.radius / 1.5, giggle);
+    audio.boop(mesh.geometry.boundingSphere.radius / 1.5, giggle);
   }
+}
+
+// With a controller, there's nothing to point with, so Bellamy reaches out to whatever's ahead: a
+// floating bell to pull down, a friend at home to ring, or else the nearest thing alive, or critter,
+// within this far, to boop.
+const BOOP_REACH = 6;
+const pose = new THREE.Matrix4();
+function boopAhead() {
+  if (!game.started || game.won || bell.posing) return;
+  if (pullAhead(prizes, player)) return audio.swish(0.6);
+  let nearest = BOOP_REACH;
+  let boopIt = null;
+  function look(at, then) {
+    const away = tmp.copy(at).sub(bell.object.position).length();
+    if (away >= nearest || flatten(tmp, player.dir).normalize().dot(player.heading) < 0.5) return;
+    [nearest, boopIt] = [away, then];
+  }
+  for (const friend of friends) if (friend.state === 'home') look(drawFriends.models[friend.index].object.position, () => playFriend(friend));
+  for (const mesh of world.boopables) {
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, pose);
+      look(along.setFromMatrixPosition(pose), () => boopThing(mesh, i));
+    }
+  }
+  boopIt?.();
 }
 
 // A tap on a bell friend at home plays its note. Returns whether there was one.
@@ -714,6 +783,7 @@ function start(automatic = false) {
 function hideAndSeek() {
   if (!game.done || game.won) return;
   hud.showSeek(false);
+  goToBells(false);
   Object.assign(game, { done: false, boost: 0, answer: 0 });
   Object.assign(song, { beat: 0, part: 'waiting' });
   echo = { notes: [], wait: 0 };
@@ -860,13 +930,14 @@ function updatePlayer(dt) {
   up.copy(player.dir);
   const { x, y } = touch.push;
   if (x || y) tally.used('stick');
+  const { ahead, turn, step: aside } = controller.push;
   const intent = readIntent({
-    forward: Math.max(held('KeyW', 'ArrowUp'), y),
-    back: Math.max(held('KeyS', 'ArrowDown'), -y),
-    left: Math.max(held('KeyA', 'ArrowLeft'), -x),
-    right: Math.max(held('KeyD', 'ArrowRight'), x),
-    stepLeft: held('KeyQ'),
-    stepRight: held('KeyE'),
+    forward: Math.max(held('KeyW', 'ArrowUp'), y, ahead),
+    back: Math.max(held('KeyS', 'ArrowDown'), -y, -ahead),
+    left: Math.max(held('KeyA', 'ArrowLeft'), -x, -turn),
+    right: Math.max(held('KeyD', 'ArrowRight'), x, turn),
+    stepLeft: Math.max(held('KeyQ'), -aside),
+    stepRight: Math.max(held('KeyE'), aside),
   });
   // Bellamy holds still while it poses for a photo.
   if (bell.posing) Object.assign(intent, { ahead: 0, strafe: 0, turn: 0 });
@@ -1340,6 +1411,8 @@ function read() {
 // half as sharp as when they're read, which is all that shows from there. Within `near`, they all
 // get painted, ready to read, and from `gone` away, right round the other side of Wibblewom, they're let go.
 const PAINT = { sharp: mobile ? 512 : 800, near: 30, far: 60, gone: 110 };
+// Pushed all the way, a controller's stick slides a tab this much of its way in a second.
+const TAB_SPEED = 0.9;
 function updateBook(dt) {
   const away = arcBetween(player.dir, bookSite.dir);
   if (away < PAINT.far) {
@@ -1348,6 +1421,7 @@ function updateBook(dt) {
   } else if (away > PAINT.gone) {
     world.book.blank();
   }
+  if (reader.reading) reader.pull(controller.push.leftTab * TAB_SPEED * dt, controller.push.rightTab * TAB_SPEED * dt);
   reader.update(dt);
   hud.showRead(nearBook());
 }
@@ -1485,6 +1559,7 @@ function restoreAdventure(state, returnToTower) {
   view.pitch = !returnToTower && Number.isFinite(pose.pitch) ? pose.pitch : CAMERA.pitch;
   view.reach = !returnToTower && Number.isFinite(pose.reach) ? pose.reach : CAMERA.distance;
   clearGoal();
+  goToBells(false);
   landing = null;
   call?.wave.dispose();
   call = null;
@@ -1564,7 +1639,11 @@ const STUMBLES = 30;
 let stumbles = 0;
 let stumbled = false;
 const loop = openLoop((now, draws) => {
-  if (stumbles >= STUMBLES || renderer.getContext().isContextLost()) return Infinity;
+  if (stumbles >= STUMBLES || renderer.getContext().isContextLost()) {
+    // There's only the card to reload with, for a controller too.
+    controller.poll(now);
+    return controller.connected ? 0 : Infinity;
+  }
   if (!draws) return;
   try {
     frame(now);
@@ -1576,11 +1655,13 @@ const loop = openLoop((now, draws) => {
     console.error(error);
   }
 }, { full: () => fullRate.checked, limit: () => slowBehind.checked });
+window.addEventListener('gamepadconnected', loop.wake);
 
 function frame(now) {
   const seconds = (now - last) / 1000;
   const dt = THREE.MathUtils.clamp(seconds, 0, 0.05);
   last = now;
+  controller.poll(now);
   elapsed += dt;
   clock += dt;
   const sun = sunAt(clock);
