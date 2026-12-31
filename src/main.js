@@ -17,7 +17,7 @@ import { GAMES, createGames } from './games.js';
 import { hat, passDown } from './hats.js';
 import { createFpsCounter, createHud, createMapLabel } from './hud.js';
 import { LANDMARKS } from './landmarks.js';
-import { ALIVE, LAMPS, SEE, WIND, boop, castShadows, glow, ringOut } from './materials.js';
+import { ALIVE, LAMPS, SEE, WIND, boop, castShadows, glow, letShapesGo, ringOut } from './materials.js';
 import { createRng } from './noise.js';
 import { BACK, createBeam, createPegasus } from './pegasus.js';
 import { createPetals } from './petals.js';
@@ -1146,12 +1146,11 @@ const flowerTune = { step: 0, wait: 0 };
 function runThroughFlowers(dt) {
   flowerTune.wait -= dt;
   if (flowerTune.wait > 0 || player.vel.lengthSq() < 4) return;
-  const flower = world.flowersNear(player.dir, 0.9).find((f) => elapsed - f.touched > 2);
+  const flower = world.touchFlower(player.dir, 0.9, elapsed, 2);
   if (!flower) return;
-  flower.touched = elapsed;
   flowerTune.wait = 0.14;
   tally.did('flowers');
-  boop(flower.at);
+  boop(flower);
   audio.flower(FLOWER_TUNE[flowerTune.step++ % FLOWER_TUNE.length]);
 }
 
@@ -1741,6 +1740,10 @@ function frame(now) {
 const later = new THREE.Group().add(marker, new THREE.Mesh(RING_SHAPE, ringLook(0xffffff)), createWave(NORTH, 0xffffff).object);
 castShadows(scene);
 scene.add(later);
+letShapesGo(scene, [
+  bell.object, world.book.object, ...world.boopables, ...drawFriends.models.map(({ object }) => object),
+  ...(mapLabel ? mapped.flatMap(({ meshes }) => meshes) : []),
+]);
 renderer.setRenderTarget(picture.target);
 const compiled = Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(world.book.object, reader.camera, reader.scene)]);
 renderer.setRenderTarget(null);

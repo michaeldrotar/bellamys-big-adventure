@@ -356,6 +356,25 @@ export function castShadows(root) {
   });
 }
 
+// Once the graphics card has the shapes in `root`, lets the page's own copies of them go, all but what's
+// still needed to find where a tap hits those in `kept`.
+export function letShapesGo(root, kept) {
+  const keep = new Set();
+  for (const object of kept) object.traverse(({ geometry }) => keep.add(geometry));
+  root.traverse(({ isMesh, geometry }) => {
+    if (!isMesh) return;
+    // Worked out from its corners, and still needed once they're gone.
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    const { index, attributes } = geometry;
+    for (const attribute of keep.has(geometry) ? [attributes.color] : [index, ...Object.values(attributes)]) {
+      if (attribute?.usage === THREE.StaticDrawUsage) attribute.onUpload(letGo);
+    }
+  });
+}
+function letGo() {
+  this.array = null;
+}
+
 // Unlit and brighter than white, so it glows in the picture.
 export function glow(color, { intensity = 1, opacity = 1, vertexColors = false, sway = false, alive = false, open = false, see = false } = {}) {
   return cached(`glow:${color}:${intensity}:${opacity}:${vertexColors}:${sway}:${alive}:${open}:${see}`, () => {
