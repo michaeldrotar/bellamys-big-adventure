@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { offline } from 'stubworks/offline';
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
@@ -49,7 +50,7 @@ const homepage = {
     copyPublicDir: false,
     rolldownOptions: { input: ['index.html', 'privacy.html', 'terms.html'] },
   },
-  plugins: [metadata(), renamed('index.html', 'home.html')],
+  plugins: [metadata(), renamed('index.html', 'home.html'), offline({ pages: { '/play': 'bellamys-big-adventure.html' } })],
 };
 
 // The development server hosts both, the homepage at / and the game at /play.

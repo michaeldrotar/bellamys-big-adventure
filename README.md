@@ -292,7 +292,9 @@ npm run pictures  # draw the homepage's pictures, share picture and icons again,
 ```
 
 `dist/bellamys-big-adventure.html` holds the whole game. Open it in a browser to play, no server
-needed.
+needed. On the website, `/play` also opens and plays without internet after one visit, from the
+[copy that Stubworks keeps](https://github.com/michaeldrotar/stubworks#play-without-internet) in the
+browser.
 
 The [third-party notices](THIRD_PARTY_NOTICES.txt) for Three.js, Fredoka and PostHog are included in
 the standalone HTML.
