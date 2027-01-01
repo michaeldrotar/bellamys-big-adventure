@@ -7,7 +7,7 @@ import { bubble, tub, wand } from './bubbles.js';
 import { FIND_REACH, WAVE_SPEED } from './choir.js';
 import { layout, pickClearings } from './clearing.js';
 import { HOP_RATE, SWARMS, balloon, hopSquash, wingFlap } from './critters.js';
-import { modelId } from './dev-links.js';
+import { modelId } from './dev-tools.js';
 import { domino } from './dominoes.js';
 import { GAMES } from './games.js';
 import { HATS } from './hats.js';
@@ -152,7 +152,7 @@ function clearingModel(name) {
     world.peal.update(time);
   };
   const clips = [];
-  if (game.ring) clips.push({ name: 'Answer a ring', duration: 6, rebuildOnLoop: true, start() { game.ring(time, game.start, quiet); }, frame: tick });
+  if (game.ring) clips.push({ name: 'Answer a ring', duration: 6, start() { game.ring(time, game.start, quiet); }, frame: tick });
   const actions = {
     race: { name: 'Run the race', duration: 15 },
     dominoes: { name: 'Tip the dominoes', duration: 24 },
@@ -163,7 +163,7 @@ function clearingModel(name) {
     const spot = game.start;
     const from = ground.xz(spot);
     const near = name === 'dominoes' ? ground.dirAt(from.x * 1.06, from.y * 1.06) : spot;
-    clips.push({ ...actions[name], rebuildOnLoop: true, frame(t, dt) {
+    clips.push({ ...actions[name], frame(t, dt) {
       const trigger = name === 'race' || t < 0.1;
       observer.dir = trigger ? near : away;
       observer.height = trigger ? groundAt(near).height : 20;

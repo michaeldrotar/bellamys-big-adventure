@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="soundboard-page">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -8,35 +8,24 @@
     <link rel="stylesheet" href="./src/style.css" />
     <link rel="stylesheet" href="./src/dev-tools.css" />
   </head>
-  <body class="soundboard-page">
-    <main id="soundboard" aria-labelledby="soundboard-title">
-      <div class="soundboard-card">
-        <header class="soundboard-header">
-          <div>
-            <span class="soundboard-dev-label">Developer tool</span>
-            <h2 id="soundboard-title">Soundboard</h2>
-            <p>Play sounds together. Loop any sound, or stop it whenever you like.</p>
-          </div>
-          <nav class="dev-nav" aria-label="Developer tools">
-            <a class="candy soundboard-back" href="./models.html">3D models</a>
-            <a class="candy soundboard-back" href="./play">Back to game</a>
-          </nav>
-        </header>
-        <p id="soundboard-related" class="soundboard-note" hidden>Related sounds · <a href="./soundboard.html">Show all sounds</a></p>
-        <div class="soundboard-volume">
-          <label for="soundboard-volume">Preview volume</label>
-          <input id="soundboard-volume" class="slider preview-volume" type="range" min="0" max="1" step="0.05" />
-        </div>
-        <div class="soundboard-tools">
-          <label class="sound-search-label" for="sound-search">Find a sound</label>
-          <input id="sound-search" class="dev-search" type="search" placeholder="Try “bell”, “rain” or “bunny”" autocomplete="off" />
-          <button id="soundboard-stop-all" class="candy soundboard-stop-all">Stop previews</button>
-        </div>
-        <p id="soundboard-volume-note" class="soundboard-note" role="status" hidden>Turn up the preview volume to hear sounds.</p>
-        <p id="sound-empty" class="sound-empty" hidden>No sounds match that search.</p>
-        <div id="sound-list" class="sound-list"></div>
+  <body class="dev">
+    <main>
+      <header>
+        <h2>Soundboard</h2>
+        <a class="candy" href="./models.html">3D models</a>
+        <a class="candy" href="./play">Back to game</a>
+      </header>
+      <p>Play sounds together. Loop any sound, or stop it whenever you like.</p>
+      <p id="related" hidden>Related sounds · <a href="./soundboard.html">Show all sounds</a></p>
+      <div class="tools">
+        <label>Preview volume <input id="preview-volume" class="slider" type="range" min="0" max="1" step="0.05" /></label>
+        <label>Find a sound <input id="search" type="search" placeholder="Try “bell”, “rain” or “bunny”" autocomplete="off" /></label>
+        <button id="stop-all" class="candy">Stop previews</button>
       </div>
+      <p id="volume-note" role="status">Turn up the preview volume to hear sounds.</p>
+      <p id="empty" hidden>No sounds match that search.</p>
+      <div id="list" class="columns"></div>
     </main>
-    <script type="module" src="./src/soundboard-page.js"></script>
+    <script type="module" src="./src/soundboard.js"></script>
   </body>
 </html>
