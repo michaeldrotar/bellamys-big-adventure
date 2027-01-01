@@ -3,20 +3,86 @@
 /* A round, friendly font, built into the game so it looks the same everywhere. */
 @font-face {
   font-family: Fredoka;
-  font-style: normal;
   font-display: swap;
   font-weight: 300 700;
   src: url('../node_modules/@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2-variations');
 }
 
 :root {
-  /* How wide each bell at the top is once it's home, to fit all seven beside the sound. */
-  --key: clamp(44px, calc((100vw - 340px) / 7), 64px);
   --ink: #3a2147;
   --paper: #fffaf3;
   --pink-gradient: linear-gradient(90deg, #ff8fb8, #ff6fa5);
   --lift: 0 10px 24px rgb(58 33 71 / 0.22);
   font-family: Fredoka, ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+
+  /* How far what's in the top corners is from the edges, and the way out under it from the top. */
+  --top-edge: 16px;
+  --left-edge: 16px;
+  --right-edge: 16px;
+  --second-row: 76px;
+  --volume: 110px;
+  /* How big each bell at the top is, and, once it's home, how wide its key is, to fit all seven
+     beside the sound. */
+  --bell-hiding: 34px;
+  --bell-home: 46px;
+  --key: clamp(44px, calc((100vw - 340px) / 7), 64px);
+  --card-padding: 26px 32px 30px;
+  --card-title: 3.2rem;
+  --friend: 56px;
+  --portrait: 120px;
+  --treat: 84px;
+  --say-margin: 10px 0 14px;
+  --settings-margin: 30px;
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+  :root {
+    --top-edge: 8px;
+    --left-edge: 8px;
+    --right-edge: 8px;
+    --second-row: 64px;
+    --volume: 48px;
+    --bell-hiding: 24px;
+    --bell-home: 36px;
+    --key: min(56px, calc((100vw - 32px) / 7));
+    /* Small enough to fit above the browser's bars. */
+    --card-padding: 20px 20px 24px;
+    --card-title: 2.4rem;
+    --friend: 44px;
+    --say-margin: 6px 0 10px;
+  }
+}
+
+/* Short screens, like a phone held sideways. */
+@media (max-height: 520px) {
+  :root {
+    --top-edge: 8px;
+    --left-edge: calc(8px + env(safe-area-inset-left));
+    --right-edge: calc(8px + env(safe-area-inset-right));
+    --second-row: 64px;
+    --volume: 80px;
+    --bell-hiding: 25px;
+    --bell-home: 42px;
+    --key: clamp(40px, calc((100vw - 270px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 7), 60px);
+    --card-padding: 14px 22px 18px;
+    --card-title: 2.2rem;
+    --friend: 42px;
+    --portrait: 72px;
+    --treat: 54px;
+    --say-margin: 4px 0 8px;
+    --settings-margin: 14px;
+  }
+}
+
+/* Shorter still, like a phone held sideways under the browser's bars. */
+@media (max-height: 380px) {
+  :root {
+    --card-padding: 10px 22px 12px;
+    --card-title: 1.9rem;
+    --portrait: 56px;
+    --treat: 44px;
+    --settings-margin: 6px;
+  }
 }
 
 * {
@@ -39,16 +105,30 @@ body {
 }
 
 .sprite {
+  --size: 0;
   position: absolute;
-  width: 0;
-  height: 0;
   overflow: hidden;
+}
+
+/* Every picture's as tall as it's wide if it's given a `--size`. */
+svg,
+img,
+.badge,
+.glyph {
+  width: var(--size);
+  height: var(--size);
+}
+
+symbol {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* A picture from the sprite, sized by the text around it. */
 svg.i {
-  width: 1.5em;
-  height: 1.5em;
+  --size: 1.5em;
   flex: none;
   overflow: visible;
 }
@@ -72,7 +152,6 @@ svg.i {
 #game {
   position: fixed;
   inset: 0;
-  display: block;
   width: 100%;
   height: 100%;
   touch-action: none;
@@ -131,9 +210,8 @@ svg.i {
   padding: 0.3em 0.7em;
 }
 
-#choir button {
-  display: grid;
-  justify-items: center;
+#choir button,
+.small-print button {
   padding: 0;
   border: 0;
   background: none;
@@ -141,26 +219,31 @@ svg.i {
   font: inherit;
 }
 
+#choir button {
+  display: grid;
+  justify-items: center;
+}
+
 /* Each friend swings from its loop. Hiding ones lean over, faded. */
 #choir .i {
-  width: 34px;
-  height: 34px;
+  --size: var(--bell-hiding);
   opacity: 0.45;
   rotate: -14deg;
   transform-origin: 50% 15%;
   transition: opacity 0.4s, rotate 0.4s, width 0.4s, height 0.4s;
 }
 
-#choir .following .i {
+#choir :is(.following, .calling, .home) .i {
   opacity: 1;
   rotate: 0deg;
+}
+
+#choir .following .i {
   animation: wiggle 1.2s ease-in-out infinite;
 }
 
 /* The friend whose light is showing the way hops about. */
 #choir .calling .i {
-  opacity: 1;
-  rotate: 0deg;
   animation: calling 0.8s ease-in-out infinite;
 }
 
@@ -215,16 +298,11 @@ svg.i {
 /* A finger slides across them till they've been played. */
 #choir-hand {
   position: absolute;
+  --size: 46px;
   top: 58%;
   left: 0;
-  width: 46px;
-  height: 46px;
   filter: drop-shadow(0 3px 4px rgb(58 33 71 / 0.35));
   animation: slide-across 3.2s ease-in-out infinite;
-}
-
-#choir-hand[hidden] {
-  display: none;
 }
 
 @keyframes slide-across {
@@ -242,10 +320,7 @@ svg.i {
 }
 
 #choir .home .i {
-  width: 46px;
-  height: 46px;
-  opacity: 1;
-  rotate: 0deg;
+  --size: var(--bell-home);
   animation: pop 0.5s ease-out;
 }
 
@@ -260,12 +335,7 @@ body:has(#choir .home) #refresh-zone {
 }
 
 #choir kbd {
-  display: none;
   margin-top: 2px;
-}
-
-body:not(.touch) #choir .home kbd {
-  display: block;
 }
 
 @keyframes wiggle {
@@ -284,8 +354,8 @@ body:not(.touch) #choir .home kbd {
 }
 
 .top-right {
-  top: 16px;
-  right: 16px;
+  top: var(--top-edge);
+  right: var(--right-edge);
   display: flex;
   gap: 10px;
 }
@@ -294,8 +364,8 @@ body:not(.touch) #choir .home kbd {
 
 .volume {
   z-index: 10;
-  top: 16px;
-  left: 16px;
+  top: var(--top-edge);
+  left: var(--left-edge);
   gap: 0.6em;
   padding: 0.3em 0.9em 0.3em 0.3em;
   pointer-events: auto;
@@ -306,6 +376,10 @@ body:not(.touch) #choir .home kbd {
   height: 2.2em;
   padding: 0;
   font-size: 1rem;
+}
+
+#volume {
+  width: var(--volume);
 }
 
 /* A candy track that fills up pink, with a squishy knob. */
@@ -319,7 +393,6 @@ body:not(.touch) #choir .home kbd {
   box-shadow: inset 0 2px 3px rgb(58 33 71 / 0.2);
   cursor: pointer;
   appearance: none;
-  -webkit-appearance: none;
 }
 
 .slider::-webkit-slider-thumb {
@@ -328,7 +401,6 @@ body:not(.touch) #choir .home kbd {
   border-radius: 50%;
   background: linear-gradient(#fff, #f1e8ff);
   box-shadow: inset 0 2px 0 #fff, 0 3px 0 #c7b2ff, 0 4px 8px rgb(58 33 71 / 0.25);
-  -webkit-appearance: none;
   appearance: none;
 }
 
@@ -345,8 +417,8 @@ body:not(.touch) #choir .home kbd {
 
 /* Under the sound, away from everything there is to play with. */
 #leave-btn {
-  top: 76px;
-  left: 16px;
+  top: var(--second-row);
+  left: var(--left-edge);
   min-width: 44px;
   height: 44px;
   padding: 0;
@@ -358,8 +430,7 @@ body:not(.touch) #leave-btn {
   padding: 0 12px;
 }
 
-#leave,
-#album {
+dialog {
   width: 100%;
   max-width: none;
   height: 100%;
@@ -367,15 +438,10 @@ body:not(.touch) #leave-btn {
   border: 0;
 }
 
-#leave:not([open]),
-#album:not([open]) {
-  display: none;
-}
-
 /* A quiet list of settings, each with a switch to slide and what it does. */
 .settings {
   width: fit-content;
-  margin: 30px auto 0;
+  margin: var(--settings-margin) auto 0;
   padding: 6px 0;
   border-radius: 24px;
   background: rgb(255 255 255 / 0.85);
@@ -409,7 +475,6 @@ body:not(.touch) #leave-btn {
   box-shadow: inset 0 2px 3px rgb(58 33 71 / 0.2);
   cursor: pointer;
   appearance: none;
-  -webkit-appearance: none;
 }
 
 .setting [role="switch"]:checked {
@@ -423,8 +488,7 @@ body:not(.touch) #leave-btn {
 
 /* The speaker sits under the switches, and the slider fills the rest of the row. */
 .setting > .i {
-  width: 30px;
-  height: 30px;
+  --size: 30px;
   margin: 0 11px;
 }
 
@@ -556,13 +620,44 @@ body:not(.touch) #leave-btn {
 }
 
 .small-print button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* ---------- what shows when ---------- */
+
+/* Hidden stays hidden, whatever display a rule gives it. */
+[hidden] {
+  display: none !important;
+}
+
+dialog:not([open]),
+/* Till everything's ready, a bell swings where the pictures and buttons will be. */
+body:not(.loading) .loader,
+.loading #start .card > :not(h1, .say, .loader, #startup-status),
+/* Thumbs have a stick and big buttons, without words or keys. */
+body:not(.touch) #stick,
+.touch :is(.controls, .buttons .label, kbd),
+#choir :not(.home) kbd,
+/* With a controller, its buttons show in place of the keys, and what each does in place of the keys
+   to move with. One reads the book, or else starts hide and seek, and the rest are put away while
+   Bellamy waits for the bells to be played. */
+.pad :is(.keys-guide, kbd, #choir-hand),
+body:not(.pad) :is([data-pad], .pad-guide, .pad-choose, #boop-hint),
+.pad #read-btn:not([hidden]) ~ #seek-btn,
+.ringing :is(.buttons, .walk),
+body:not(.ringing) .bells,
+body:is(.ringing, :not(.pad), :not(:has(#choir .home))) #play-bells,
+/* While the book's being read, there's just it, how loud it is, and a way to close it. */
+.reading :is(.controls:not(.book), .buttons, .top-right, #leave-btn, #stick, #toast),
+body:not(.reading) :is(.book, #close-btn),
+.sideways,
+#turn-phone {
+  display: none;
+}
+
+.loading .hud {
+  visibility: hidden;
 }
 
 /* ---------- what the game says ---------- */
@@ -585,22 +680,15 @@ body:not(.touch) #leave-btn {
 
 #toast .badge {
   display: grid;
+  --size: 2.2em;
   place-items: center;
-  width: 2.2em;
-  height: 2.2em;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff, #ffe3f0 70%);
   box-shadow: inset 0 -3px 0 rgb(159 122 255 / 0.25);
 }
 
-#toast .badge .i {
-  width: 1.5em;
-  height: 1.5em;
-}
-
-#toast .badge img.i {
-  width: 2em;
-  height: 2em;
+#toast .badge img {
+  --size: 2em;
 }
 
 #toast.show .badge .i {
@@ -684,8 +772,7 @@ body:not(.touch) #leave-btn {
 }
 
 .controls .mouse .i {
-  width: 2.6em;
-  height: 2.6em;
+  --size: 2.6em;
 }
 
 kbd {
@@ -707,23 +794,12 @@ kbd {
 
 /* ---------- controllers ---------- */
 
-/* With a controller in use, its buttons show in place of the keys, and what each does in place of the
-   keys to move with. */
-[data-pad],
-.pad .keys-guide,
-.pad kbd,
-body.pad #choir .home kbd,
-.pad #choir-hand {
-  display: none;
-}
-
-.pad [data-pad] {
+[data-pad] {
   display: inline-flex;
 }
 
 .glyph {
-  width: 1.55em;
-  height: 1.55em;
+  --size: 1.55em;
   flex: none;
   fill: none;
   stroke-width: 2;
@@ -778,16 +854,6 @@ body.pad #choir .home kbd,
   text-shadow: none;
 }
 
-.pad-guide {
-  display: none;
-}
-
-body.pad:not(.ringing, .reading) .pad-guide.walk,
-body.pad.ringing:not(.reading) .pad-guide.bells,
-body.pad.reading .pad-guide.book {
-  display: flex;
-}
-
 .controls.pad-guide figure {
   justify-items: center;
   text-align: center;
@@ -798,13 +864,8 @@ body.pad.reading .pad-guide.book {
   gap: 4px;
 }
 
-.pad-guide .glyph,
-.pad-guide .i {
-  height: 2em;
-}
-
-.pad-guide svg {
-  width: 2em;
+.pad-guide :is(.glyph, .i) {
+  --size: 2em;
 }
 
 /* Under the open book, out of its way. */
@@ -814,14 +875,7 @@ body.pad.reading .pad-guide.book {
   transform: translateX(-50%);
 }
 
-/* While Bellamy waits for the bells to be played, the buttons for the rest are put away. */
-.pad.ringing .buttons,
 #play-bells {
-  display: none;
-}
-
-.pad:not(.ringing):has(#choir .home) #play-bells {
-  display: flex;
   align-self: center;
 }
 
@@ -829,12 +883,6 @@ body.pad.reading .pad-guide.book {
   outline: 4px solid #fff;
   box-shadow: 0 0 0 8px #7b4ed0, inset 0 -6px 0 rgb(58 33 71 / 0.2);
   z-index: 1;
-}
-
-/* One button reads the book, or else starts hide and seek. */
-.pad #read-btn:not([hidden]) ~ #seek-btn,
-body:not(.pad) #boop-hint {
-  display: none;
 }
 
 /* There's no mouse pointer, so whatever a card's on stands out. */
@@ -858,14 +906,9 @@ body:not(.pad) #boop-hint {
 }
 
 .pad-choose {
-  display: none;
-}
-
-.pad .pad-choose {
   position: fixed;
   right: calc(16px + env(safe-area-inset-right));
   bottom: calc(16px + env(safe-area-inset-bottom));
-  display: flex;
   margin: 0;
 }
 
@@ -966,21 +1009,11 @@ body:not(.pad) #boop-hint {
   animation: pop 0.5s ease-out;
 }
 
-/* While the book's being read, there's just it, how loud it is, and a way to close it. */
 #close-btn {
-  display: none;
   top: 16px;
   right: 16px;
   z-index: 10;
   pointer-events: auto;
-}
-
-.reading #close-btn {
-  display: inline-flex;
-}
-
-.reading :is(.controls:not(.book), .buttons, .top-right, #leave-btn, #stick, #toast) {
-  display: none;
 }
 
 /* ---------- cards ---------- */
@@ -1001,16 +1034,11 @@ body:not(.pad) #boop-hint {
   margin: auto;
 }
 
-/* Hidden stays hidden, whatever display a rule gives it. */
-[hidden] {
-  display: none !important;
-}
-
 /* A little picture of Wibblewom: a pale sun up in the corner and a round green hill along the
    bottom, dotted with flowers, for the buttons to stand on. */
 .card {
   width: min(92vw, 540px);
-  padding: 26px 32px 30px;
+  padding: var(--card-padding);
   border: 5px solid #fff;
   border-radius: 40px;
   background:
@@ -1038,7 +1066,7 @@ body:not(.pad) #boop-hint {
 
 .card h1 {
   margin: 0 0 6px;
-  font-size: 3.2rem;
+  font-size: var(--card-title);
   font-weight: 700;
   line-height: 1.05;
 }
@@ -1053,8 +1081,7 @@ body:not(.pad) #boop-hint {
 
 /* Each picture sits on a soft round backdrop. */
 .portrait {
-  width: 120px;
-  height: 120px;
+  --size: var(--portrait);
   object-fit: contain;
   border: 4px solid #fff;
   border-radius: 50%;
@@ -1072,14 +1099,13 @@ body:not(.pad) #boop-hint {
 
 .friends {
   display: grid;
-  grid-template-columns: repeat(8, 28px);
+  grid-template-columns: repeat(8, calc(var(--friend) / 2));
 }
 
 /* Four in front and three peeking out between them. */
 .friends img {
+  --size: var(--friend);
   grid-column: span 2;
-  width: 56px;
-  height: 56px;
 }
 
 .friends img:nth-child(5) {
@@ -1091,9 +1117,8 @@ body:not(.pad) #boop-hint {
 }
 
 .story-arrow {
+  --size: 44px;
   flex: none;
-  width: 44px;
-  height: 44px;
   transform: rotate(90deg);
   animation: nudge-right 1.2s ease-in-out infinite;
 }
@@ -1105,7 +1130,7 @@ body:not(.pad) #boop-hint {
 }
 
 .say {
-  margin: 10px 0 14px;
+  margin: var(--say-margin);
   font-size: 1.35rem;
   font-weight: 600;
 }
@@ -1124,27 +1149,14 @@ body:not(.pad) #boop-hint {
 }
 
 .todo .portrait {
+  --size: var(--treat);
   display: block;
-  width: 84px;
-  height: 84px;
   margin: 0 auto 6px;
 }
 
-/* Till everything's ready, a bell swings where the pictures and buttons will be, and nothing in
-   play shows. */
-.loading .hud {
-  visibility: hidden;
-}
-
-.loader,
-.loading #start .card > :not(h1, .say, .loader, #startup-status) {
-  display: none;
-}
-
-.loading .loader {
+svg.loader {
+  --size: 64px;
   display: block;
-  width: 64px;
-  height: 64px;
   margin: 4px auto 0;
   transform-origin: 50% 15%;
   animation: swing 0.6s ease-in-out infinite alternate;
@@ -1187,8 +1199,7 @@ body.touch #refresh-zone { pointer-events: auto; }
 }
 
 .refresh-prompt .i {
-  width: 44px;
-  height: 44px;
+  --size: 44px;
 }
 
 .refresh-indicator {
@@ -1203,10 +1214,9 @@ body.touch #refresh-zone { pointer-events: auto; }
 }
 
 .refresh-progress {
+  --size: 100%;
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   transform: rotate(-90deg);
   fill: none;
   stroke: currentColor;
@@ -1307,16 +1317,6 @@ body.touch #refresh-zone { pointer-events: auto; }
 
 /* ---------- touch screens ---------- */
 
-body:not(.touch) .touch-only {
-  display: none;
-}
-
-body.touch .controls,
-body.touch kbd,
-body.touch .buttons .label {
-  display: none;
-}
-
 #stick {
   left: calc(28px + env(safe-area-inset-left));
   bottom: calc(28px + env(safe-area-inset-bottom));
@@ -1334,11 +1334,10 @@ body.touch .buttons .label {
 
 #stick-knob {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 0;
   width: 64px;
   height: 64px;
-  margin: -32px 0 0 -32px;
+  margin: auto;
   border-radius: 50%;
   background: linear-gradient(#ffa8cd, #ff6fa5);
   box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.6), 0 5px 0 #d94d86, 0 8px 14px rgb(58 33 71 / 0.25);
@@ -1395,10 +1394,6 @@ body.touch #jump-btn {
 
 /* Phones play sideways. Held upright, the start card says why and asks to turn it, and once
    playing a picture asks, unless the phone wouldn't turn and is playing upright anyway. */
-.sideways {
-  display: none;
-}
-
 .sideways p {
   margin: 0;
   font-weight: 600;
@@ -1415,9 +1410,7 @@ body.touch #jump-btn {
 }
 
 .sideways .turn .i {
-  width: 2.2em;
-  height: 2.2em;
-  animation: turn-phone 2s ease-in-out infinite;
+  --size: 2.2em;
 }
 
 .sideways .candy {
@@ -1426,13 +1419,12 @@ body.touch #jump-btn {
 }
 
 #turn-phone {
-  display: none;
   z-index: 6;
   font-size: 6rem;
   background: radial-gradient(circle at 50% 30%, #ffd6ec, #7cc8ff);
 }
 
-#turn-phone .i {
+:is(.turn, #turn-phone) .i {
   animation: turn-phone 2s ease-in-out infinite;
 }
 
@@ -1446,10 +1438,6 @@ body.touch #jump-btn {
 }
 
 @media (orientation: portrait) and (max-width: 600px) {
-  :root {
-    --key: min(56px, calc((100vw - 32px) / 7));
-  }
-
   body.touch:not(.upright) #start-btn {
     display: none;
   }
@@ -1462,66 +1450,16 @@ body.touch #jump-btn {
     display: flex;
   }
 
-  /* Small enough to fit above the browser's bars. */
-  .card {
-    padding: 20px 20px 24px;
-  }
-
-  .card h1 {
-    font-size: 2.4rem;
-  }
-
   .story {
+    --portrait: 84px;
     gap: 2px;
-  }
-
-  .story .portrait {
-    width: 84px;
-    height: 84px;
-  }
-
-  .friends {
-    grid-template-columns: repeat(8, 22px);
-  }
-
-  .friends img {
-    width: 44px;
-    height: 44px;
-  }
-
-  .say {
-    margin: 6px 0 10px;
-  }
-
-  /* Playing upright, the top corners share a narrow screen, with what the game says just below. */
-  .volume {
-    top: 8px;
-    left: 8px;
-  }
-
-  .top-right {
-    top: 8px;
-    right: 8px;
-  }
-
-  #leave-btn {
-    top: 64px;
-    left: 8px;
   }
 
   body:has(#choir .home) #leave-btn {
     top: 144px;
   }
 
-  #volume {
-    width: 48px;
-  }
-
-  #choir .i {
-    width: 24px;
-    height: 24px;
-  }
-
+  /* The top corners share a narrow screen, with what the game says just below. */
   #toast {
     top: 76px;
     width: max-content;
@@ -1551,11 +1489,6 @@ body.touch #jump-btn {
     right: 0;
   }
 
-  #choir .home .i {
-    width: 36px;
-    height: 36px;
-  }
-
   body:has(#choir .home) #toast {
     top: 144px;
   }
@@ -1572,38 +1505,8 @@ body.touch #jump-btn {
 
 /* Short screens, like a phone held sideways. */
 @media (max-height: 520px) {
-  :root {
-    --key: clamp(40px, calc((100vw - 270px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 7), 60px);
-  }
-
   .top-right {
-    top: 8px;
-    right: calc(8px + env(safe-area-inset-right));
     gap: 6px;
-  }
-
-  .volume {
-    top: 8px;
-    left: calc(8px + env(safe-area-inset-left));
-  }
-
-  #leave-btn {
-    top: 64px;
-    left: calc(8px + env(safe-area-inset-left));
-  }
-
-  #volume {
-    width: 80px;
-  }
-
-  #choir .i {
-    width: 25px;
-    height: 25px;
-  }
-
-  #choir .home .i {
-    width: 42px;
-    height: 42px;
   }
 
   body:has(#choir .home) #toast {
@@ -1616,52 +1519,20 @@ body.touch #jump-btn {
     font-size: 1rem;
   }
 
-  .portrait {
-    width: 72px;
-    height: 72px;
-  }
-
-  .say {
-    margin: 4px 0 8px;
-  }
-
   .todo {
     margin-bottom: 6px;
   }
 
   .card {
     width: min(92vw, 680px);
-    padding: 14px 22px 18px;
     font-size: 0.85rem;
     line-height: 1.3;
   }
 
-  .card h1 {
-    font-size: 2.2rem;
-  }
-
-  .settings {
-    margin-top: 14px;
-  }
-
   /* In the top corner, clear of the settings. */
-  .pad .pad-choose {
+  .pad-choose {
     top: 8px;
     bottom: auto;
-  }
-
-  .friends {
-    grid-template-columns: repeat(8, 21px);
-  }
-
-  .friends img {
-    width: 42px;
-    height: 42px;
-  }
-
-  .todo .portrait {
-    width: 54px;
-    height: 54px;
   }
 
   .candy.big {
@@ -1676,30 +1547,11 @@ body.touch #jump-btn {
     padding: 6px;
   }
 
-  .card {
-    padding: 10px 22px 12px;
-  }
-
-  .card h1 {
-    font-size: 1.9rem;
-  }
-
   .settings {
-    margin-top: 6px;
     padding: 2px 0;
   }
 
   .setting {
     padding-block: 0;
-  }
-
-  .portrait {
-    width: 56px;
-    height: 56px;
-  }
-
-  .todo .portrait {
-    width: 44px;
-    height: 44px;
   }
 }
