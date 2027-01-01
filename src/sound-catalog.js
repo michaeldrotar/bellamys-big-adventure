@@ -22,66 +22,66 @@ const CALLS = {
 };
 const VOICE_MODELS = { bunny: ['bunny', 'racing-bunny'], penguin: ['penguin', 'sliding-penguin'], mole: ['mole', 'site-moles'], oak: ['site-oak'] };
 
-// Every sound there is, each { section, name, models, play(out), description }, with the ids of the
+// Every sound there is, each { section, name, models, play(), description }, with the ids of the
 // `models` that make it. One that's looped starts again once it's over, or `every` so many milliseconds.
 export function soundCatalog(audio) {
-  const sing = (voices, gain) => (out) => {
+  const sing = (voices, gain) => () => {
     for (const { name, at, voice } of notesBetween(0, roundBeats(voices), voices)) {
-      audio.note(SONG_FREQ[name] * (voices > 1 ? roundPitch(voice) : 1), at * BEAT, gain, voices > 1 ? ROUND_PANS[voice] : 0, out);
+      audio.note(SONG_FREQ[name] * (voices > 1 ? roundPitch(voice) : 1), at * BEAT, gain, voices > 1 ? ROUND_PANS[voice] : 0);
     }
   };
   const sections = {
     'Music': [
-      ['Wibblewom lullaby', ['wibblewom'], (out) => audio.lullaby(out), 'One full chord cycle of the daytime background music.', lullabySeconds(false) * 1000],
-      ['Wibblewom lullaby · Night', ['wibblewom'], (out) => audio.lullaby(out, true), 'The same background music, slower and lower after dark.', lullabySeconds(true) * 1000],
+      ['Wibblewom lullaby', ['wibblewom'], () => audio.lullaby(), 'One full chord cycle of the daytime background music.', lullabySeconds(false) * 1000],
+      ['Wibblewom lullaby · Night', ['wibblewom'], () => audio.lullaby(true), 'The same background music, slower and lower after dark.', lullabySeconds(true) * 1000],
       ["Bell friends' song", [], sing(1, 0.18), 'Frère Jacques as one melody.'],
       ["Bell friends' round", ['jingle-tower'], sing(ROUND_VOICES, 0.16), 'Four overlapping voices. The second joins after 4.4 seconds. This is what the friends sing when they’re all home.'],
     ],
     'Bells and chimes': [
-      ['Bell ring', ['bellamy'], (out) => audio.ring(out)],
-      ['Little hop bell', ['bellamy'], (out) => audio.hop(0.8, out)],
-      ...NOTES.map(({ name, freq }) => [`Friend bell · ${name}`, [`friend-${modelId(name)}`], (out) => audio.note(freq, 0, 0.22, 0, out)]),
-      ['Tower answer', ['jingle-tower'], (out) => audio.tinkle(0.8, out)],
-      ['Prize sparkle', ['golden-bell', 'bell-balloon'], (out) => audio.pickup(out)],
-      ['Fanfare', [], (out) => audio.fanfare(out)],
-      ['Flower tune', FLOWERS, (out) => FLOWER_TUNE.forEach((freq, i) => audio.flower(freq, out, i * 0.24))],
-      ['Single flower note', FLOWERS, (out) => audio.flower(783.99, out)],
+      ['Bell ring', ['bellamy'], () => audio.ring()],
+      ['Little hop bell', ['bellamy'], () => audio.hop(0.8)],
+      ...NOTES.map(({ name, freq }) => [`Friend bell · ${name}`, [`friend-${modelId(name)}`], () => audio.note(freq)]),
+      ['Tower answer', ['jingle-tower'], () => audio.tinkle(0.8)],
+      ['Prize sparkle', ['golden-bell', 'bell-balloon'], () => audio.pickup()],
+      ['Fanfare', [], () => audio.fanfare()],
+      ['Flower tune', FLOWERS, () => FLOWER_TUNE.forEach((freq, i) => audio.flower(freq, i * 0.24))],
+      ['Single flower note', FLOWERS, () => audio.flower(783.99)],
     ],
     'World sounds': [
-      ['Water splash', ['bellamy', 'wibblewom'], (out) => audio.splash(1, out)],
-      ['Paddle splash', ['bellamy', 'wibblewom'], (out) => audio.paddle(out)],
-      ['Ice swish', ['site-slide'], (out) => audio.swish(1, out)],
-      ['Rain shower', [], (out) => audio.rain(4, out)],
-      ['Leaf rustle', ['leaf-pile', 'fallen-leaves'], (out) => audio.rustle(out)],
-      ['Dandelion fluff', ['dandelion'], (out) => audio.fluff(out)],
-      ['Wind', [], (out) => audio.windPreview(out)],
+      ['Water splash', ['bellamy', 'wibblewom'], () => audio.splash()],
+      ['Paddle splash', ['bellamy', 'wibblewom'], () => audio.paddle()],
+      ['Ice swish', ['site-slide'], () => audio.swish()],
+      ['Rain shower', [], () => audio.rain(4)],
+      ['Leaf rustle', ['leaf-pile', 'fallen-leaves'], () => audio.rustle()],
+      ['Dandelion fluff', ['dandelion'], () => audio.fluff()],
+      ['Wind', [], () => audio.breeze()],
     ],
     'Game effects': [
-      ['Mushroom boing', ['mushroom', 'site-fairy-ring'], (out) => audio.boing(out)],
-      ['Boop', ['pumpkin', 'candy-cane', 'flower-arch', 'machine-button'], (out) => audio.boop(1, false, out)],
-      ['Boop and giggle', ['house', 'topsy-house', 'blossom-tree', 'mushroom'], (out) => audio.boop(1, true, out)],
-      ['Domino clack', ['domino', 'site-dominoes', 'skittle', 'site-bowling'], (out) => audio.knock(0, out)],
-      ['Turtle gulp', ['turtle', 'site-turtles'], (out) => audio.gulp(out)],
-      ['Rainbow waterfall', ['site-waterfall'], (out) => audio.waterfallWash(out), 'The sparkling pool washing off Bellamy’s color.'],
-      ['Rainbow stream chime', ['site-waterfall'], (out) => audio.rainbowChime(698.46, out), 'A stream changing Bellamy’s color.'],
-      ['Finish cheer', ['racing-bunny', 'site-race'], (out) => audio.finishCheer(1, 0, out)],
-      ['Camera shutter', [], (out) => audio.shutter(out), 'Taking a photo.'],
-      ['Old oak grumble', ['site-oak'], (out) => {
-        audio.call('oak', 'chatter', 1, 0, out);
-        audio.rustle(out);
+      ['Mushroom boing', ['mushroom', 'site-fairy-ring'], () => audio.boing()],
+      ['Boop', ['pumpkin', 'candy-cane', 'flower-arch', 'machine-button'], () => audio.boop(1, false)],
+      ['Boop and giggle', ['house', 'topsy-house', 'blossom-tree', 'mushroom'], () => audio.boop()],
+      ['Domino clack', ['domino', 'site-dominoes', 'skittle', 'site-bowling'], () => audio.knock()],
+      ['Turtle gulp', ['turtle', 'site-turtles'], () => audio.gulp()],
+      ['Rainbow waterfall', ['site-waterfall'], () => audio.waterfallWash(), 'The sparkling pool washing off Bellamy’s color.'],
+      ['Rainbow stream chime', ['site-waterfall'], () => audio.rainbowChime(698.46), 'A stream changing Bellamy’s color.'],
+      ['Finish cheer', ['racing-bunny', 'site-race'], () => audio.finishCheer()],
+      ['Camera shutter', [], () => audio.shutter(), 'Taking a photo.'],
+      ['Old oak grumble', ['site-oak'], () => {
+        audio.call('oak', 'chatter');
+        audio.rustle();
       }],
     ],
     'Pop-up book': [
-      ['Page turn', ['site-popup-book'], (out) => audio.page(out)],
-      ['Hooray', ['site-popup-book'], (out) => audio.hooray(out)],
-      ['Clip-clop', ['site-popup-book'], (out) => audio.hooves(6, out)],
-      ['Neigh', ['site-popup-book'], (out) => audio.neigh(1, out)],
-      ['Sigh', ['site-popup-book'], (out) => audio.sigh(1, out)],
-      ['Snore', ['site-popup-book'], (out) => audio.snore(out)],
+      ['Page turn', ['site-popup-book'], () => audio.page()],
+      ['Hooray', ['site-popup-book'], () => audio.hooray()],
+      ['Clip-clop', ['site-popup-book'], () => audio.hooves(6)],
+      ['Neigh', ['site-popup-book'], () => audio.neigh()],
+      ['Sigh', ['site-popup-book'], () => audio.sigh()],
+      ['Snore', ['site-popup-book'], () => audio.snore()],
     ],
-    'Night sounds': [['Crickets and owl', [], (out) => audio.nightSounds(out)]],
+    'Night sounds': [['Crickets and owl', [], () => audio.nightSounds()]],
     'Critter calls': Object.entries(VOICES).flatMap(([voice, animal]) => Object.entries({ hi: 'Hi', chatter: 'Chatter', hello: 'Hello', giggle: 'Giggle' })
-      .map(([saying, phrase]) => [`${animal} · ${phrase}`, VOICE_MODELS[voice] ?? [voice], (out) => audio.call(voice, saying, 1, 0, out), (CALLS[voice] ?? SWARM_CALLS)[saying] ?? 'Available for preview only.'])),
+      .map(([saying, phrase]) => [`${animal} · ${phrase}`, VOICE_MODELS[voice] ?? [voice], () => audio.call(voice, saying), (CALLS[voice] ?? SWARM_CALLS)[saying] ?? 'Available for preview only.'])),
   };
   return Object.entries(sections).flatMap(([section, sounds]) =>
     sounds.map(([name, models, play, description, every]) => ({ section, name, models, play, description, every })));
