@@ -25,7 +25,7 @@ const SOUNDS = {
   fanfare: (audio) => (audio.fanfare(), audio.hooray()),
   giggle: (audio) => audio.call('bunny', 'giggle'),
   hello: (audio) => audio.call('dinglet', 'hello', 2),
-  lullaby: (audio) => [659.25, 783.99, 587.33, 523.25].forEach((freq, i) => audio.flower(freq, undefined, i * 0.45)),
+  lullaby: (audio) => [659.25, 783.99, 587.33, 523.25].forEach((freq, i) => audio.flower(freq, i * 0.45)),
   neigh: (audio) => audio.neigh(),
   pony: (audio) => audio.neigh(0.75),
   puff: (audio) => audio.fluff(),

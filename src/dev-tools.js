@@ -83,9 +83,9 @@ export function soundRow(audio, sound, ...details) {
     if (!audio.volume) return;
     audio.start();
     const channel = audio.preview();
-    const cleanup = sound.play(channel.out);
-    const length = channel.duration === null ? SAMPLE : channel.duration * 1000;
-    const again = loop && channel.duration !== null && setInterval(() => sound.play(channel.out), sound.every ?? length + 400);
+    const { cleanup, duration } = channel.play(sound.play);
+    const length = duration === null ? SAMPLE : duration * 1000;
+    const again = loop && duration !== null && setInterval(() => channel.play(sound.play), sound.every ?? length + 400);
     const end = !loop && setTimeout(stop, length + 850);
     hush = () => {
       clearInterval(again);

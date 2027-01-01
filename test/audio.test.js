@@ -3,10 +3,11 @@ import { createAudio } from '../src/audio.js';
 
 // Stands in for any part of the browser's sound, counting the tones started.
 let started, refuse, focused;
-const part = () => new Proxy(() => {}, {
+const part = () => new Proxy(class {}, {
   get: (_, name) => name === 'start' ? () => started++ : part(),
   set: () => true,
   apply: () => part(),
+  construct: () => part(),
 });
 
 class AudioContext {
@@ -14,6 +15,7 @@ class AudioContext {
   currentTime = 0;
   sampleRate = 10;
   destination = part();
+  createGain = part;
   createBuffer = (_, length) => ({ getChannelData: () => new Float32Array(length) });
   async resume() {
     if (refuse) throw new DOMException('Failed to start the audio device', 'InvalidStateError');
@@ -23,10 +25,6 @@ class AudioContext {
     this.state = 'suspended';
   }
 }
-for (const name of ['Gain', 'Convolver', 'BufferSource', 'BiquadFilter', 'StereoPanner', 'Oscillator']) {
-  AudioContext.prototype[`create${name}`] = part;
-}
-
 const settle = () => new Promise((done) => setImmediate(done));
 
 beforeEach(() => {
@@ -34,6 +32,7 @@ beforeEach(() => {
   refuse = false;
   focused = true;
   vi.stubGlobal('AudioContext', AudioContext);
+  for (const name of ['Gain', 'Convolver', 'AudioBufferSource', 'BiquadFilter', 'StereoPanner', 'Oscillator']) vi.stubGlobal(`${name}Node`, part());
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false, hasFocus: () => focused }));
 });
