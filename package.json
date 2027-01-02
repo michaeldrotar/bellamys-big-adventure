@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "posthog-js": "1.457.11",
-    "stubworks": "https://github.com/michaeldrotar/stubworks/releases/download/v0.7.1/stubworks-0.7.1.tgz",
+    "stubworks": "https://github.com/michaeldrotar/stubworks/releases/download/v0.7.3/stubworks-0.7.3.tgz",
     "three": "^0.187.0"
   },
   "devDependencies": {
