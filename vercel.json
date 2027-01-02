@@ -19,7 +19,7 @@
     { "source": "/ingest/(.*)", "destination": "https://us.i.posthog.com/$1" }
   ],
   "headers": [
-    { "source": "/(.*\\.(?:css|ico|jpg|js|json|m4a|mp4|png|svg|webmanifest|webp|woff2))", "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, stale-while-revalidate=86400" }] },
-    { "source": "/assets/(.*-[\\w-]{8}\\.\\w+)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, immutable" }] }
+    { "source": "/(.*\\.(?:css|ico|jpg|js|json|m4a|mp4|png|svg|webmanifest|webp|woff2))", "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, stale-while-revalidate=86400" }, { "key": "Age", "value": "0" }] },
+    { "source": "/assets/(.*-[\\w-]{8}\\.\\w+)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, immutable" }, { "key": "Age", "value": "0" }] }
   ]
 }
